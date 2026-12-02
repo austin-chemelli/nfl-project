@@ -1093,6 +1093,8 @@ Not fixed: the status-to-play rates behind `value_lost` are fitted on every seas
 
 **Lesson.** One data path for everything that lists approaches (`models.you` added where the data loads) meant most pages needed no change: the loops that keep the approaches a game has picked it up. The pages that needed work were the ones that hard-code the headline.
 
+**Merged 2026-11-21 (#70), checked live 2026-12-01.** No manual rerun was needed: the merge's `nfl-site` run rebuilt `diy_matrix.json` (key `8-2025-fc0043e0`) and wrote `composites` and `custom_2026.json` (178 graded games by now). A headless browser on the live site at 390 px: save on Build, the default bar on the slate, "Your line" on the tracker, no overflow, no page errors.
+
 ## 2026-11-29: The weekly betting page goes public (M29, ADR 0033 amendment)
 
 Austin looked for the betting card on the live site after #68 and couldn't find it: it was unlisted by design (reachable at `/betting`, in no nav, `noindex`), and CI and the data had run fine (`betting_week.json` refreshed the same morning, Week 12 targets KC, LAC, WAS, CLE, CAR). He asked to make it visible, so `bettingVisibility.ts` now has the card and the bet log `public`: a "Bets" entry in the nav (before How it works), indexed, and the Betting math tab links to it. The bet log still lives only in each visitor's browser. Tests cover both states (public: in the nav, no `noindex`; unlisted: routed, not in the nav, `noindex`).
