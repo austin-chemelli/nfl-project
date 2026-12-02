@@ -22,3 +22,5 @@ infra/.terraform/
 infra/terraform.tfvars
 infra/*.tfplan
 firebase-debug.log
+infra/host/terraform.tfvars
+infra/host/*.tfplan

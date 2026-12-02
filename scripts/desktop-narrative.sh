@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# One desktop narrative pass. Runs in the desktop's WSL on Wednesday evening (every game) and
-# Saturday morning (the Sunday and Monday games: games already kicked off are skipped); the times
-# are PASSES in src/nfl/llm/narrative.py. Setup: docs/runbook.md, "Narrative on the desktop".
+# One narrative pass on the narrative host: the desktop's WSL, or a plain Linux VM (ADR 0035; the
+# script and its log keep the "desktop" name). Runs on Wednesday evening (every game) and Saturday
+# morning (the Sunday and Monday games: games already kicked off are skipped); the times are PASSES
+# in src/nfl/llm/narrative.py. Setup: docs/desktop-narrative-setup.md.
 #   1. update the checkout and the schedule, lines, rosters and depth charts the research reads
 #   2. research every upcoming game of the week
 #   3. upload the records to the data bucket and rebuild the site (cloud job nfl-site)
 #
 # Producer (--producer, or NARRATIVE_PRODUCER):
 #   claude  headless Claude Code on Austin's Max login (ADR 0030; the nfl-narrative.timer systemd
-#           unit). Every API-key variable is unset and the pass refuses unless `claude auth status`
-#           reports a claude.ai login; a login expiring within 3 days logs a WARNING.
-#   local   the open-weight model on Ollama (ADR 0014; the Windows Task Scheduler task). Default
-#           until the switch-over, so the existing task runs unchanged.
+#           unit). The default. Every API-key variable is unset and the pass refuses unless
+#           `claude auth status` reports a claude.ai login; a login whose latest end date is within
+#           NARRATIVE_LOGIN_WARN_DAYS (8) logs a WARNING, which emails (infra/alerts.tf).
+#   local   the open-weight model on Ollama (ADR 0014). Its stack is being removed from the desktop
+#           (Austin, 2026-12-01); the code stays, and docs/desktop-llm-setup.md rebuilds it.
 # --status: the late-status pass instead of a full one (ADR 0032; nfl-narrative-status.timer, Thu 07:30
 #   and Sat 10:30 ET, off until `desktop-setup.sh --enable-status`): re-checks who plays for games that
 #   already have a record (`nfl narrative claude --status-only`), then the same upload and site rebuild.
@@ -20,10 +22,12 @@
 #
 # Any failure writes an ERROR to Cloud Logging (log nfl-desktop-narrative), which emails Austin
 # (infra/alerts.tf). A pass that never runs is caught by the nfl-narrative-check job before each lock.
+# gcloud runs as whoever this host is: Austin's login on the desktop, the VM's own service account
+# on the cloud host (no user login there); every call names the project and bucket itself.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-producer=${NARRATIVE_PRODUCER:-local}
+producer=${NARRATIVE_PRODUCER:-claude}
 dry=0
 status_mode=0
 while [ $# -gt 0 ]; do
@@ -38,6 +42,12 @@ if [ "$status_mode" = 1 ]; then producer=claude; fi
 case "$producer" in claude|local) ;; *) echo "unknown producer '$producer'"; exit 2 ;; esac
 
 PROJECT="${GCP_PROJECT:-nfl-project-prod}"
+WARN_DAYS="${NARRATIVE_LOGIN_WARN_DAYS:-8}"
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && [ -d /mnt/c/Windows/System32 ]; then
+  where="the desktop"; fix_login="open Ubuntu there, run claude, then /login with the Max account"
+else
+  where="the narrative host ($(hostname))"; fix_login="ssh to it, run claude, then /login with the Max account"
+fi
 REGION="${GCP_REGION:-us-central1}"
 BUCKET="gs://${PROJECT}-data"
 LOGDIR="data/raw/narrative_claude/passes"
@@ -53,7 +63,7 @@ log() {  # severity, message: to Cloud Logging and this run's log file
   gcloud logging write nfl-desktop-narrative "$2" --severity="$1" --project="$PROJECT" >/dev/null ||
     echo "(could not write to Cloud Logging)"
 }
-fail() { log ERROR "desktop narrative pass failed: $1 (log: $LOGDIR on the desktop)"; exit 1; }
+fail() { log ERROR "desktop narrative pass failed: $1 (log: $LOGDIR on $where)"; exit 1; }
 
 # One pass at a time (a timer catch-up and a hand run must not overlap).
 mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/nfl-narrative"
@@ -79,7 +89,7 @@ fi
 if [ "$producer" = claude ]; then
   unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_BASE_URL \
     CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY
-  command -v claude >/dev/null || fail "Claude Code is not installed on the desktop (no 'claude' on PATH)"
+  command -v claude >/dev/null || fail "Claude Code is not installed on $where (no 'claude' on PATH)"
   login=$(timeout 60 claude auth status --json 2>/dev/null | python3 -c '
 import json, sys
 from datetime import datetime, timezone
@@ -99,14 +109,16 @@ print("ok " + str(d.get("subscriptionType") or "?") + " " + days)
 ')
   case "$login" in
     ok*) ;;
-    out) fail "Claude is not logged in on the desktop: open Ubuntu there, run claude, then /login with the Max account" ;;
+    out) fail "Claude is not logged in on $where: $fix_login" ;;
     method*) fail "Claude is signed in with '${login#method }', not the claude.ai Max login (an API key would bill the API): remove it, then claude /login" ;;
     *) fail "claude auth status did not answer; is Claude Code installed and up to date?" ;;
   esac
   read -r _ plan days_left <<<"$login"
-  echo "claude.ai login ok (plan $plan${days_left:+, expires in $days_left days})"
-  if [ -n "${days_left:-}" ] && [ "$days_left" -le 3 ]; then
-    log WARNING "the Claude login on the desktop expires in $days_left day(s): open Ubuntu there, run claude, then /login"
+  # loginExpiresAt is the login's latest end date; it can end up to 3 days before it, and passes are
+  # up to 4.5 days apart, so the warning starts 8 days ahead to come at least once in time.
+  echo "claude.ai login ok (plan $plan${days_left:+, ends in $days_left days at the latest})"
+  if [ -n "${days_left:-}" ] && [ "$days_left" -le "$WARN_DAYS" ]; then
+    log WARNING "the Claude login on $where expires in $days_left day(s) at the latest, possibly 3 days sooner: $fix_login"
   fi
 fi
 

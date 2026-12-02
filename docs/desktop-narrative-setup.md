@@ -1,6 +1,6 @@
-# Desktop setup: narrative passes on Claude Code
+# Narrative host setup: passes on Claude Code
 
-Status: current, written 2026-11-19 for the switch (ADR 0030, M6.8). Everything here runs on the **desktop**, in its **WSL Ubuntu** terminal, in the checkout `~/dev/nfl-project`. Background and day-to-day operation: [runbook.md](runbook.md), "Narrative on the desktop".
+Status: current, verified 2026-12-01. Written 2026-11-19 for the switch (ADR 0030, M6.8); the cloud VM path added 2026-12-01 (ADR 0035). Everything here runs on the **narrative host**, in the checkout `~/dev/nfl-project`: today the **desktop's WSL Ubuntu**; after the move, the **cloud VM** (plain Ubuntu, reached over Tailscale SSH; "On the cloud VM" below). The script detects which (`Host:` on its first line; `NARRATIVE_HOST=wsl|linux` overrides). Background and day-to-day operation: [runbook.md](runbook.md), "Narrative on the desktop"; the move itself: runbook, "Moving the narrative host".
 
 **What you end up with:** a systemd timer in WSL that runs a narrative pass on Wednesday 18:00 and Saturday 07:00 Eastern, using Claude Code on your Max login (never an API key). Each pass researches every game not yet kicked off (about 15 minutes), uploads the records and rebuilds the site. The old Windows task `nfl-narrative` (the local model) is switched off.
 
@@ -24,10 +24,13 @@ Status: current, written 2026-11-19 for the switch (ADR 0030, M6.8). Everything 
    | Claude is not logged in | `claude`, then `/login` and sign in with the Max account; `/exit`; rerun the script |
    | Claude is signed in with an API key or token | remove `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` from `~/.bashrc`, `~/.profile` or `~/.zshrc`, open a new terminal, `claude` then `/login` |
    | Claude Code is not installed | `curl -fsSL https://claude.ai/install.sh \| bash`, open a new terminal, then the login above |
-   | gcloud can't read the data bucket | `gcloud auth login` (the account the old pass used), then `gcloud config set project nfl-project-prod` |
+   | gcloud can't read / list the data bucket | desktop: `gcloud auth login` (the account the old pass used), then `gcloud config set project nfl-project-prod`. VM: the VM's service account has no access yet: `narrative_host_sa` in `infra/prod.auto.tfvars` (infra/host/README.md, step 6) |
+   | gcloud is logged in as another account here (VM only) | the uploads must run as the VM's service account: `gcloud config set account <the VM's account>` and `gcloud auth revoke <the other>` |
+   | gcloud is not installed | Ubuntu's cloud images ship it (`/snap/bin/gcloud`); otherwise `sudo snap install google-cloud-cli --classic` |
    | checkout is on '...', not main | `git switch main && git pull --ff-only` |
    | systemd is off | `sudo sh -c 'printf "[boot]\nsystemd=true\n" >> /etc/wsl.conf'`, then in PowerShell `wsl --shutdown`, then open Ubuntu again |
-   | nothing keeps WSL running after sign-in | job-search's "JobSearch WSL" task does this; see `~/dev/job-search/docs/runbook.md`, "Start at Windows login" |
+   | nothing keeps WSL running after sign-in (WSL only) | job-search's "JobSearch WSL" task does this; see `~/dev/job-search/docs/runbook.md`, "Start at Windows login" |
+   | systemd user units don't answer (plain Linux) | log in over SSH as yourself (not `su`); the VM's startup script turns lingering on for its user |
    | uv is not installed | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, new terminal |
 
 3. **Try one game** (optional, about 3 minutes, nothing stored or published):
@@ -40,11 +43,22 @@ Status: current, written 2026-11-19 for the switch (ADR 0030, M6.8). Everything 
    ```
    bash scripts/desktop-setup.sh --enable
    ```
-   This turns the timer on, disables the Windows task `nfl-narrative`, and starts a pass immediately for every game not yet kicked off. Follow it:
+   This turns the timer on, disables the Windows task `nfl-narrative` (WSL only), and starts a pass immediately for every game not yet kicked off. Follow it:
    ```
    journalctl --user -u nfl-narrative -f
    ```
    It ends with `desktop narrative pass done: <season> week <week> (claude)` after about 15 minutes. The site shows the new records a few minutes later, once the `nfl-site` job it starts has published.
+
+## On the cloud VM (ADR 0035)
+
+After `infra/host/README.md` (the VM exists, it is on the tailnet, and its service account has its access):
+
+1. `ssh ops@narrative-host` (Tailscale SSH; the user is `admin_user` in the host's Terraform).
+2. Tools: `curl -LsSf https://astral.sh/uv/install.sh | sh` and `curl -fsSL https://claude.ai/install.sh | bash`, then a new shell. gcloud is already there and runs as the VM's service account: don't `gcloud auth login` on the VM.
+3. The checkout: a read-only deploy key or HTTPS clone, `git clone https://github.com/austin-chemelli/nfl-project.git ~/dev/nfl-project` (the pass only fetches).
+4. `claude`, then `/login` with the Max account (it prints a link to open on the laptop and asks for the code).
+5. On 2 GB or less: `bash scripts/desktop-setup.sh --parallel 1` (one game at a time, about 45 minutes a pass). Measured 2026-12-01 on one game: the pass's processes peaked at 0.86 GB (Python 0.11 GB, the `claude` session about 0.73 GB), so three at once can reach about 2.3 GB.
+6. Steps 2 to 4 above: `desktop-setup.sh` until "All set", `--test-game`, then `--enable` on the switch-over day (runbook, "Moving the narrative host").
 
 ## Optional: the late-status pass and the repeat check (ADR 0032)
 
@@ -73,13 +87,13 @@ uv run nfl narrative repeat --report      # agreement per rating, no research
 
 | Email | Do |
 |---|---|
-| Claude is not logged in on the desktop | `claude`, `/login`, then `systemctl --user start nfl-narrative.service` |
-| the Claude login expires in N day(s) | the same login, before it runs out (logins last a few weeks) |
+| Claude is not logged in on the desktop (or the narrative host) | `claude`, `/login`, then `systemctl --user start nfl-narrative.service` |
+| the narrative host's Claude login expires soon (alert; the log says "expires in N day(s) at the latest") | the same login, before it runs out. Logins last a few weeks and can end up to 3 days before the date shown; the pass warns from 8 days ahead |
 | some games failed | `systemctl --user start nfl-narrative.service` resumes; the game's folder above says why (often the usage limit: wait for it to reset) |
 
-## Going back to the local model
+## Stopping this host
 
 ```
 bash scripts/desktop-setup.sh --disable
 ```
-Timer off, Windows task `nfl-narrative` back on. Ollama and SearXNG must be running for it (docs/desktop-llm-setup.md).
+Both timers off (the full and the late-status pass); nothing else is turned on. Use it on the old host after a move. It no longer turns the Windows task `nfl-narrative` (the local model) back on: that stack is being removed from the desktop (Austin, 2026-12-01). The local pipeline's code stays (`producer: local`, ADR 0014); [desktop-llm-setup.md](desktop-llm-setup.md) rebuilds the stack by hand if it is ever wanted.

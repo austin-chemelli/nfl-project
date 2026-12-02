@@ -1,0 +1,49 @@
+#!/bin/bash
+# Runs as root at every boot of the narrative host (infra/host/main.tf). Idempotent: each step
+# checks before it acts. Output goes to the serial console, where the first boot's Tailscale
+# sign-in link appears (terraform output first_login). Nothing secret passes through here.
+set -uo pipefail
+say() { echo "host-setup: $*" | tee /dev/ttyS0; }
+
+# The clock (the narrative timers name America/New_York themselves).
+timedatectl set-timezone '${timezone}' && say "time zone ${timezone}"
+
+# Swap, so a memory spike slows a pass instead of killing it.
+if [ ${swap_gb} -gt 0 ] && ! swapon --show=NAME --noheadings | grep -q '^/swapfile$'; then
+  fallocate -l ${swap_gb}G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile &&
+    { grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab; } &&
+    say "swap ${swap_gb} GB on"
+fi
+
+# Automatic security updates, with a reboot at 04:00 local when one needs it (no pass runs then;
+# a missed pass would run at the next boot anyway, Persistent=true).
+export DEBIAN_FRONTEND=noninteractive
+dpkg -s unattended-upgrades >/dev/null 2>&1 || { apt-get update -q && apt-get install -yq unattended-upgrades; }
+cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+CONF
+cat >/etc/apt/apt.conf.d/52host-reboot <<'CONF'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+CONF
+say "unattended security upgrades on"
+
+# The user Austin logs in as, with lingering so its systemd user timers run with no session open.
+if ! id -u '${admin_user}' >/dev/null 2>&1; then
+  useradd -m -s /bin/bash -G sudo '${admin_user}' && say "user ${admin_user} created"
+fi
+echo '${admin_user} ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/90-${admin_user} && chmod 440 /etc/sudoers.d/90-${admin_user}
+loginctl enable-linger '${admin_user}'
+
+# Tailscale: the only way in. The first boot prints a sign-in link to the serial console; Austin
+# opens it and approves the machine. No auth key exists anywhere. Tailscale SSH (--ssh) lets the
+# tailnet's own identity log in, so no SSH key is needed either.
+command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh
+systemctl enable --now tailscaled
+if tailscale status >/dev/null 2>&1; then
+  say "tailscale is up"
+else
+  say "tailscale: waiting up to an hour for the sign-in link below to be opened (reset the VM for a new one)"
+  timeout 3600 tailscale up --ssh --hostname='${name}' 2>&1 | tee /dev/ttyS0
+fi

@@ -338,7 +338,9 @@ def narrative_claude(
     model: str = typer.Option(
         None, help="Claude model alias (default sonnet, NARRATIVE_CLAUDE_MODEL)."
     ),
-    parallel: int = typer.Option(3, help="Games researched at once."),
+    parallel: int = typer.Option(
+        None, help="Games researched at once (default 3, NARRATIVE_PARALLEL)."
+    ),
     store: bool = typer.Option(
         True, help="Ingest the records (--no-store keeps them under raw/ only)."
     ),
@@ -354,7 +356,7 @@ def narrative_claude(
     try:
         fn = cr.run_status if status_only else cr.run_week
         runs = fn(get_paths(), season, week, game_ids, model=model or cr.MODEL,
-                  parallel=parallel, store=store)  # fmt: skip
+                  parallel=parallel or cr.PARALLEL, store=store)  # fmt: skip
     except cr.LoginError as e:
         print(f"FAILED login: {e}")
         raise typer.Exit(1) from e

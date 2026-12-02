@@ -1,6 +1,6 @@
 # Weekly runbook
 
-Status: current, verified 2026-11-08. The cloud runs the week (§In the cloud); the hand commands are the fallback.
+Status: current, verified 2026-12-01 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
 
 How to operate the live pipeline by hand when a cloud job can't. Every command runs from the repo root. Times are US Eastern (Daylight Time until Nov 1, 2026, then Standard). The Odds API free tier allows 500 credits a month; `nfl odds status` shows usage, and the code refuses past a soft cap of 400.
 
@@ -9,9 +9,9 @@ How to operate the live pipeline by hand when a cloud job can't. Every command r
 | When (ET) | Command | Why | Credits |
 |---|---|---|---|
 | Tue ~10:00 | `uv run nfl weekly refresh` then `uv run nfl readme` (refresh rebuilds the site JSON; view with `uv run nfl ui`) | Ingest last week's results, grade, settle paper bets, refresh features and the README scorecard; Tuesday opening line | 3 |
-| **Wed 18:00** (desktop) | `scripts/desktop-narrative.sh` (Windows Task Scheduler) | Narrative research for every game of the week on the desktop models, uploaded, site rebuilt (~4 h) | 0 |
+| **Wed 18:00** (narrative host: the desktop, the cloud VM after the move) | `scripts/desktop-narrative.sh` (`nfl-narrative.timer`) | Narrative research for every game of the week on Claude Code, uploaded, site rebuilt (~15 min; ~45 min at one game at a time) | 0 |
 | Thu 08:30 | `nfl narrative check` (cloud job) | Emails if Wednesday's pass left a game without a record | 0 |
-| **Sat 07:00** (desktop) | `scripts/desktop-narrative.sh` | Narrative research again for the Sunday and Monday games, after Friday's injury designations (~3.5 h) | 0 |
+| **Sat 07:00** (narrative host) | `scripts/desktop-narrative.sh` | Narrative research again for the Sunday and Monday games, after Friday's injury designations (~15 min) | 0 |
 | Sat 11:30 | `nfl narrative check` (cloud job) | Emails if Saturday's pass left a game without a record | 0 |
 | **Thu 09:00** | `uv run nfl lock --slot thu --commit --push` | Lock Thursday-night games (and any Wed/Fri game) | 3 |
 | Thu ~20:05 | `uv run nfl odds snapshot` | Closing line for the Thursday game (closing-line value) | 3 |
@@ -95,16 +95,31 @@ bash scripts/desktop-setup.sh                     # until it says "All set"
 bash scripts/desktop-setup.sh --test-game <a game id of the coming week>   # one real game, not stored, ~3 min
 bash scripts/desktop-setup.sh --enable            # the switch: timer on, Windows task nfl-narrative off, and a pass now
 ```
-It checks: systemd and lingering in WSL (job-search's host setup already did both on this PC), the "JobSearch WSL" Windows task that keeps WSL running from sign-in, the checkout on `main`, uv, gcloud reading the bucket, Claude Code logged in to claude.ai (not an API key). If Claude isn't logged in: open Ubuntu, run `claude`, then `/login` with the Max account. `--disable` turns the timer off and the Windows task back on.
+It checks: systemd and lingering, on WSL also the "JobSearch WSL" Windows task that keeps WSL running from sign-in, the checkout on `main`, uv, gcloud reading `curated/` and listing `marts/narrative/` (on the cloud VM: as the VM's service account), Claude Code logged in to claude.ai (not an API key) and when the login ends, and the games at once (`--parallel N`). If Claude isn't logged in: on that host, run `claude`, then `/login` with the Max account. `--disable` turns both of this host's timers off and nothing on (until 2026-12-01 it turned the Windows task back on).
 
-**Each pass:** `scripts/desktop-narrative.sh` with `NARRATIVE_PRODUCER=claude` unsets every API-key variable, refuses unless `claude auth status` reports a claude.ai login (ERROR, email) and logs a WARNING when the login expires within 3 days, then runs `nfl narrative claude`. A pass missed while the PC was off runs when WSL next starts (`Persistent=true`); games already kicked off are skipped. Check: `systemctl --user list-timers nfl-narrative.timer`; run one now: `systemctl --user start nfl-narrative.service`; output: `journalctl --user -u nfl-narrative -n 80` and `data/raw/narrative_claude/passes/`; each game's session (prompt, transcript, record, what the checks dropped) is in `data/raw/narrative_claude/season=S/week=WW/`. `bash scripts/desktop-narrative.sh --producer claude --dry-run` runs every check without researching.
+**Each pass:** `scripts/desktop-narrative.sh` with `NARRATIVE_PRODUCER=claude` unsets every API-key variable, refuses unless `claude auth status` reports a claude.ai login (ERROR, email) and logs a WARNING when the login's latest end date is 8 days away or less (it can end up to 3 days earlier; the alert `narrative_login_expiring` emails it, ADR 0035), then runs `nfl narrative claude` (`NARRATIVE_PARALLEL` games at once, default 3). A pass missed while the PC was off runs when WSL next starts (`Persistent=true`); games already kicked off are skipped. Check: `systemctl --user list-timers nfl-narrative.timer`; run one now: `systemctl --user start nfl-narrative.service`; output: `journalctl --user -u nfl-narrative -n 80` and `data/raw/narrative_claude/passes/`; each game's session (prompt, transcript, record, what the checks dropped) is in `data/raw/narrative_claude/season=S/week=WW/`. `bash scripts/desktop-narrative.sh --producer claude --dry-run` runs every check without researching.
 
 | Email | What to do |
 |---|---|
 | Claude is not logged in on the desktop | Open Ubuntu there, `claude`, `/login` with the Max account, then `systemctl --user start nfl-narrative.service` |
-| the Claude login on the desktop expires in N day(s) | Same, before it happens |
+| the narrative host's Claude login expires soon | Same, before it happens (logins last a few weeks) |
 | Claude is signed in with '...', not the claude.ai Max login | An API key or token is set: remove it from the environment and `~/.claude/settings.json`, then `claude /login` |
 | some games failed (usage limit, a page loop, a timeout) | `systemctl --user start nfl-narrative.service` resumes (stored games are skipped); the game's folder under `raw/narrative_claude/` says why |
+
+### Moving the narrative host (ADR 0035; matches the migration runbook's Phase 3.1)
+
+The pass moves from the desktop's WSL to the cloud VM in `infra/host/`. Do it between passes: Sunday to Tuesday, or Thursday to Friday. Nothing is lost if both hosts run a pass: games stored in the pass window are skipped.
+
+Before the day: the VM exists and is on the tailnet (`infra/host/README.md`, steps 1 to 5), `narrative_host_sa` is merged in `infra/prod.auto.tfvars` (CI applied the four grants), and the VM is set up as in desktop-narrative-setup.md, "On the cloud VM".
+
+1. **VM:** `bash scripts/desktop-setup.sh` until "All set". The header says `plain Linux, a Compute Engine VM`; gcloud runs as the VM's service account; both bucket lines are `ok`; the dry run names the coming week.
+2. **VM:** `bash scripts/desktop-setup.sh --test-game <a game id of the coming week>`: one real game, not stored (about 3 minutes; `uv run nfl narrative slate <season> <week>` lists ids).
+3. **VM:** `bash scripts/desktop-setup.sh --enable`: timer on and a pass now. Follow it with `journalctl --user -u nfl-narrative -f`; it ends with `desktop narrative pass done`. That pass is the first real upload and `nfl-site` start from the VM's account: an ERROR email names the step if a grant is missing.
+4. **Desktop, same day:** `bash scripts/desktop-setup.sh --disable` (from 2026-12-01 it only turns both timers off; before the desktop's checkout has this change, use `systemctl --user disable --now nfl-narrative.timer nfl-narrative-status.timer`). Then `systemctl --user list-timers 'nfl*' --no-legend` lists nothing.
+5. **If the late-status pass or the repeat check were on at the desktop:** `--enable-status` / `--enable-repeat` on the VM.
+6. **Check:** the next scheduled pass shows done on the hub's Status page (`uv run nfl status`), and the 08:30 / 11:30 `nfl-narrative-check` doesn't email.
+
+**Way back:** on the desktop `systemctl --user enable --now nfl-narrative.timer`, and `--disable` on the VM.
 
 ### Late-status pass and repeat check (ADR 0032, optional)
 
@@ -112,7 +127,9 @@ It checks: systemd and lingering in WSL (job-search's host setup already did bot
 
 `uv run nfl narrative repeat <season> <week> [--games 3]` researches games with a stored full record again (nothing stored) and appends rating-by-rating comparisons to `marts/narrative_repeat.parquet`; `--report` prints the agreement per rating. A rating that agrees within one step on under 70% of at least 12 pairs gets weight 0 in the news adjustment. By hand, once a week, after the Wednesday pass.
 
-### On the local model (Windows task `nfl-narrative`, until the switch-over)
+### On the local model (Windows task `nfl-narrative`, until the switch-over; retired)
+
+Historical: the local stack (Ollama, SearXNG, this Windows task) is being removed from the desktop (Austin, 2026-12-01) and has no host after the move (ADR 0035). The code stays (`producer: local`); docs/desktop-llm-setup.md rebuilds the stack.
 
 Two passes a week on the desktop, which has the models (docs/desktop-llm-setup.md): Wednesday 18:00 ET for every game (the Thursday game's final reports are out by then; the rest get an early preview) and Saturday 07:00 ET for the Sunday and Monday games (after Friday's injury designations, done before the 12:00 lock). Each pass stores new records; nothing is overwritten. The site shows a game's newest record, and features and locks use the newest one from before their own time (`known_as_of`). The pass times are `PASSES` in `src/nfl/llm/narrative.py`; the cloud check uses them, so change both together.
 
