@@ -12,19 +12,28 @@ describe('betting guide visibility on the live site', () => {
     Object.assign(BETTING_VISIBILITY, original)
   })
 
-  it('puts the math in the Method page and keeps both betting pages out of the nav', async () => {
+  it('puts the math in the Method page and the weekly page in the nav as Bets', async () => {
     renderRoute('/method')
     const nav = within(await screen.findByRole('navigation', { name: 'Main' }))
     expect(await screen.findByRole('tab', { name: 'Betting math' }, { timeout: 12000 })).toBeInTheDocument()
-    expect(nav.queryByRole('link', { name: /betting/i })).toBeNull()
+    expect(nav.getByRole('link', { name: 'Bets' })).toHaveAttribute('href', '/betting')
     for (const name of ['This week', 'League', 'Tracker', 'History', 'How it works']) expect(nav.getByRole('link', { name })).toBeInTheDocument()
   })
 
-  it('routes the unlisted card by its URL and asks search engines to skip it', async () => {
+  it('routes the public card with all three tabs and lets search engines index it', async () => {
     renderRoute('/betting')
-    expect(await screen.findByRole('heading', { level: 1, name: "This week's bets" })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: "This week's bets" }, { timeout: 12000 })).toBeInTheDocument()
     const tabs = await screen.findAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['This week', 'Your bets', 'Track record'])
+    expect(document.querySelector('meta[name="robots"][content="noindex"]')).toBeNull()
+  })
+
+  it('keeps an unlisted card out of the nav but routed, and asks search engines to skip it', async () => {
+    BETTING_VISIBILITY.card = 'unlisted'
+    renderRoute('/betting')
+    expect(await screen.findByRole('heading', { level: 1, name: "This week's bets" }, { timeout: 12000 })).toBeInTheDocument()
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(nav.queryByRole('link', { name: 'Bets' })).toBeNull()
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   })
 

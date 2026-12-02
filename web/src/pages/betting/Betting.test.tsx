@@ -52,12 +52,12 @@ describe('Betting math, on the Method page', () => {
     expect(screen.getByText('Passes')).toBeInTheDocument()
   })
 
-  it('keeps the help line in the fine print and links the weekly page only when it is listed', async () => {
+  it('keeps the help line in the fine print and links the weekly page now that it is listed', async () => {
     vi.stubEnv('DEV', false)
     renderRoute('/method?tab=betting')
     expect(await screen.findByText(/1-800-MY-RESET \(1-800-697-3738\)/)).toBeInTheDocument()
     expect(screen.getByText(/No edge shown in 20 seasons/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /this week.s bets/i })).toBeNull() // card is unlisted in production
+    expect(screen.getByRole('link', { name: /this week.s bets/i })).toHaveAttribute('href', '/betting') // card is public
     vi.unstubAllEnvs()
   })
 })

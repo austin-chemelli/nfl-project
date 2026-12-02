@@ -3,6 +3,7 @@ import { useMeta } from '../data/api'
 import { ago, kickoffEt } from '../lib/format'
 import { useTheme, type Theme } from './theme'
 import { isHidden } from '../lib/hiddenPages'
+import { BETTING_VISIBILITY, listed } from '../lib/bettingVisibility'
 import { useScrollFade } from '../lib/useScrollFade'
 import { YouBar } from '../you/YouBar'
 import { YouProvider } from '../you/YouProvider'
@@ -15,6 +16,7 @@ const NAV: { to: string; label: string; end?: boolean; listed?: () => boolean }[
   { to: '/hypotheses', label: 'History' },
   { to: '/coaches', label: 'Coaches' },
   { to: '/build', label: 'Build' },
+  { to: '/betting', label: 'Bets', listed: () => listed(BETTING_VISIBILITY.card) },
   { to: '/method', label: 'How it works' },
 ]
 

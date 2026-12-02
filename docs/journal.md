@@ -1092,3 +1092,9 @@ Not fixed: the status-to-play rates behind `value_lost` are fitted on every seas
 **After the news adjustment merged first (#71, registry v8).** Rebased onto it. "You" takes the same news points as every line (`composites.news_pts`, from the headline row's `news` piece; the spread moves by exactly those points, as `news.apply` does); parity holds with news on. `nfl site` on the v8 data rebuilt the Build matrix by itself (key `8-2025-fc0043e0`). Weeks 9–11 were graded on live locks made before the adjustment, so the season record has no news yet; Week 11's slate does (TB @ DET +1.0). A helper named `window` in the held-out check shadowed the browser's `window` and crashed Build in the dev server only; renamed.
 
 **Lesson.** One data path for everything that lists approaches (`models.you` added where the data loads) meant most pages needed no change: the loops that keep the approaches a game has picked it up. The pages that needed work were the ones that hard-code the headline.
+
+## 2026-11-29: The weekly betting page goes public (M29, ADR 0033 amendment)
+
+Austin looked for the betting card on the live site after #68 and couldn't find it: it was unlisted by design (reachable at `/betting`, in no nav, `noindex`), and CI and the data had run fine (`betting_week.json` refreshed the same morning, Week 12 targets KC, LAC, WAS, CLE, CAR). He asked to make it visible, so `bettingVisibility.ts` now has the card and the bet log `public`: a "Bets" entry in the nav (before How it works), indexed, and the Betting math tab links to it. The bet log still lives only in each visitor's browser. Tests cover both states (public: in the nav, no `noindex`; unlisted: routed, not in the nav, `noindex`).
+
+**Lesson.** "Unlisted" reads as "missing" to the person it was hidden for; say where an unlisted page lives in the hand-back, with its URL.
