@@ -108,9 +108,9 @@ It checks: systemd and lingering, on WSL also the "JobSearch WSL" Windows task t
 
 ### Moving the narrative host (ADR 0035; matches the migration runbook's Phase 3.1)
 
-The pass moves from the desktop's WSL to the cloud VM in `infra/host/`. Do it between passes: Sunday to Tuesday, or Thursday to Friday. Nothing is lost if both hosts run a pass: games stored in the pass window are skipped.
+The pass moves from the desktop's WSL to the cloud VM (ADR 0035; the VM is defined in the private shared-host repo). Do it between passes: Sunday to Tuesday, or Thursday to Friday. Nothing is lost if both hosts run a pass: games stored in the pass window are skipped.
 
-Before the day: the VM exists and is on the tailnet (`infra/host/README.md`, steps 1 to 5), `narrative_host_sa` is merged in `infra/prod.auto.tfvars` (CI applied the four grants), and the VM is set up as in desktop-narrative-setup.md, "On the cloud VM".
+Before the day: the VM exists and is on the tailnet (the shared-host repo's setup), `narrative_host_sa` is merged in `infra/prod.auto.tfvars` (CI applied the four grants), and the VM is set up as in desktop-narrative-setup.md, "On the cloud VM".
 
 1. **VM:** `bash scripts/desktop-setup.sh` until "All set". The header says `plain Linux, a Compute Engine VM`; gcloud runs as the VM's service account; both bucket lines are `ok`; the dry run names the coming week.
 2. **VM:** `bash scripts/desktop-setup.sh --test-game <a game id of the coming week>`: one real game, not stored (about 3 minutes; `uv run nfl narrative slate <season> <week>` lists ids).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set up a host for narrative passes on headless Claude Code (ADR 0030, ADR 0035). Two kinds of
 # host, detected (or NARRATIVE_HOST=wsl|linux): the desktop's WSL Ubuntu, and a plain Linux machine
-# such as the cloud VM (infra/host/). Run it in ~/dev/nfl-project on that host. Idempotent: rerun it
+# such as the cloud VM (ADR 0035). Run it in ~/dev/nfl-project on that host. Idempotent: rerun it
 # any time; it only says what is missing and installs what it can.
 #
 #   scripts/desktop-setup.sh                 check everything, install the systemd units (timer off)
@@ -20,7 +20,7 @@
 #
 # What it can't do for you (it says so when it finds them missing): log in to Claude Code
 # (`claude`, then /login with the Max account), give gcloud access (WSL: your login; a cloud VM: its
-# own service account, infra/host/), turn on systemd in WSL.
+# own service account, ADR 0035), turn on systemd in WSL.
 set -u
 cd "$(dirname "$0")/.."
 repo=$(pwd)

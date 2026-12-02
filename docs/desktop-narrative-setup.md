@@ -24,7 +24,7 @@ Status: current, verified 2026-12-01. Written 2026-11-19 for the switch (ADR 003
    | Claude is not logged in | `claude`, then `/login` and sign in with the Max account; `/exit`; rerun the script |
    | Claude is signed in with an API key or token | remove `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` from `~/.bashrc`, `~/.profile` or `~/.zshrc`, open a new terminal, `claude` then `/login` |
    | Claude Code is not installed | `curl -fsSL https://claude.ai/install.sh \| bash`, open a new terminal, then the login above |
-   | gcloud can't read / list the data bucket | desktop: `gcloud auth login` (the account the old pass used), then `gcloud config set project nfl-project-prod`. VM: the VM's service account has no access yet: `narrative_host_sa` in `infra/prod.auto.tfvars` (infra/host/README.md, step 6) |
+   | gcloud can't read / list the data bucket | desktop: `gcloud auth login` (the account the old pass used), then `gcloud config set project nfl-project-prod`. VM: the VM's service account has no access yet: `narrative_host_sa` in `infra/prod.auto.tfvars`, merged through a PR (CI applies the grants) |
    | gcloud is logged in as another account here (VM only) | the uploads must run as the VM's service account: `gcloud config set account <the VM's account>` and `gcloud auth revoke <the other>` |
    | gcloud is not installed | Ubuntu's cloud images ship it (`/snap/bin/gcloud`); otherwise `sudo snap install google-cloud-cli --classic` |
    | checkout is on '...', not main | `git switch main && git pull --ff-only` |
@@ -51,7 +51,7 @@ Status: current, verified 2026-12-01. Written 2026-11-19 for the switch (ADR 003
 
 ## On the cloud VM (ADR 0035)
 
-After `infra/host/README.md` (the VM exists, it is on the tailnet, and its service account has its access):
+After the shared host's own setup (its private repo, owned by the `dev` master thread; ADR 0035): the VM exists, it is on the tailnet, and its service account has its access here (`narrative_host_sa`, below):
 
 1. `ssh ops@narrative-host` (Tailscale SSH; the user is `admin_user` in the host's Terraform).
 2. Tools: `curl -LsSf https://astral.sh/uv/install.sh | sh` and `curl -fsSL https://claude.ai/install.sh | bash`, then a new shell. gcloud is already there and runs as the VM's service account: don't `gcloud auth login` on the VM.
@@ -79,6 +79,7 @@ uv run nfl narrative repeat --report      # agreement per rating, no research
 
 - Next runs: `systemctl --user list-timers nfl-narrative.timer`
 - Last pass output: `journalctl --user -u nfl-narrative -n 80`; full log in `data/raw/narrative_claude/passes/`
+- Memory: the `pass done` line in the log ends with the pass's memory and swap peak and the host's size (`gcloud logging read 'logName="projects/nfl-project-prod/logs/nfl-desktop-narrative" AND textPayload:"memory peak"' --limit 10`); the VM is sized down on these (ADR 0035)
 - One game's session (prompt, transcript, record, what was dropped): `data/raw/narrative_claude/season=<S>/week=<WW>/<game_id>_<time>/`
 - Every check without a pass: `bash scripts/desktop-narrative.sh --producer claude --dry-run`
 - Run a pass by hand (stored games are skipped): `systemctl --user start nfl-narrative.service`

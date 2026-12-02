@@ -1,4 +1,4 @@
-# What the narrative host VM (ADR 0035, infra/host/) may do in this project. It replaces Austin's
+# What the narrative host VM (ADR 0035; defined in the private shared-host repo) may do in this project. It replaces Austin's
 # personal gcloud login on the host. Nothing here exists until var.narrative_host_sa is set, so this
 # file creates nothing on merge. Least privilege, from every gcloud call in
 # scripts/desktop-narrative.sh and scripts/desktop-setup.sh:

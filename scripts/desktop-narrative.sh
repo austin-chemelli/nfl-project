@@ -169,4 +169,14 @@ if [ "$status" -ne 0 ]; then
   detail=$(grep '^FAILED ' "$result" | cut -c8- | head -8 | tr '\n' ';' | cut -c1-1200)
   fail "some games failed in the $kind, $season week $week (the rest were uploaded; rerunning this script resumes): ${detail:-$(tail -1 "$result" | cut -c1-300)}"
 fi
-log INFO "desktop narrative $kind done: $season week $week ($producer)"
+# The pass's own memory and swap peak (its systemd unit's cgroup), so the host can be sized down on
+# measurements (ADR 0035). Only when run by the unit; a terminal run would measure the whole session.
+mem=""
+cg=$(sed -n 's/^0:://p' /proc/self/cgroup 2>/dev/null)
+if [[ "$cg" == *.service ]] && [ -r "/sys/fs/cgroup$cg/memory.peak" ]; then
+  mem="; memory peak $(($(cat "/sys/fs/cgroup$cg/memory.peak") / 1048576)) MB"
+  [ -r "/sys/fs/cgroup$cg/memory.swap.peak" ] &&
+    mem="$mem, swap peak $(($(cat "/sys/fs/cgroup$cg/memory.swap.peak") / 1048576)) MB"
+  mem="$mem, host $(awk '/MemTotal/{printf "%.1f", $2/1048576}' /proc/meminfo) GB"
+fi
+log INFO "desktop narrative $kind done: $season week $week ($producer)$mem"
