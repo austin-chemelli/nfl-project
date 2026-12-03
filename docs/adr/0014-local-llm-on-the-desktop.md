@@ -36,3 +36,6 @@ The first live pass lost 7 of 15 games: SearXNG scrapes public engines from one 
 Search uses Tavily's free plan when `TAVILY_API_KEY` is set (1,000 searches a month, about 760 needed, no card), with SearXNG as the fallback. This isn't an exception to the no-paid-LLM rule: Tavily is a search index, we don't request its generated answers, and the desktop models still do all the reading and writing. If the free plan runs out the pass falls back to SearXNG; it doesn't buy credits.
 
 ESPN's undocumented API was tested and left out (Austin, 2026-11-04). It has the best per-game data, but the Disney terms restrict automated access, limit use to personal and noncommercial, and exclude prompting AI tools, and this is a public project under Austin's name. Comparison of every option: `.notes/narrative-sources.md`.
+
+## Amendment 2026-12-01: the desktop stack is removed
+Austin is removing Ollama, the models, SearXNG and the Windows task from the desktop, which is being retired (ADR 0035). Nothing has used them since the Claude switch of 2026-11-18 (ADR 0030). The code stays in the repo (`producer: local`, `nfl narrative run`), and docs/desktop-llm-setup.md still describes how to rebuild the stack, but no machine runs it.

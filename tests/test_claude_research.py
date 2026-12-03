@@ -331,3 +331,9 @@ def test_the_slate_projects_the_charted_qb_and_says_where_it_came_from(tmp_path,
         "depth chart" in ctx["away"]["projected_qb_from"]
         and "not a fact" in ctx["away"]["projected_qb_from"]
     )
+
+
+def test_games_at_once_is_a_host_setting():
+    assert cr.games_at_once({}) == 3
+    assert cr.games_at_once({"NARRATIVE_PARALLEL": "1"}) == 1
+    assert cr.games_at_once({"NARRATIVE_PARALLEL": "0"}) == 1

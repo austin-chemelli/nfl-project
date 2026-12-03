@@ -61,7 +61,16 @@ STATUS_FIELDS = ("qb_status", "qb_named_starter", "injury_impact", "starters_rul
 PRODUCER = "claude_max"
 JOB = "research_claude"
 MODEL = os.environ.get("NARRATIVE_CLAUDE_MODEL", "sonnet")
-PARALLEL = 3  # games at once; a 13-game pass is about 15 minutes
+
+
+# Games researched at once: three is a 13-game pass in about 15 minutes. Each `claude` session peaks
+# at about 0.75 GB (measured 2026-12-01), so three can reach 2.3 GB; one fits a 1-2 GB host (about
+# 45 minutes a pass). NARRATIVE_PARALLEL, set in the host's ~/.config/nfl-narrative/env.
+def games_at_once(env=os.environ) -> int:
+    return max(1, int(env.get("NARRATIVE_PARALLEL") or 3))
+
+
+PARALLEL = games_at_once()
 TIMEOUT_S = 30 * 60
 WINDOW_DAYS = 9
 TOOLS = "WebSearch,WebFetch,Read,Write,Edit"

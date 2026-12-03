@@ -45,7 +45,7 @@ flowchart LR
 | Machine | Runs | Never runs |
 |---|---|---|
 | Cloud Run Jobs | refresh, odds snapshots, locks, retros, site rebuilds, the narrative check; `nfl publish` after each | anything LLM; `nfl readme` |
-| Desktop | narrative research on headless Claude Code on the Max login (ADR 0030; the local models of ADR 0014 are the way back), uploads to the data bucket | locks, grading, the site |
+| Desktop (the narrative host until the move to a cloud VM, ADR 0035) | narrative research on headless Claude Code on the Max login (ADR 0030; the local stack of ADR 0014 is being removed, its code stays), uploads to the data bucket | locks, grading, the site |
 | Laptop | development in worktrees, `nfl readme`, hand reruns, `rsync` of the bucket down | odds snapshots (credits), locks (cloud is primary; laptop is the fallback) |
 | Firebase | the static React app | data (the app reads the public bucket, 5-minute cache) |
 
@@ -89,7 +89,7 @@ Live view, with the areas each chat has claimed: `.notes/hub/tracks/` (uncommitt
 
 | Track | Branch | Worktree | Goal | Status (date) | PR |
 |---|---|---|---|---|---|
-| narrative-vm | `narrative-vm` | `~/.t3-fork/worktrees/nfl-project/narrative-vm-79d0f4b45a748050` | The narrative pass moves from the desktop to a small Google Cloud VM (Austin, 2026-12-01: the desktop is retired; local-model stack dropped). Terraform for the VM and its service account (gated off; nothing applied before Austin's go), host scripts made to run on plain Linux with an attached service account, a games-at-once setting, a decision on the `claude setup-token` login, host docs | started 2026-12-01: prepare and plan only | |
+| narrative-vm | `narrative-vm` | `~/.t3-fork/worktrees/nfl-project/narrative-vm-79d0f4b45a748050` | The narrative timer moves from the retiring desktop to one small GCP VM in its own project (ADR 0035; Austin's migration plan of 2026-12-01): its four grants here (`infra/narrative_host.tf`, off until `narrative_host_sa` is set), host scripts that run on plain Linux, `NARRATIVE_PARALLEL`, the login warning that never emailed, docs and a switch-over checklist | PR open 2026-12-01; Austin decided 2026-12-02: browser login only, 4 GB first then measured down, the VM's Terraform moves to a private shared-host repo (`dev` master; files handed over). Nothing created until his go; the track stays open through the move | |
 | your-approach | removed | removed | Model round 3: Build comes back (M16.2), a custom weighting saved in the browser appears as "You" wherever approaches are compared and can be the reader's default line; scored in the browser from group composites in the site data, never in the public record; `diy.py` brought in line with registry v7 and the neutral-site rule | merged 2026-11-21 (#70); live data rebuilt by CI (`custom.key` 8-2025-fc0043e0, `custom_2026.json`), checked on the live site 2026-12-01; worktree and branch removed, track archived | #70 |
 | approaches-3 | removed | removed | Model round 3 (plan `model-round-3`): an audit of the approach machinery and the gap to the market; one Student (`student_v2` folded in), the 27 unstored registry members fixed or dropped, ledger candidates, player value and matchup edges through the gates into registry v7, persona weights re-argued (PR 1); then a capped news adjustment with a football-only twin, rating repeatability, countable facts and a late-status pass (PR 2). Goes public mid-season when it beats today's Student (Austin, 2026-11-20) | PR 1 merged and live 2026-11-20 (#69); PR 2 merged and live 2026-11-20 (#71), cut over the same night (refit, backfill with `student.core`, upload, site, dry-run lock); worktree and branches removed, track archived. Desktop: `desktop-setup.sh --enable-repeat` and `--enable-status` are Austin's to switch on | #69, #71 |
 | betting-guide | removed | removed | Model round 3: a study on our own history (return by price, by model-market gap, singles vs parlays, stake sizing, spreads and totals), research on established betting practice and on what is available in Texas (Underdog, Kalshi, Polymarket US), and a guide page: weekly "worth a look" card, stake from a typed bankroll, theory cards, a private log of Austin's real bets. Manual bets only; nothing is placed or automated | merged and live 2026-11-21 (#68, ADR 0033, M29): study rerun on the wave-3 Student; the weekly card (five ranked targets the Student backs, stay-aways, a visual slate) unlisted at `/betting`, the math a public tab of How it works; the next `nfl site` writes both betting files; worktree and branch removed, track archived. Weekly page made public with a "Bets" nav link 2026-12-01 (#72) | #68, #72 |
@@ -204,6 +204,8 @@ Live view, with the areas each chat has claimed: `.notes/hub/tracks/` (uncommitt
 
 ## Known issues and risks
 
+- **Narrative login warning never emailed** (found 2026-12-01): the pass logged "expires in 1 day" as a WARNING on Wed 2026-11-25, which the alert (ERROR only) ignored, and counted days to `loginExpiresAt`, the login's latest end date; Saturday 2026-11-28's pass failed logged out. Fixed on `narrative-vm` (warn 8 days ahead, alert `narrative_login_expiring`); live once that PR merges and the desktop's next pass pulls it.
+- **Narrative memory** (measured 2026-12-01): one game's research peaks at 0.86 GB for the pass (the `claude` session about 0.73 GB), so the default three at once can reach about 2.3 GB. A host under 4 GB needs `desktop-setup.sh --parallel 1` (ADR 0035).
 - **Week 11 narrative**: the local pass of 2026-11-18 froze the desktop and was stopped after two games (ARI @ KC, IND @ HOU, `local` records at 23:22 and 23:48Z); the Claude catch-up pass stored all 13 games by 02:51Z on 2026-11-19, superseding those two. Watch the first weeks: plan use (`/usage`, about $0.6 a game API-equivalent), the login's expiry email, and the flagged-not-dropped numbers check (ADR 0030).
 - **Site checks 2026-11-15** (`.notes/hub/plans/site-checks-2026-11-15.md`): the Sharp's neutral-site home field is fixed in model wave 3 (ADR 0031: home field is zero at neutral sites for every approach), live from the first lock after the PR 1 cutover. The narrative names players on the wrong team (2 of 93 in Week 10; NYG listed WAS's Payne and Kinlaw; Romeo Doubs under DET on 2026-11-12): needs a team check in the research pipeline, its own track after this round.
 - **A league build failure is silent** (M14): `site.build` prints and carries on, so the job stays green with no email, and a lost snapshot can't be backfilled. Grep `league.json failed` or `SNAPSHOT NOT SAVED` in the job logs until there is a log-based alert. Snapshots are one read-modify-write file, so a manual run overlapping a scheduled one can lose rows.
@@ -230,14 +232,14 @@ Current docs, what each is for, and when it was last verified against the code o
 | Doc | Read it when | Verified |
 |---|---|---|
 | [architecture.md](architecture.md) | changing components, the data model, flows or point-in-time rules | 2026-11-20 |
-| [adr/](adr/) | before re-opening a decision; ADR 0033 is the newest (0030 narrative on Claude Code, 0031 model wave 3, 0033 the betting guide; 0032 the news adjustment is reserved) | 2026-11-20 |
+| [adr/](adr/) | before re-opening a decision; ADR 0035 is the newest (0030 narrative on Claude Code, 0031 model wave 3, 0032 the news adjustment, 0033 the betting guide, 0034 your own approach, 0035 the narrative host on a cloud VM) | 2026-12-01 |
 | [tasks.md](tasks.md) | picking up planned work; progress lives in the journal and here, not in its frozen table | 2026-11-20 |
-| [journal.md](journal.md) | understanding why something is the way it is | 2026-11-20 |
-| [hosting.md](hosting.md) | touching `infra/`, the buckets, deploys or the desktop upload path | 2026-11-08 |
-| [runbook.md](runbook.md) | operating the week by hand, rerunning a job, the desktop setup | 2026-11-08 |
+| [journal.md](journal.md) | understanding why something is the way it is | 2026-12-01 |
+| [hosting.md](hosting.md) | touching `infra/`, the buckets, deploys or the narrative host's upload path and grants (the VM itself lives in the private shared-host repo) | 2026-12-01 |
+| [runbook.md](runbook.md) | operating the week by hand, rerunning a job, the narrative host and moving it | 2026-12-01 |
 | [site.md](site.md) | working in `web/`: pages, the design language, the kit, deploy | 2026-11-20 |
 | [state-maintenance.md](state-maintenance.md) | updating this file, the journal or your hub track file (every chat, at track boundaries) | 2026-11-10 |
-| [desktop-narrative-setup.md](desktop-narrative-setup.md) | setting up or fixing the desktop's narrative timer on Claude Code (ADR 0030): steps, NEED fixes, emails | 2026-11-19 |
+| [desktop-narrative-setup.md](desktop-narrative-setup.md) | setting up or fixing the narrative timer on Claude Code, on the desktop or the cloud VM (ADR 0030, 0035): steps, NEED fixes, emails | 2026-12-01 |
 | [desktop-llm-setup.md](desktop-llm-setup.md) | the desktop's models, Ollama, SearXNG, Tailscale | 2026-11-05 |
 | [local-llm-narrative.md](local-llm-narrative.md) | what the local model can and can't do; prompt and model experiments | 2026-11-05 |
 | [feature-groups.md](feature-groups.md) | adding a feature to a group or a group to a persona (registry v7, ADR 0031) | 2026-11-20 |

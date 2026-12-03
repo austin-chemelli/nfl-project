@@ -43,3 +43,9 @@ variable "locks_paused" {
   type        = bool
   default     = true
 }
+
+variable "narrative_host_sa" {
+  description = "The narrative host VM's service account email (the shared-host repo's terraform output service_account). Empty: no access granted (ADR 0035)"
+  type        = string
+  default     = ""
+}

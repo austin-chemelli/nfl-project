@@ -57,7 +57,31 @@ resource "google_monitoring_alert_policy" "desktop_narrative_failed" {
     auto_close = "1800s"
   }
   documentation {
-    content = "The desktop's narrative pass failed; the log entry says at which step. The pass's own log is under data/raw/narrative_local/passes/ on the desktop. Rerun from the desktop's WSL: scripts/desktop-narrative.sh (docs/runbook.md)."
+    content = "The narrative pass failed; the log entry says at which step and on which host (the desktop, or the cloud VM after the move, ADR 0035). The pass's own log is under data/raw/narrative_claude/passes/ on that host. Rerun there: systemctl --user start nfl-narrative.service (docs/runbook.md)."
+  }
+}
+
+# The pass logs a WARNING when the Claude login's latest end date is 8 days away or less
+# (scripts/desktop-narrative.sh). The ERROR policy above never saw it, so until 2026-12 the warning
+# reached no one, and a login ran out on Saturday 2026-11-28. One email per warning line.
+resource "google_monitoring_alert_policy" "narrative_login_expiring" {
+  display_name = "nfl: the narrative host's Claude login expires soon"
+  combiner     = "OR"
+  conditions {
+    display_name = "login warning in log nfl-desktop-narrative"
+    condition_matched_log {
+      filter = "logName=\"projects/${var.project_id}/logs/nfl-desktop-narrative\" AND severity=WARNING AND textPayload:\"Claude login\""
+    }
+  }
+  notification_channels = [google_monitoring_notification_channel.email.id]
+  alert_strategy {
+    notification_rate_limit {
+      period = "300s"
+    }
+    auto_close = "1800s"
+  }
+  documentation {
+    content = "The Claude login on the narrative host (the desktop, or the cloud VM after the move, ADR 0035) ends within about a week. Log in to that host, run `claude`, then `/login` with the Max account (docs/desktop-narrative-setup.md, When an email comes)."
   }
 }
 
