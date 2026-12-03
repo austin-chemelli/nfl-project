@@ -101,8 +101,9 @@ else
   fi
   hint=$([ -n "$vm_sa" ] && echo "grant the VM's service account access: narrative_host_sa in infra/prod.auto.tfvars, docs/hosting.md" || echo "gcloud auth login; the same account the old pass used")
   # the reads the pass makes (the schedule, lines, rosters, depth charts) and the prefix it writes;
-  # listing is all this checks: a write is only tried by a real pass
-  if gcloud storage ls "$bucket/curated/" >/dev/null 2>&1; then ok "gcloud can read $bucket/curated/"
+  # listing is all this checks: a write is only tried by a real pass. curated/games/, not curated/:
+  # `ls curated/` also lists the bare prefix "curated", which the VM's grant (curated/ only) refuses
+  if gcloud storage ls "$bucket/curated/games/" >/dev/null 2>&1; then ok "gcloud can read $bucket/curated/"
   else need "gcloud can't read $bucket/curated/ ($hint)"; fi
   if gcloud storage ls "$bucket/marts/narrative/" >/dev/null 2>&1; then ok "gcloud can list $bucket/marts/narrative/ (where passes upload)"
   else need "gcloud can't list $bucket/marts/narrative/ ($hint)"; fi
