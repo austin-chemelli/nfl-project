@@ -1109,3 +1109,10 @@ Austin looked for the betting card on the live site after #68 and couldn't find 
 **Lesson.** An alert that matches ERROR only makes every WARNING a log line no one reads: give a warning that needs a person its own alert. Test a host script on the host type it claims to support, not only the one it was written on.
 
 Same day, Austin's calls on the plan (2026-12-02): browser login only, with the warning that now emails (no `setup-token`); the VM's Terraform moves to a private shared-host repo owned by the `dev` master thread, because the VM also hosts Crate (`infra/host/` left the PR; the files are in `.notes/handoff/home-host/`); start at 4 GB and measure, then down on dates (2 GB about 2026-12-21, a 1 GB trial about 2027-01-05, settled by 2027-01-19). For the measuring, each pass now ends its `done` log line with its own memory and swap peak (the unit's cgroup) and the host's size.
+
+## 2026-12-02: The narrative host VM exists (ADR 0035, narrative-vm track)
+
+**Why.** Austin's go after #73 merged.
+**What changed.** The private repo `austin-chemelli/home-host` holds the VM's Terraform (moved from `.notes/handoff/home-host/`). Project `home-host-56adba` on the same billing account (trial credit), state in `gs://home-host-56adba-tfstate`, VM `home-host` (e2-medium, us-central1-a, 30 GB pd-balanced, Ubuntu 26.04) on its own network. `infra/prod.auto.tfvars` names its account, so CI creates the four grants of `infra/narrative_host.tf`.
+**Findings.** The startup script ran on the first boot: time zone, 4 GB swap, unattended upgrades, the `ops` user, and the Tailscale sign-in link on the serial console. Enabling Compute in a new project creates the `default` network with SSH, RDP, ICMP and internal rules open to the internet; the VM isn't on it, but it was deleted, so the project has no firewall rule at all.
+**Lesson.** A new project's `default` network is part of what "no inbound rule" has to cover: delete it after enabling Compute.
