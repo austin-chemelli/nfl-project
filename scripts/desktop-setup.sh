@@ -171,7 +171,8 @@ note "games at once: ${games:-3}$([ -z "$games" ] && echo " (default)") (--paral
 
 step "5. A dry run of the pass (checks only, nothing researched or uploaded)"
 if [ "$missing" = 0 ]; then
-  NARRATIVE_PRODUCER=claude bash scripts/desktop-narrative.sh --dry-run | sed 's/^/  /' || missing=$((missing + 1))
+  NARRATIVE_PRODUCER=claude bash scripts/desktop-narrative.sh --dry-run | sed 's/^/  /'
+  [ "${PIPESTATUS[0]}" = 0 ] || { missing=$((missing + 1)); echo "  NEED  the dry run failed (above)"; }
 else
   note "skipped: fix the NEED lines first"
 fi
