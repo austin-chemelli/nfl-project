@@ -18,7 +18,8 @@
 #   and Sat 10:30 ET, off until `desktop-setup.sh --enable-status`): re-checks who plays for games that
 #   already have a record (`nfl narrative claude --status-only`), then the same upload and site rebuild.
 #   Claude only; nothing waits for it.
-# --dry-run: every check (checkout, login, the week), no research, nothing uploaded or logged.
+# --dry-run: every check (checkout, login, the week), no research, nothing uploaded or logged;
+# it does download the curated tables it reads.
 #
 # Any failure writes an ERROR to Cloud Logging (log nfl-desktop-narrative), which emails Austin
 # (infra/alerts.tf). A pass that never runs is caught by the nfl-narrative-check job before each lock.
@@ -81,10 +82,11 @@ if [ "$dry" = 0 ]; then
   fi
   out=$(git reset -q --hard origin/main 2>&1) || fail "git reset: $(tail -1 <<<"$out")"
   uv sync -q || fail "uv sync"
-  for t in games lines rosters_weekly; do
-    gcloud storage rsync -r "$BUCKET/curated/$t" "data/curated/$t" -q || fail "download curated/$t"
-  done
 fi
+# the schedule, lines and rosters, in the dry run too (a read only): a new host has none until then
+for t in games lines rosters_weekly; do
+  gcloud storage rsync -r "$BUCKET/curated/$t" "data/curated/$t" -q || fail "download curated/$t"
+done
 
 if [ "$producer" = claude ]; then
   unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_BASE_URL \
