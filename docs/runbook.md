@@ -1,6 +1,6 @@
 # Weekly runbook
 
-Status: current, verified 2026-12-01 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
+Status: current, verified 2026-12-02 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
 
 How to operate the live pipeline by hand when a cloud job can't. Every command runs from the repo root. Times are US Eastern (Daylight Time until Nov 1, 2026, then Standard). The Odds API free tier allows 500 credits a month; `nfl odds status` shows usage, and the code refuses past a soft cap of 400.
 
