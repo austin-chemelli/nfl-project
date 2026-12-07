@@ -408,7 +408,6 @@ def story(
             team = evs_g[0]["team"]
             mine = (lambda s: (s[1], s[0])) if team == hc else (lambda s: s)
             pts = ph if team == hc else pa
-            opp = ac if team == hc else hc
             label = (
                 f"{team} {pts}–0" if len(evs_g) > 1 else f"{team} {_what(evs_g).removeprefix('a ')}"
             )
@@ -422,7 +421,7 @@ def story(
                 sent = sent[:-1] + ", the defense scoring one of them."
             kind = "run"
         else:
-            team, opp = None, None
+            team = None
             label = "Traded scores"
             n = len(evs_g)
             sent = f"The teams traded {n} scores ({ac} {pa}, {hc} {ph}); {_lead(ac, hc, after[0], after[1])}."

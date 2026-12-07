@@ -331,7 +331,7 @@ def deserved(
 
 
 def _n(x: float, one: str) -> str:
-    n = int(round(x))
+    n = round(x)
     return f"{n} {one if n == 1 else one + 's'}"
 
 

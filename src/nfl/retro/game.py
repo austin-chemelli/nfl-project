@@ -1193,7 +1193,7 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
     if scored:
         df = story_mod.scores(df, _alias(g["home_team"]), _alias(g["away_team"]))
     df = df.filter(pl.col("fixed_drive").is_not_null())
-    code_of = lambda p: _code(p, g)  # noqa: E731
+    code_of = lambda p: _code(p, g)
     out: list[Drive] = []
     for _, d in df.group_by("fixed_drive", maintain_order=True):
         real = d.filter(pl.col("play_type").is_in(DRIVE_TYPES))
