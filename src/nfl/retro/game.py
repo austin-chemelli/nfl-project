@@ -38,6 +38,7 @@ import polars as pl
 
 from nfl.config import Paths, current_season, now_utc
 from nfl.retro import deserved
+from nfl.retro import story as story_mod
 from nfl.retro.expectations import _in_bucket, expectations_path, load
 from nfl.retro.schema import (
     SCHEMA_VERSION,
@@ -75,7 +76,7 @@ PLAY_COLS = [
     "return_touchdown", "td_team", "punt_blocked", "drive", "yardline_100", "touchdown",
     "qtr", "game_seconds_remaining", "desc", "season_type", "vegas_home_wp", "vegas_home_wpa",
     "fixed_drive", "fixed_drive_result", "drive_start_yard_line", "drive_end_yard_line",
-    "drive_play_count", "wp",
+    "drive_play_count", "wp", "posteam_score_post", "defteam_score_post", "penalty",
 ]  # fmt: skip
 TEXT_COLS = {  # the rest are doubles; only matters for a column a partition lacks
     "game_id", "raw_snapshot_ts", "posteam", "defteam", "play_type", "field_goal_result",
@@ -739,17 +740,31 @@ KICK_TYPES = ["kickoff", "punt", "field_goal", "extra_point"]
 
 def _phase(
     phase: str, label: str, note: str, vals: dict[str, float | None], text: dict[str, str],
-    higher_is_better: bool = True,
+    higher_is_better: bool = True, group: str | None = None,
+    detail: dict[str, str | None] | None = None,
 ) -> Phase:  # fmt: skip
     """`vals` and `text` are keyed home and away. Two values that print the same are even."""
     h, a = vals["home"], vals["away"]
     leader = None
     if h is not None and a is not None and text["home"] != text["away"]:
         leader = "home" if (h > a) == higher_is_better else "away"
+    detail = detail or {}
     return Phase(
         phase=phase, label=label, note=note, home=h, away=a,
-        home_text=text["home"], away_text=text["away"], leader=leader,
+        home_text=text["home"], away_text=text["away"], leader=leader, group=group,  # type: ignore[arg-type]
+        home_detail=detail.get("home"), away_detail=detail.get("away"),
     )  # fmt: skip
+
+
+def _luck_of(t: TeamRetro, factor: str) -> LuckFactor | None:
+    return next((x for x in t.luck if x.factor == factor), None)
+
+
+def _vs_expected(f: LuckFactor | None, what: str) -> str | None:
+    """A partly-skill swing as a phase row's hover: against expected, in points."""
+    if f is None or (f.attempts == 0 and f.actual == 0):
+        return None
+    return f"{f.expected:.1f} {what}; {f.swing_pts:+.1f} pts against that".replace("-", "−")
 
 
 def _yard_line(y: float) -> str:
@@ -766,7 +781,10 @@ def _phases(game: pl.DataFrame, teams: dict[str, TeamRetro], home: str, away: st
     )
 
     def efficiency(metric: str) -> dict[str, float | None]:
-        return {s: next(e.game for e in teams[s].efficiency if e.metric == metric) for s in sides}
+        return {
+            s: next((e.game for e in teams[s].efficiency if e.metric == metric), None)
+            for s in sides
+        }
 
     def epa_text(v: float | None) -> str:
         return "–" if v is None else f"{v:+.2f}".replace("-", "−")
@@ -843,15 +861,71 @@ def _phases(game: pl.DataFrame, teams: dict[str, TeamRetro], home: str, away: st
     def pct_text(v: float | None) -> str:
         return "–" if v is None else f"{100 * v:.1f}%"
 
+    # v9: box-score rows beside the analytics ones (Austin, 2026-12-07)
+    ypp_vals, ypp_text, sack_vals, sack_text, pen_vals, pen_text = {}, {}, {}, {}, {}, {}
+    for s, t in sides.items():
+        mine = scrimmage.filter(pl.col("posteam") == t)
+        n = mine.height
+        yds = float(mine["yards_gained"].fill_null(0).sum()) if n else 0.0
+        ypp_vals[s] = round(yds / n, 1) if n else None
+        ypp_text[s] = "–" if not n else f"{yds / n:.1f} ({int(yds)} on {n})"
+        dbs = mine.filter(pl.col("qb_dropback").fill_null(0) == 1)
+        sk = int(dbs["sack"].fill_null(0).sum()) if dbs.height else 0
+        sack_vals[s] = sk / dbs.height if dbs.height else None
+        sack_text[s] = "–" if not dbs.height else f"{sk} of {dbs.height}"
+        # as the penalties swing counts them: flags with yards, on the team
+        flags = game.filter((pl.col("penalty_team") == t) & (pl.col("penalty_yards") > 0))
+        pen_yds = int(flags["penalty_yards"].fill_null(0).sum())
+        pen_vals[s] = float(pen_yds)
+        pen_text[s] = f"{flags.height} for {pen_yds}"
+    success = efficiency("off_success")
+
+    fourth_vals, fourth_text = {}, {}
+    for s in sides:
+        f = _luck_of(teams[s], "fourth_down")
+        made, tries = (int(f.actual), f.attempts or 0) if f else (0, 0)
+        fourth_vals[s] = made / tries if tries else None
+        fourth_text[s] = f"{made} of {tries}" if tries else "none"
+
+    def detail(factor: str, what: str) -> dict[str, str | None]:
+        return {s: _vs_expected(_luck_of(teams[s], factor), what) for s in sides}
+
+    def int_detail() -> dict[str, str | None]:
+        out: dict[str, str | None] = {}
+        for s in sides:
+            f = _luck_of(teams[s], "interceptions")
+            out[s] = (
+                None
+                if f is None or f.attempts in (None, 0)
+                else (
+                    f"{int(f.actual)} {_plural(f.actual, 'interception')} on {f.attempts} dropbacks; "
+                    f"{f.expected:.1f} expected from its season"
+                )
+            )
+        return out
+
+    def pen_detail() -> dict[str, str | None]:
+        out: dict[str, str | None] = {}
+        for s in sides:
+            f = _luck_of(teams[s], "penalties")
+            out[s] = None if f is None else f"{f.expected:.0f} yards a game before this one"
+        return out
+
+    M, D, H = "moving", "downs", "hidden"
     return [
-        _phase("passing", "Passing", "Expected points added per dropback.", pas, {s: epa_text(v) for s, v in pas.items()}),
-        _phase("rushing", "Rushing", "Expected points added per rush.", rush, {s: epa_text(v) for s, v in rush.items()}),
-        _phase("explosive", "Explosive plays", "Share of plays gaining 20+ yards passing or 10+ rushing.", big, {s: pct_text(v) for s, v in big.items()}),
-        _phase("third_down", "Third downs", "Third downs converted, leaving out plays with a turnover.", third_vals, third_text),
-        _phase("red_zone", "Red zone", "Touchdowns on drives that reached the opponent's 20.", zone_vals, zone_text),
-        _phase("special_teams", "Special teams", "Expected points on kicks, punts and returns: kickoffs and punts for and against, field goals and extra points for the kicker.", st, {s: f"{v:+.1f}".replace("-", "−") for s, v in st.items()}),
-        _phase("field_position", "Field position", "Average drive start, leaving out drives right after a turnover.", field_vals, field_text),
-        _phase("turnovers", "Turnovers", "Interceptions and lost fumbles on offense. A fumbled return counts under special teams.", lost, {s: f"{v:.0f}" for s, v in lost.items()}, higher_is_better=False),
+        _phase("yards_per_play", "Yards per play", "Yards gained per snap, sacks included (total yards on snaps in brackets).", ypp_vals, ypp_text, group=M),
+        _phase("success", "Success rate", "Share of snaps that kept the offense on schedule: 40% of the distance on first down, 60% on second, all of it on third or fourth. Garbage time counts a quarter.", success, {s: pct_text(v) for s, v in success.items()}, group=M),
+        _phase("passing", "Passing", "Expected points added per dropback.", pas, {s: epa_text(v) for s, v in pas.items()}, group=M),
+        _phase("rushing", "Rushing", "Expected points added per rush.", rush, {s: epa_text(v) for s, v in rush.items()}, group=M),
+        _phase("explosive", "Explosive plays", "Share of plays gaining 20+ yards passing or 10+ rushing.", big, {s: pct_text(v) for s, v in big.items()}, group=M),
+        _phase("sacks", "Sacks taken", "Sacks on the offense's dropbacks: sacks of dropbacks. Fewer is better.", sack_vals, sack_text, higher_is_better=False, group=M),
+        _phase("third_down", "Third downs", "Third downs converted, leaving out plays with a turnover.", third_vals, third_text, group=D, detail=detail("third_down", "expected from the distances")),
+        _phase("fourth_down", "Fourth downs", "Fourth downs gone for and converted, leaving out plays with a turnover.", fourth_vals, fourth_text, group=D, detail=detail("fourth_down", "expected from the distances")),
+        _phase("red_zone", "Red zone", "Touchdowns on drives that reached the opponent's 20.", zone_vals, zone_text, group=D),
+        _phase("field_position", "Field position", "Average drive start, leaving out drives right after a turnover.", field_vals, field_text, group=H),
+        _phase("special_teams", "Special teams", "Expected points on kicks, punts and returns: kickoffs and punts for and against, field goals and extra points for the kicker.", st, {s: f"{v:+.1f}".replace("-", "−") for s, v in st.items()}, group=H),
+        _phase("penalties", "Penalties", "Accepted penalties against the team and their yards. Fewer yards is better.", pen_vals, pen_text, higher_is_better=False, group=H, detail=pen_detail()),
+        _phase("turnovers", "Turnovers", "Interceptions and lost fumbles on offense. A fumbled return counts under special teams.", lost, {s: f"{v:.0f}" for s, v in lost.items()}, higher_is_better=False, group=H, detail=int_detail()),
     ]  # fmt: skip
 
 
@@ -1110,10 +1184,16 @@ def _own_yard(text: str | None, offense: str | None) -> int | None:
 
 def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
     """One row per possession from nflverse's `fixed_drive`; the END GAME pseudo-drive (no real
-    plays) is dropped. None when the plays lack the columns or no drive is left."""
+    plays) is dropped. None when the plays lack the columns or no drive is left. From v9 each
+    drive carries its plays, the score after it and how it was lost."""
     if not DRIVE_NEEDS <= set(game_plays.columns):
         return None
-    df = _timeline(game_plays).filter(pl.col("fixed_drive").is_not_null())
+    df = _timeline(game_plays)
+    scored = "posteam_score_post" in df.columns
+    if scored:
+        df = story_mod.scores(df, _alias(g["home_team"]), _alias(g["away_team"]))
+    df = df.filter(pl.col("fixed_drive").is_not_null())
+    code_of = lambda p: _code(p, g)  # noqa: E731
     out: list[Drive] = []
     for _, d in df.group_by("fixed_drive", maintain_order=True):
         real = d.filter(pl.col("play_type").is_in(DRIVE_TYPES))
@@ -1131,6 +1211,7 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
             v = d[col].drop_nulls()
             return v[0] if len(v) else None
 
+        snaps, lost, def_td = story_mod.drive_snaps(d, code_of)
         n_plays = first("drive_play_count")
         out.append(
             Drive(
@@ -1138,9 +1219,22 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
                 t1=int(real["_t"][-1]), start_yl=_own_yard(first("drive_start_yard_line"), offense),
                 end_yl=_own_yard(first("drive_end_yard_line"), offense),
                 plays=None if n_plays is None else int(n_plays), result=first("fixed_drive_result"),
+                away_score=int(d["_away"][-1]) if scored else None,
+                home_score=int(d["_home"][-1]) if scored else None,
+                turnover=lost, defense_td=def_td or first("fixed_drive_result") == "Opp touchdown",  # type: ignore[arg-type]
+                snaps=snaps,
             )
         )  # fmt: skip
     return out or None
+
+
+def _story(game_plays: pl.DataFrame, g: dict, wp: WpSeries | None):
+    if not WP_NEEDS <= set(game_plays.columns) or game_plays.is_empty():
+        return None
+    return story_mod.story(
+        _timeline(game_plays), g, _alias(g["home_team"]), _alias(g["away_team"]),
+        lambda p: _code(p, g), wp,
+    )  # fmt: skip
 
 
 @dataclass
@@ -1222,6 +1316,7 @@ def build_game(
     reg = ctx["registry"]
     picks, best_id, attribution = _predictions(rows, gid, margin, g, reg, ctx["groups"])
     headlines = _headlines(g, names, teams, played, meter)
+    wp = _wp_series(game_plays, g)
     return RetroGame(
         game_id=gid,
         season=int(g["season"]),
@@ -1242,8 +1337,9 @@ def build_game(
         predictions=picks,
         best_model=best_id,
         attribution=attribution,
-        wp_series=_wp_series(game_plays, g),
+        wp_series=wp,
         drives=_drives(game_plays, g),
+        story=_story(game_plays, g, wp),
     )
 
 

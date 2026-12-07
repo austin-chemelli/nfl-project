@@ -586,8 +586,32 @@ def test_phases_fewer_turnovers_wins_and_equal_text_is_even():
     )
     assert ph["passing"].leader is None  # both +0.20
     assert [p for p in ph] == [
-        "passing", "rushing", "explosive", "third_down", "red_zone", "special_teams", "field_position", "turnovers",
+        "yards_per_play", "success", "passing", "rushing", "explosive", "sacks",
+        "third_down", "fourth_down", "red_zone",
+        "field_position", "special_teams", "penalties", "turnovers",
     ]  # fmt: skip
+    assert {p.group for p in ph.values()} == {"moving", "downs", "hidden"}
+
+
+def test_phases_box_score_rows():
+    plays = [
+        play("g", "HOM", "AWY", "pass", yards_gained=10.0),
+        play("g", "HOM", "AWY", "pass", yards_gained=-7.0, sack=1.0),
+        play("g", "HOM", "AWY", "run", yards_gained=3.0),
+        play("g", "AWY", "HOM", "run", yards_gained=4.0, penalty_team="AWY", penalty_yards=10.0),
+        play("g", "AWY", "HOM", "run", yards_gained=4.0, penalty_team="AWY", penalty_yards=0.0),
+    ]
+    ph = _by_id(plays)
+    assert ph["yards_per_play"].home_text == "2.0 (6 on 3)"
+    assert ph["sacks"].home_text == "1 of 2" and ph["sacks"].away_text == "0 of 0".replace(
+        "0 of 0", "–"
+    )
+    assert ph["sacks"].leader is None  # AWY had no dropbacks
+    assert (ph["penalties"].home_text, ph["penalties"].away_text, ph["penalties"].leader) == (
+        "0 for 0", "1 for 10", "home",
+    )  # fmt: skip
+    assert ph["fourth_down"].home_text == "none" and ph["fourth_down"].leader is None
+    assert ph["third_down"].home_detail is not None  # against expected, from the swing plays
 
 
 def test_swing_sentence_hurt_both_helped_both_and_mixed():

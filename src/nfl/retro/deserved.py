@@ -287,7 +287,10 @@ def deserved(
         if hv is not None and av is not None:
             pts = weights[name] * (hv - av)
             total += pts
-        factors.append(_factor(name, hv, av, None if pts is None else round(pts, 1)))
+        f = _factor(name, hv, av, None if pts is None else round(pts, 1))
+        f.per_unit = round(1.0 if name == "giveaways" else weights[name], 2)
+        f.home_detail, f.away_detail = _detail(name, h), _detail(name, a)
+        factors.append(f)
     p_home = 1 / (1 + math.exp(-F.k * total))
     home, away = g["home_team"], g["away_team"]
     winner = home if total >= 0 else away
@@ -323,6 +326,29 @@ def deserved(
         snaps_full=snaps - partial,
         snaps_weighted=played,
         sentence=lede,
+        k=round(F.k, 4),
+    )
+
+
+def _n(x: float, one: str) -> str:
+    n = int(round(x))
+    return f"{n} {one if n == 1 else one + 's'}"
+
+
+def _detail(name: str, row: dict) -> str | None:
+    """One side's factor in words, for the page's "how it adds up" (v9)."""
+    v = row.get(name)
+    if v is None:
+        return None
+    if name == "efficiency":
+        return f"{v:+.2f} EPA a play on {int(row['plays'])} snaps".replace("-", "−")
+    if name == "chances":
+        if row.get("drives") is None:
+            return None
+        return f"{int(row['chance_drives'])} of {int(row['drives'])} drives"
+    return (
+        f"{_n(row['ints'], 'interception')} and {_n(row['fumbles'], 'fumble')}: "
+        f"{v:.1f} points handed over"
     )
 
 
