@@ -1,6 +1,6 @@
 # Hosting plan (step 5)
 
-Status: current, verified 2026-12-02. Everything in §1–§2 is built and running (locks live from 2026 Week 9), except the narrative host VM (ADR 0035, §2 and §3.8), which is prepared and off; §3 is the by-hand setup record, §4 the order it was built in. The live schedule, links and known issues are in [state.md](state.md).
+Status: current, verified 2026-12-07. Everything in §1–§2 is built and running (locks live from 2026 Week 9; the narrative host is the cloud VM since 2026-12-02, ADR 0035); §3 is the by-hand setup record, §4 the order it was built in. The live schedule, links and known issues are in [state.md](state.md).
 
 How the project runs once it leaves the laptop, what Austin sets up by hand, and in what order. Decisions: ADR 0008 (cloud-first, Terraform, Firebase), ADR 0009 (static React site), ADR 0014 (LLM on the desktop), ADR 0015 (two runners, one bucket). Written before the build (2026-10-28); the status line above says what is live.
 
@@ -52,7 +52,7 @@ Six kinds of scheduled job, all the same image with different commands:
 | daily | Wed, Fri, Sat 20:05 | `nfl daily` + publish site | ADR 0024: this season's ingest, an odds snapshot, curate, the kickoff forecast, tendencies, features, preview scores, site; the forecast and previews never stop the pass; no deploy key |
 | retro | daily 07:00 | `nfl retro daily`, `nfl grade`, `nfl site` + publish site | ADR 0016: ingest the current season's pbp and schedules, curate that season's games and plays only, build missing or stale game retros and the week recaps, write `site/retro/` and `site/recap_*`; then grade and rebuild the site JSON so the tracker includes last night's games (since 2026-11-07; before that only Tuesday's refresh graded). About 10 minutes; 30-minute timeout |
 
-The narrative host runs the two research passes a week (Wed 18:00, Sat 07:00 ET; ADR 0030): today the desktop's WSL, after the move a small cloud VM in its own project (ADR 0035; the VM's Terraform is in a private shared-host repo, since it also hosts another app). It uploads records to the bucket and starts `nfl-site`.
+The narrative host runs the two research passes a week (Wed 18:00, Sat 07:00 ET; ADR 0030): since 2026-12-02 a small cloud VM in its own project (before, the desktop's WSL) (ADR 0035; the VM's Terraform is in a private shared-host repo, since it also hosts another app). It uploads records to the bucket and starts `nfl-site`.
 
 ## 2. What each piece does
 
@@ -86,8 +86,8 @@ Everything else is Terraform or Actions. Rough time: an evening.
 4. **Secrets, by command, after Terraform creates the empty secrets** (done 2026-10-28; the deploy key is `~/.ssh/nfl-deploy`, GitHub title "nfl-jobs (Cloud Run lock)"): the Odds API key (`gcloud secrets versions add odds-api-key --data-file=-`), and a GitHub deploy key: `ssh-keygen -t ed25519 -f nfl-deploy -N ""`, add the public half to the repo (Settings → Deploy keys, allow write), put the private half in Secret Manager, delete the local files.
 5. **Firebase.** In the Firebase console, add Firebase to the GCP project (done 2026-10-28, Analytics off) and create a Hosting site (free Spark plan) when the React site exists. Optional: a domain (~$12/yr) connected in Hosting.
 6. **GitHub.** Repository variables `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA` (set 2026-10-28 from the Terraform outputs), and two repository secrets the infra workflow passes to Terraform: `TF_VAR_ALERT_EMAIL`, `TF_VAR_BILLING_ACCOUNT`. Non-sensitive inputs are committed in `infra/prod.auto.tfvars`. `infra.yml` plans on pull requests (summary on the run) and applies on `main`; the laptop keeps `infra/terraform.tfvars` for hand applies.
-7. **Desktop.** `gcloud` installed and logged in with your account, for the narrative uploads (until the move).
-8. **Narrative host VM (ADR 0035), on Austin's go.** Created from the shared-host repo (project, VM, Tailscale sign-in), then `narrative_host_sa` in `infra/prod.auto.tfvars` through a PR here. About $27.50 a month at 4 GB, $15.25 at 2 GB, $0 on the free `e2-micro`.
+7. **Desktop.** `gcloud` installed and logged in with your account, for the narrative uploads (until the move on 2026-12-02; not needed since).
+8. **Narrative host VM (ADR 0035), done 2026-12-02.** Created from the shared-host repo (project, VM, Tailscale sign-in), then `narrative_host_sa` in `infra/prod.auto.tfvars` through a PR here. About $27.50 a month at 4 GB, $15.25 at 2 GB, $0 on the free `e2-micro`.
 
 Monthly cost estimate: storage ~$0.10, Cloud Run Jobs ~$0.50 (minutes of CPU per week), Scheduler ~$0.50, Artifact Registry ~$0.10, Firebase free, egress from the public bucket a few cents. About $1–3/month, plus the narrative host: the desktop's electricity today, the VM after the move (billed to its own project, so the $10 budget here doesn't see it).
 

@@ -26,4 +26,4 @@ Status: accepted 2026-12-01 for the direction (Austin retires the always-on desk
 - About $27.50 a month at 4 GB ($24.46 VM, $3.00 disk, the address free), on the trial credit until late January 2027; about $15 at 2 GB; $0 on the free `e2-micro` with `pd-standard`. Prices from Google's billing catalog, 2026-12-01.
 - The VM's definition lives outside this repo. Granting it is one line in `infra/prod.auto.tfvars`, applied by CI.
 - The local model (ADR 0014) has no host any more. Its code stays in the repo (`producer: local`, `docs/desktop-llm-setup.md`), and the pass's default producer is now `claude`.
-- The desktop stays the host until the switch-over (docs/runbook.md, "Moving the narrative host"); a pass skips games already stored, so a day with both hosts on duplicates nothing.
+- The VM is the host since the evening of 2026-12-02 (first pass 03:10Z 12-03, memory peak 931 MB at three games at once). Before that the desktop stayed the host until the switch-over (docs/runbook.md, "Moving the narrative host"); a pass skips games already stored, so a day with both hosts on duplicates nothing.

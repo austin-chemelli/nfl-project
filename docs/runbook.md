@@ -1,6 +1,6 @@
 # Weekly runbook
 
-Status: current, verified 2026-12-02 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
+Status: current, verified 2026-12-07 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
 
 How to operate the live pipeline by hand when a cloud job can't. Every command runs from the repo root. Times are US Eastern (Daylight Time until Nov 1, 2026, then Standard). The Odds API free tier allows 500 credits a month; `nfl odds status` shows usage, and the code refuses past a soft cap of 400.
 
@@ -86,7 +86,7 @@ gcloud storage rsync -r gs://nfl-project-prod-data ./data       # pull the cloud
 
 ### On headless Claude Code (`nfl-narrative.timer`)
 
-From the switch-over the passes run on Claude Code on Austin's Max login, from a systemd user timer in the desktop's WSL, instead of the Windows task below. Same times, same script, same upload, log and email; only the research step differs (`nfl narrative claude`, about 3.5 minutes a game, three at once, so about 15 minutes a pass). Nothing heavy runs on the desktop.
+From the switch-over the passes run on Claude Code on Austin's Max login, from a systemd user timer on the narrative host (the cloud VM `home-host` since 2026-12-02, ADR 0035; the desktop's WSL before), instead of the Windows task below. Same times, same script, same upload, log and email; only the research step differs (`nfl narrative claude`, about 3.5 minutes a game, three at once, so about 15 minutes a pass). Nothing heavy runs on the desktop.
 
 **Setup, once, in the desktop's WSL Ubuntu.** Step by step with a fix for every NEED: [desktop-narrative-setup.md](desktop-narrative-setup.md). In short (`scripts/desktop-setup.sh` is idempotent: it says NEED for anything missing and installs what it can):
 ```
