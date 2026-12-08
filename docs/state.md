@@ -235,7 +235,7 @@ Current docs, what each is for, and when it was last verified against the code o
 | Doc | Read it when | Verified |
 |---|---|---|
 | [architecture.md](architecture.md) | changing components, the data model, flows or point-in-time rules | 2026-11-20 |
-| [adr/](adr/) | before re-opening a decision; ADR 0035 is the newest (0030 narrative on Claude Code, 0031 model wave 3, 0032 the news adjustment, 0033 the betting guide, 0034 your own approach, 0035 the narrative host on a cloud VM) | 2026-12-01 |
+| [adr/](adr/) | before re-opening a decision; ADR 0036 is the newest (player stats on the site; 0030 narrative on Claude Code, 0031 model wave 3, 0032 the news adjustment, 0033 the betting guide, 0034 your own approach, 0035 the narrative host on a cloud VM) | 2026-12-01 |
 | [tasks.md](tasks.md) | picking up planned work; progress lives in the journal and here, not in its frozen table | 2026-11-20 |
 | [journal.md](journal.md) | understanding why something is the way it is | 2026-12-02 |
 | [hosting.md](hosting.md) | touching `infra/`, the buckets, deploys or the narrative host's upload path and grants (the VM itself lives in the private shared-host repo) | 2026-12-07 |

@@ -3,9 +3,9 @@
  * standouts, the week recap, the preview's players to watch and the team page's leaders. Data is
  * nflverse's weekly player stats; no headshots (ADR 0011).
  */
-import type { BoxLine, Leader, Standout, TeamBox } from '../data/contract'
+import type { BoxLine, Leader, Standout } from '../data/contract'
 
-export type BoxSection = keyof Omit<TeamBox, 'team'>
+export type BoxSection = 'passing' | 'rushing' | 'receiving' | 'defense' | 'kicking'
 
 /** Box-score columns per section: the stat key in `BoxLine.stats` and its header. */
 export const BOX_COLUMNS: Record<BoxSection, { key: string; label: string; title: string }[]> = {

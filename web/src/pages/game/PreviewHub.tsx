@@ -16,6 +16,7 @@ import { topAbsence } from './summary'
 import { hasLine } from './TheLine'
 import { disagrees } from './books'
 import { Preview } from './Preview'
+import { LeadersSection } from './Leaders'
 
 function More({ tab, children }: { tab: string; children: ReactNode }) {
   const setTab = useSetTab()
@@ -247,6 +248,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
     <div className="flex flex-col gap-10" data-testid="preview-hub">
       <Preview g={g} meta={meta} />
       <EdgeCardsSection g={g} />
+      <LeadersSection g={g} />
       <NewsSection g={g} />
       <div className={`grid grid-cols-1 gap-4 ${line ? 'md:grid-cols-2' : ''}`}>
         <LineTeaser g={g} />

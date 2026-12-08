@@ -9,6 +9,7 @@ import { DriveByDrive } from './retro/Drives'
 import { EfficiencySection } from './retro/Efficiency'
 import { Forecasts, Groups } from './retro/Forecasts'
 import { Phases } from './retro/Phases'
+import { Players } from './retro/Players'
 import { SwingSection } from './retro/Swing'
 import { Unfolded } from './retro/Unfolded'
 import { Headlines, PlayedLike, WhatHappened } from './retro/WhatHappened'
@@ -29,6 +30,7 @@ export function Retro({ r, you }: { r: RetroGame; you?: YouPick }) {
           <Unfolded r={r} />
         </>
       )}
+      <Players r={r} />
       <DriveByDrive r={r} />
       {!r.deserved && <PlayedLike r={r} />}
       <Phases r={r} />

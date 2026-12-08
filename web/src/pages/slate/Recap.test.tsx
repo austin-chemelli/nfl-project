@@ -138,4 +138,38 @@ describe('Recap', () => {
     await screen.findByText(/No slate for 2026 week 9/)
     expect(screen.queryByRole('region', { name: /recap/ })).toBeNull()
   })
+
+  it('names the top five players above Full recap, each linked to its game retro', async () => {
+    renderRoute('/week/2026/12', fixturesWithResults([12]))
+    const region = await screen.findByRole('region', { name: 'Week 12 recap' })
+    const block = within(region).getByRole('region', { name: 'Players of the week' })
+    expect(within(block).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(block).getByRole('link', { name: 'Dak Prescott' })).toHaveAttribute('href', '/game/2026_12_PHI_DAL?tab=retro')
+    expect(within(block).getByRole('link', { name: 'Rome Odunze' })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
+    expect(within(block).getByText('11 catches for 200 yds, 2 TDs')).toBeInTheDocument()
+    expect(within(block).getByText('+12.9 EPA')).toBeInTheDocument()
+    expect(within(block).queryByText('Josh Allen')).toBeNull()
+    expect(block.compareDocumentPosition(within(region).getByText('Full recap')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('groups breakouts, off days and defensive plays inside Full recap', async () => {
+    renderRoute('/week/2026/12', fixturesWithResults([12]))
+    const region = await screen.findByRole('region', { name: 'Week 12 recap' })
+    await userEvent.click(within(region).getByText('Full recap'))
+    const details = within(region).getByText('Full recap').closest('details') as HTMLElement
+    for (const label of ['Breakouts', 'Off days', 'Defensive plays']) expect(within(details).getByText(label)).toBeInTheDocument()
+    expect(within(details).queryByText('Out of nowhere')).toBeNull()
+    expect(within(details).getByRole('link', { name: "D'Andre Swift" })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
+    expect(within(details).getByText('−10.0 EPA, usual +7.4')).toBeInTheDocument()
+    expect(within(details).getByRole('link', { name: 'Ethan Burke' })).toHaveAttribute('href', '/game/2026_12_BAL_HOU?tab=retro')
+    expect(within(details).getByText('2.5 sacks, 1 forced fumble, 6 tackles')).toBeInTheDocument()
+  })
+
+  it('shows no player blocks on a recap without standouts', async () => {
+    renderRoute('/week/2026/8', fixturesWithResults([8]))
+    const region = await screen.findByRole('region', { name: 'Week 8 recap' })
+    await userEvent.click(within(region).getByText('Full recap'))
+    expect(within(region).queryByText('Players of the week')).toBeNull()
+    expect(within(region).queryByText('Standouts')).toBeNull()
+  })
 })
