@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { RetroGame } from '../../../data/contract'
 import { EfficiencySection } from './Efficiency'
-import { compare, trackPos } from './efficiency'
+import { barFrac } from './efficiency'
 
 const r = RetroGame.parse(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../../test/fixtures/site/retro/2026_13_PHI_ARI.json'), 'utf8')))
 const show = () => render(<div data-matchup><EfficiencySection r={r} /></div>)
 
 describe('EfficiencySection', () => {
-  it('has a table per offense, no team toggle, eight rows each, and the game value printed', () => {
+  it('has a block per offense, no team toggle, eight stats of three bars each, and the game value printed', () => {
     show()
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.getByText(`When ${r.away} had the ball`)).toBeInTheDocument()
@@ -18,32 +18,27 @@ describe('EfficiencySection', () => {
     for (const side of ['away', 'home'] as const) {
       const block = screen.getByTestId(`eff-${side}`)
       expect(within(block).getAllByTestId('eff-row')).toHaveLength(8)
+      expect(within(block).getAllByTestId('eff-bar')).toHaveLength(24)
       const e = r.teams[side].efficiency.find((x) => x.metric === 'off_epa_play')!
       expect(block.textContent ?? '').toContain((e.game as number).toFixed(2).replace('-', '−'))
     }
-    // column heads name both teams in words, so the comparisons need no legend
-    expect(within(screen.getByTestId("eff-home")).getAllByText(`vs ${r.home} usual`).length).toBeGreaterThan(0)
-    expect(within(screen.getByTestId("eff-home")).getAllByText(`vs ${r.away} allows`).length).toBeGreaterThan(0)
+    // each bar is named in words: this game, the offense's usual, what the defense allows
+    const home = screen.getByTestId('eff-home')
+    expect(within(home).getAllByText(`${r.home} usual`)).toHaveLength(8)
+    expect(within(home).getAllByText(`${r.away} allows`)).toHaveLength(8)
   })
 })
 
-describe('compare and trackPos', () => {
-  const e = { game: 0.1, unit: 'epa', higher_is_better: true, metric: 'off_epa_play', league_lo: -0.1, league_hi: 0.1 }
-  it('reads from the offense\'s view and colors by who it favored', () => {
-    expect(compare(e, 0.0, 'x')).toMatchObject({ text: '+0.10 better', favors: 'off' })
-    expect(compare(e, 0.2, 'x')).toMatchObject({ text: '−0.10 worse', favors: 'def' })
-    expect(compare(e, 0.09, 'x')).toMatchObject({ text: 'about the same', favors: null })
-    const sack = { ...e, unit: 'pct', higher_is_better: false, metric: 'off_sack_rate', game: 0.1 }
-    expect(compare(sack, 0.05, 'x')).toMatchObject({ text: '+5.0 pts worse', favors: 'def' })
-    const proe = { ...e, unit: 'pp', metric: 'off_proe', game: 5 }
-    expect(compare(proe, 0, 'x')).toMatchObject({ text: '+5.0 pts more passing', favors: null })
-    expect(compare(e, null, 'x')).toBeNull()
-  })
-  it('puts better for the offense on the right, the band in the middle 60%', () => {
-    expect(trackPos(e, 0.1)).toBeCloseTo(0.8)
-    expect(trackPos(e, -0.1)).toBeCloseTo(0.2)
-    expect(trackPos({ ...e, higher_is_better: false, metric: 'off_sack_rate' }, 0.1)).toBeCloseTo(0.2)
-    expect(trackPos(e, 9)).toBe(1)
-    expect(trackPos({ ...e, league_lo: null }, 0)).toBeNull()
+describe('barFrac', () => {
+  const e = { league: 0, league_lo: -0.1, league_hi: 0.1, higher_is_better: true, metric: 'off_epa_play' }
+  it('runs from the league average, right better for the offense', () => {
+    expect(barFrac(e, 0)).toBe(0)
+    expect(barFrac(e, 0.16)).toBeCloseTo(1)
+    expect(barFrac(e, -0.08)).toBeCloseTo(-0.5)
+    expect(barFrac(e, 9)).toBe(1)
+    expect(barFrac({ ...e, higher_is_better: false, metric: 'off_sack_rate' }, 0.08)).toBeCloseTo(-0.5)
+    expect(barFrac({ ...e, higher_is_better: false, metric: 'off_proe' }, 0.08)).toBeCloseTo(0.5) // style: right is more passing
+    expect(barFrac(e, null)).toBeNull()
+    expect(barFrac({ ...e, league: null }, 0.1)).toBeNull()
   })
 })
