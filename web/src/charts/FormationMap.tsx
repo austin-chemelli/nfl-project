@@ -34,8 +34,7 @@ const STATUS: Record<string, { letter: string; color: string }> = {
   Doubtful: { letter: 'D', color: 'var(--critical)' },
   Questionable: { letter: 'Q', color: 'var(--warning)' },
 }
-const BADGE_INK: Record<string, string> = { O: '#fff', D: '#fff', Q: '#1b1f24' 
-}
+const BADGE_INK: Record<string, string> = { O: 'var(--on-status)', D: 'var(--on-status)', Q: '#1b1f24' }
 
 const pct = (p: number) => `${Math.round(100 * p)}%`
 const pts = (v: number) => v.toFixed(1)

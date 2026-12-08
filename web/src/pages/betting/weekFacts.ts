@@ -59,7 +59,7 @@ export function clvText(e: Pick<BetEntry, 'market'>, v: number | null): string {
 
 /** A side's grade circle tone: A good, B neutral, C muted. */
 export const GRADE_TONE: Record<string, string> = {
-  A: 'border-[var(--good)] bg-[var(--good)] text-white',
+  A: 'border-[var(--good)] bg-[var(--good)] text-[var(--on-status)]',
   B: 'border-ink-2 text-ink',
   C: 'border-line text-ink-3',
 }
