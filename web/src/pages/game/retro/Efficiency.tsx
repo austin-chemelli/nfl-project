@@ -1,115 +1,91 @@
-import { useState } from 'react'
-import { Card, Section, Segmented } from '../../../components/ui'
-import type { Efficiency, RetroGame, TeamRetro } from '../../../data/contract'
-import { RangeRow, TipNote, TipRow, TipTitle, type RangeRowData } from '../../../charts'
+import { Card, Section } from '../../../components/ui'
+import type { Efficiency, RetroGame } from '../../../data/contract'
+import { MatchupRangeRow, TipNote, TipRow, TipTitle, type MatchupRangeRowData } from '../../../charts'
 import { withCodes } from '../../../lib/teams'
 import { fmtEff } from '../../../lib/format'
 import { garbageLede } from '../helpers'
 
 // ------------------------------------------------------------------------------------ efficiency
 
-type Verdict = 'better' | 'worse' | 'same' | 'neutral'
-// Pass rate over expected describes a style: more passing is neither better nor worse.
-const isStyle = (e: Efficiency) => e.metric.endsWith('_proe')
-function verdict(e: Efficiency): Verdict {
-  if (isStyle(e)) return 'neutral'
-  if (e.game == null || e.season == null || e.game === e.season) return 'same'
-  return (e.game > e.season) === e.higher_is_better ? 'better' : 'worse'
-}
+// The offense's rows, in this order. The defense's side of each is the other team's `def_` row.
+const METRICS = ['epa_play', 'success', 'epa_dropback', 'epa_rush', 'explosive', 'sack_rate', 'third_share', 'proe']
 
-const VERDICT_TEXT: Record<Verdict, string> = { better: 'Better than the season level.', worse: 'Worse than the season level.', same: 'Same as the season level.', neutral: 'A style measure: more passing is neither better nor worse.' }
+/** Pass rate over expected describes a style: more passing is neither better nor worse. */
+const isStyle = (metric: string) => metric.endsWith('_proe')
+
+/** Keeps the longest labels to two lines in the narrow label column on phones. */
+const shortLabel = (s: string) => s.replace(/^Opponent /, 'Opp. ').replace(/ over expected$/, ' over exp.')
 
 export function EfficiencySection({ r }: { r: RetroGame }) {
-  const [side, setSide] = useState<'away' | 'home'>(r.result.margin > 0 ? 'home' : 'away')
-  const t = r.teams[side]
   return (
     <Section
       title="Efficiency"
-      help="Each unit in this game (dot) against its season so far. The band is the league's middle 80%, the tick its average. Garbage-time snaps count a quarter everywhere, as in the meter; hover a row for every snap in full."
+      help="Each offense in this game (dot) against its own season and the defense's. The band is the league's middle 80%, the tick its average. Garbage-time snaps count a quarter; hover a row for every snap."
     >
       {garbageLede(r) && <p className="mb-3 text-[15px]">{withCodes(garbageLede(r)!, [r.away, r.home])}</p>}
-      <div className="mb-3">
-        <Segmented
-          label="Team"
-          value={side}
-          onChange={setSide}
-          options={[{ value: 'away', label: r.away }, { value: 'home', label: r.home }]}
-        />
-      </div>
       <Card>
-        <RangeLegend />
-        <TeamEfficiency key={side} t={t} />
+        <Legend />
+        <Block r={r} offense="away" />
+        <Block r={r} offense="home" />
       </Card>
     </Section>
   )
 }
 
-const UNIT_ORDER = ['epa', 'pct', 'pp']
-
-/** Keeps the longest labels to two lines in the narrow label column on phones. */
-const shortLabel = (s: string) => s.replace(/^Opponent /, 'Opp. ').replace(/ over expected$/, ' over exp.')
-
-/** A change vs the season level: EPA as is, rates in percentage points. */
-function effDelta(d: number, unit: string): string {
-  const sign = d < 0 ? '−' : '+'
-  if (unit === 'epa') return `${sign}${Math.abs(d).toFixed(2)}`
-  if (unit === 'pct') return `${sign}${(100 * Math.abs(d)).toFixed(1)} pts`
-  return `${sign}${Math.abs(d).toFixed(1)} pts`
-}
-
-function RangeLegend() {
+function Legend() {
   const item = 'inline-flex items-center gap-1'
   return (
     <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-      <span className={item}><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--text-secondary)]" /> Season to date</span>
-      <span className={item}><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--good)]" /> This game, better</span>
-      <span className={item}><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--critical)]" /> worse</span>
+      <span className={item}><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--text-secondary)]" /> This game</span>
+      <span className={item}><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[var(--text-secondary)]" /> Offense, season</span>
+      <span className={item}><span className="inline-block h-2 w-2 rotate-45 border-2 border-[var(--text-secondary)]" /> Defense allows, season</span>
       <span className={item}><span className="inline-block h-3 w-0.5 bg-[var(--text-muted)]" /> League average</span>
       <span className={item}><span className="inline-block h-2.5 w-5 rounded-sm bg-[var(--band-strong)]" /> Typical range</span>
     </div>
   )
 }
 
-function TeamEfficiency({ t }: { t: TeamRetro }) {
+function Block({ r, offense }: { r: RetroGame; offense: 'home' | 'away' }) {
+  const defense = offense === 'home' ? 'away' : 'home'
+  const offTeam = r[offense]
+  const defTeam = r[defense]
+  const offColor = `var(--team-${offense})`
+  const defColor = `var(--team-${defense})`
+  const offRows = r.teams[offense].efficiency
+  const defRows = r.teams[defense].efficiency
+  const rows: MatchupRangeRowData[] = []
+  for (const m of METRICS) {
+    const e = offRows.find((x) => x.metric === `off_${m}`)
+    if (!e) continue
+    const d: Efficiency | undefined = defRows.find((x) => x.metric === `def_${m}`)
+    const fmt = (v: number | null | undefined) => fmtEff(v, e.unit)
+    const style = isStyle(e.metric)
+    rows.push({
+      key: e.metric,
+      label: shortLabel(e.label),
+      game: e.game,
+      season: e.season,
+      allowed: d?.season ?? null,
+      league: e.league,
+      lo: e.league_lo,
+      hi: e.league_hi,
+      format: (v) => fmtEff(v, e.unit),
+      tip: (
+        <>
+          <TipTitle note={style ? 'A style measure: more passing is neither better nor worse.' : e.higher_is_better ? 'Higher is better for the offense.' : 'Lower is better for the offense.'}>{e.label}, {offTeam} with the ball</TipTitle>
+          <TipRow color={offColor} value={fmt(e.game)} label="this game" />
+          {e.game_all != null && e.game_all !== e.game && <TipRow value={fmt(e.game_all)} label="this game, every snap in full" />}
+          <TipRow color={offColor} value={fmt(e.season)} label={`${offTeam} usually (${e.season_games} games)`} />
+          {d && <TipRow color={defColor} value={fmt(d.season)} label={`${defTeam} defense usually allows (${d.season_games} games)`} />}
+          <TipNote>League average {fmt(e.league)}{e.league_lo != null && e.league_hi != null ? `; most teams ${fmt(e.league_lo)} to ${fmt(e.league_hi)}` : ''}.</TipNote>
+        </>
+      ),
+    })
+  }
   return (
-    <>
-      {(['off', 'def'] as const).map((side) => {
-        const effs = t.efficiency.filter((e) => e.unit_side === side)
-        const rank = (u: string) => (UNIT_ORDER.includes(u) ? UNIT_ORDER.indexOf(u) : UNIT_ORDER.length)
-        const units = [...new Set(effs.map((e) => e.unit))].sort((a, b) => rank(a) - rank(b))
-        return (
-          <div key={side} className="mt-3 first:mt-0">
-            <h4 className="text-[12px] font-medium uppercase tracking-wide text-ink-3">
-              {t.team} {side === 'off' ? 'offense' : 'defense'}
-            </h4>
-            {units.map((u) => {
-              const rows: RangeRowData[] = effs.filter((e) => e.unit === u).map((e) => {
-                const v = verdict(e)
-                return {
-                  key: e.metric,
-                  label: shortLabel(e.label),
-                  game: e.game,
-                  season: e.season,
-                  league: e.league,
-                  lo: e.league_lo,
-                  hi: e.league_hi,
-                  verdict: v,
-                  tip: (
-                    <>
-                      <TipTitle note={VERDICT_TEXT[v]}>{e.label}</TipTitle>
-                      <TipRow color={v === 'better' ? 'var(--good)' : v === 'worse' ? 'var(--critical)' : undefined} value={fmtEff(e.game, u)} label="this game" />
-                      {e.game_all != null && e.game_all !== e.game && <TipRow value={fmtEff(e.game_all, u)} label="this game, every snap in full" />}
-                      <TipRow color="var(--text-secondary)" value={fmtEff(e.season, u)} label={`season to date (${e.season_games} games)`} />
-                      <TipNote>League average {fmtEff(e.league, u)}{e.league_lo != null && e.league_hi != null ? `; most teams ${fmtEff(e.league_lo, u)} to ${fmtEff(e.league_hi, u)}` : ''}.</TipNote>
-                    </>
-                  ),
-                }
-              })
-              return <RangeRow key={u} rows={rows} format={(x) => fmtEff(x, u)} formatDelta={(d) => effDelta(d, u)} legend={false} labelWidth={150} />
-            })}
-          </div>
-        )
-      })}
-    </>
+    <div className="mt-3 first:mt-0" data-testid={`eff-${offense}`}>
+      <h4 className="text-[12px] font-medium uppercase tracking-wide text-ink-3">When {offTeam} had the ball</h4>
+      <MatchupRangeRow rows={rows} format={(v) => String(v)} offColor={offColor} defColor={defColor} labelWidth={150} />
+    </div>
   )
 }

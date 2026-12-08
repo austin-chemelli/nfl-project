@@ -89,11 +89,10 @@ describe('summaryTiles', () => {
     expect(t.every((x) => x.tab === 'retro')).toBe(true)
     expect(t[0]).toMatchObject({ value: 'Upset', sub: expect.stringMatching(/^CAR won as a \d+% underdog (before kickoff|at lock)$/) })
     expect(t[1]).toMatchObject({ label: 'Deserved to win', value: 'GB 79%', sub: 'GB by 3.4 on the plays, but lost', team: 'GB' })
-    // GB net −9.6, CAR +5.3: the swing plays went to CAR by 14.9 net; underneath, each team's own pure luck
-    expect(t[2].value).toBe('CAR +14.9 pts net')
-    // each team's own pure luck, signed like the headline sentence and the recap, not the gap between them
-    const signed = (x: number) => `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(1)}`
-    expect(t[2].sub).toBe(`pure luck CAR ${signed(pureLuck(retro.teams.away))}, GB ${signed(pureLuck(retro.teams.home))}`)
+    // with the meter, the tile is the pure luck between the teams: GB's and CAR's own pure luck, home minus away
+    const luck = Math.round((pureLuck(retro.teams.home) - pureLuck(retro.teams.away)) * 10) / 10
+    expect(t[2]).toMatchObject({ label: 'Luck', sub: 'fumble bounces, kicks, returns', tab: 'retro' })
+    expect(t[2].value).toBe(Math.abs(luck) < 0.5 ? 'Even' : `${luck >= 0 ? 'GB' : 'CAR'} +${Math.abs(luck).toFixed(1)} pts`)
     expect(t[3].sub).toMatch(/^(better|worse) than its season by \d\.\d\d EPA a (play|dropback|rush)$/)
     expect(t[4]).toMatchObject({ value: '0 of 4', sub: 'best read: Traditionalist', modelId: 'traditionalist' })
   })
@@ -102,6 +101,15 @@ describe('summaryTiles', () => {
     expect(summaryTiles(final, meta, { ...retro, deserved: undefined })[1]).toMatchObject({ label: 'Played like', value: 'GB 61%', sub: 'the better side, but lost' })
     const close = { ...retro, deserved: { ...retro.deserved!, p_home: 0.55, margin_home: 0.6 } }
     expect(summaryTiles(final, meta, close)[1]).toMatchObject({ value: 'Toss-up', team: undefined, sub: 'GB by 0.6 on the plays, but lost' })
+  })
+
+  it('post-game: the swing tile on a retro without the meter, and the luck tile when even', () => {
+    const old = summaryTiles(final, meta, { ...retro, deserved: undefined })[2]
+    expect(old).toMatchObject({ label: 'Swing plays', value: 'CAR +14.9 pts net' })
+    const signed = (x: number) => `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(1)}`
+    expect(old.sub).toBe(`pure luck CAR ${signed(pureLuck(retro.teams.away))}, GB ${signed(pureLuck(retro.teams.home))}`)
+    const flat = { ...retro, teams: { ...retro.teams, home: { ...retro.teams.home, luck: [] }, away: { ...retro.teams.away, luck: [] } } }
+    expect(summaryTiles(final, meta, flat)[2]).toMatchObject({ value: 'Even', team: undefined })
   })
 
   it('post-game: a tie has no "right" count', () => {

@@ -863,12 +863,14 @@ def _phases(game: pl.DataFrame, teams: dict[str, TeamRetro], home: str, away: st
 
     # v9: box-score rows beside the analytics ones (Austin, 2026-12-07)
     ypp_vals, ypp_text, sack_vals, sack_text, pen_vals, pen_text = {}, {}, {}, {}, {}, {}
+    ypp_detail: dict[str, str | None] = {}
     for s, t in sides.items():
         mine = scrimmage.filter(pl.col("posteam") == t)
         n = mine.height
         yds = float(mine["yards_gained"].fill_null(0).sum()) if n else 0.0
         ypp_vals[s] = round(yds / n, 1) if n else None
-        ypp_text[s] = "–" if not n else f"{yds / n:.1f} ({int(yds)} on {n})"
+        ypp_text[s] = "–" if not n else f"{yds / n:.1f}"
+        ypp_detail[s] = f"{int(yds)} yards on {n} snaps" if n else None
         dbs = mine.filter(pl.col("qb_dropback").fill_null(0) == 1)
         sk = int(dbs["sack"].fill_null(0).sum()) if dbs.height else 0
         sack_vals[s] = sk / dbs.height if dbs.height else None
@@ -913,7 +915,7 @@ def _phases(game: pl.DataFrame, teams: dict[str, TeamRetro], home: str, away: st
 
     M, D, H = "moving", "downs", "hidden"
     return [
-        _phase("yards_per_play", "Yards per play", "Yards gained per snap, sacks included (total yards on snaps in brackets).", ypp_vals, ypp_text, group=M),
+        _phase("yards_per_play", "Yards per play", "Yards gained per snap, sacks included.", ypp_vals, ypp_text, group=M, detail=ypp_detail),
         _phase("success", "Success rate", "Share of snaps that kept the offense on schedule: 40% of the distance on first down, 60% on second, all of it on third or fourth. Garbage time counts a quarter.", success, {s: pct_text(v) for s, v in success.items()}, group=M),
         _phase("passing", "Passing", "Expected points added per dropback.", pas, {s: epa_text(v) for s, v in pas.items()}, group=M),
         _phase("rushing", "Rushing", "Expected points added per rush.", rush, {s: epa_text(v) for s, v in rush.items()}, group=M),

@@ -1,10 +1,10 @@
 import { Help } from '../../../components/Help'
 import { Card, Section, TableScroll, td, th } from '../../../components/ui'
 import type { RetroGame } from '../../../data/contract'
-import { DivergingBars, TipNote, TipRow, TipTitle } from '../../../charts'
 import { withCodes } from '../../../lib/teams'
-import { dash, pct, ptsFor, ptsSide } from '../../../lib/format'
+import { dash, pct, ptsSide } from '../../../lib/format'
 import { deservedValue, deservedView, playedLikeSteps } from '../helpers'
+import { buildLadder, marginText, stepText, type LadderStep } from './ladder'
 
 // ------------------------------------------------------------------------------------ headlines
 
@@ -21,21 +21,61 @@ export function Headlines({ r }: { r: RetroGame }) {
   )
 }
 
-// ------------------------------------------------------------------------- what happened: deserved
+// ------------------------------------------------------------------------- deserved to win
 
-/** The top of the retro (schema 8): who deserved to win, what drove it, then the key points. */
+const posOf = (x: number, domain: number) => 50 + (50 * x) / domain
+
+/** One row of the waterfall: label and value on top, the muted lines, then the bar on the shared axis. */
+function LadderRow({ s, r, domain }: { s: LadderStep; r: RetroGame; domain: number }) {
+  const color = s.value > 0 ? 'var(--team-home)' : 'var(--team-away)'
+  const sub = s.kind === 'subtotal'
+  const text = sub ? marginText(s.value, r.home, r.away, s.id === 'final' ? 0 : 1) : stepText(s.value, r.home, r.away)
+  const lo = Math.min(s.from, s.to)
+  const hi = Math.max(s.from, s.to)
+  return (
+    <li className={sub ? 'border-t border-line py-2' : 'py-2'} data-testid={`ladder-${s.id}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className={sub ? 'text-[14px] font-semibold' : 'text-[14px] font-medium'}>{s.label}</span>
+        <span className="tabular text-[14px] font-semibold" style={{ color: Math.abs(s.value) < 0.05 ? undefined : color }}>{text}</span>
+      </div>
+      {s.lines.map((l) => (
+        <p key={l} className="text-[12px] leading-snug text-ink-3">{l}</p>
+      ))}
+      {s.parts && s.parts.length > 0 && (
+        <ul className="text-[12px] leading-snug text-ink-3" data-testid="ladder-parts">
+          {s.parts.map((p) => (
+            <li key={p.label}>{p.label}: <span className="tabular">{stepText(p.value, r.home, r.away)}</span></li>
+          ))}
+        </ul>
+      )}
+      <div className="relative mt-1.5 h-3 rounded-sm bg-surface-2" aria-hidden>
+        {sub ? (
+          <div className="absolute -top-0.5 h-4 w-1.5 -translate-x-1/2 rounded-sm bg-ink" style={{ left: `${posOf(s.to, domain)}%` }} />
+        ) : (
+          <div
+            className="absolute inset-y-0 rounded-sm"
+            style={{ left: `${posOf(lo, domain)}%`, width: `max(2px, ${(100 * (hi - lo)) / (2 * domain)}%)`, background: color }}
+          />
+        )}
+        <div className="absolute inset-y-0 left-1/2 w-px bg-line" />
+      </div>
+    </li>
+  )
+}
+
+/** The top of the retro: who deserved to win, how the plays add up to it, and how the final differs. */
 export function WhatHappened({ r }: { r: RetroGame }) {
   const v = deservedView(r)
   if (!v) return null
   const { d } = v
+  const ladder = buildLadder(r)
   const winnerVar = d.winner === r.home ? 'var(--team-home)' : 'var(--team-away)'
   const m = r.result.margin
   const won = m > 0 ? r.home : m < 0 ? r.away : null
-  const domain = Math.max(3, ...v.weighted.map((f) => Math.abs(f.pts ?? 0)))
   return (
     <Section
-      title="What happened"
-      help="Deserved to win: who the plays said should have won. Efficiency, scoring chances and giveaways in points, garbage time down-weighted and fumble bounces evened. Method in the fine print."
+      title="Deserved to win"
+      help="Who the plays said should have won. Efficiency, scoring chances and giveaways add up to a margin in points; the meter turns that into a win chance."
     >
       <Card>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -56,62 +96,46 @@ export function WhatHappened({ r }: { r: RetroGame }) {
         </div>
         <p className="mt-3 text-[15px]">{withCodes(d.sentence, [r.away, r.home])}</p>
 
-        <div className="mt-4 border-t border-line pt-3">
-          <h3 className="mb-1 text-[12px] font-medium uppercase tracking-wide text-ink-3">
-            <Help text="Each factor's part of the deserved margin, in points. They add up to the plays' margin; the final score also holds what the meter leaves out.">What drove it</Help>
-          </h3>
-          <DivergingBars
-            leftLabel={`toward ${r.away}`}
-            rightLabel={`toward ${r.home}`}
-            leftColor="var(--team-away)"
-            rightColor="var(--team-home)"
-            format={ptsFor}
-            domain={domain}
-            labelWidth={150}
-            ariaLabel="What drove the deserved margin, in points"
-            rows={v.weighted.map((f) => ({
-              key: f.factor, label: f.label, value: f.pts,
-              tip: (
-                <>
-                  <TipTitle note={f.note}>{f.label}</TipTitle>
-                  <TipRow color="var(--team-away)" value={deservedValue(f, f.away)} label={r.away} />
-                  <TipRow color="var(--team-home)" value={deservedValue(f, f.home)} label={r.home} />
-                  {f.pts != null && <TipNote>{ptsFor(f.pts)} toward {f.pts >= 0 ? r.home : r.away}</TipNote>}
-                </>
-              ),
-            }))}
-          />
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-[13px]" data-testid="deserved-margins">
-            <div><dt className="text-ink-3">The plays</dt><dd className="tabular font-medium">{v.plays}</dd></div>
-            <div><dt className="text-ink-3">Final</dt><dd className="tabular font-medium">{v.final}</dd></div>
-            <div>
-              <dt className="text-ink-3"><Help text="Final margin minus the plays' margin: fumble bounces, kicks, return plays, red-zone finishing and home field. Swing plays below prices the luck part.">The rest</Help></dt>
-              <dd className="tabular font-medium">{v.rest}</dd>
+        {ladder && (
+          <div className="mt-4 border-t border-line pt-3">
+            <h3 className="mb-1 text-[12px] font-medium uppercase tracking-wide text-ink-3">
+              <Help text="Each step moves the margin, in points. The plays' steps give the deserved margin; bounces and everything else bring it to the final score.">How it adds up</Help>
+            </h3>
+            {ladder.sentence && <p className="text-[13px] text-ink-2">{ladder.sentence}</p>}
+            <div className="mt-2 flex justify-between text-[12px] font-medium text-ink-3" aria-hidden>
+              <span>← toward {r.away}</span>
+              <span>toward {r.home} →</span>
             </div>
-          </dl>
-          <details className="mt-3 border-t border-line pt-2 text-[13px]">
-            <summary className="cursor-pointer text-ink-3 hover:text-ink">The numbers</summary>
-            <TableScroll>
-              <table className="mt-2 w-full border-collapse text-[14px]">
-                <thead>
-                  <tr><th className={th}>Factor</th><th className={th}>{r.away}</th><th className={th}>{r.home}</th><th className={th}>Points</th></tr>
-                </thead>
-                <tbody>
-                  {v.weighted.map((f) => (
-                    <tr key={f.factor}>
-                      <td className={td}><Help text={`${f.note}.`}>{f.label}</Help></td>
-                      <td className={`${td} tabular`}>{deservedValue(f, f.away)}</td>
-                      <td className={`${td} tabular`}>{deservedValue(f, f.home)}</td>
-                      <td className={`${td} tabular`}>{f.pts == null ? dash : ptsSide(f.pts, r.home, r.away)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-          </details>
-        </div>
+            <ol className="m-0 list-none p-0" aria-label="How the deserved margin adds up to the final, in points" data-testid="ladder">
+              {ladder.steps.map((s) => (
+                <LadderRow key={s.id} s={s} r={r} domain={ladder.domain} />
+              ))}
+            </ol>
+          </div>
+        )}
+
+        <details className="mt-3 border-t border-line pt-2 text-[13px]">
+          <summary className="cursor-pointer text-ink-3 hover:text-ink">The numbers</summary>
+          <TableScroll>
+            <table className="mt-2 w-full border-collapse text-[14px]">
+              <thead>
+                <tr><th className={th}>Factor</th><th className={th}>{r.away}</th><th className={th}>{r.home}</th><th className={th}>Points</th></tr>
+              </thead>
+              <tbody>
+                {v.weighted.map((f) => (
+                  <tr key={f.factor}>
+                    <td className={td}><Help text={`${f.note}.`}>{f.label}</Help></td>
+                    <td className={`${td} tabular`}>{f.away_detail ?? deservedValue(f, f.away)}</td>
+                    <td className={`${td} tabular`}>{f.home_detail ?? deservedValue(f, f.home)}</td>
+                    <td className={`${td} tabular`}>{f.pts == null ? dash : ptsSide(f.pts, r.home, r.away)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </details>
       </Card>
-      {r.headlines.length > 0 && (
+      {!r.story && r.headlines.length > 0 && (
         <>
           <h3 className="mb-1 mt-4 text-[12px] font-medium uppercase tracking-wide text-ink-3">Key points</h3>
           <ul className="list-disc space-y-1.5 pl-5 text-[15px]">

@@ -35,17 +35,16 @@ describe('Retro', () => {
     expect(within(market).getByText('reference')).toBeInTheDocument()
   })
 
-  it('opens with the deserved-to-win meter, what drove it and the key points', () => {
+  it('opens with the deserved-to-win meter, how it adds up and the key points', () => {
     render(<Retro r={r} />)
     expect(screen.getByTestId('deserved-headline')).toHaveTextContent('GB 79%')
     expect(screen.getByRole('img', { name: 'Deserved to win: GB 79%, CAR 21%' })).toBeInTheDocument()
     expect(screen.getByText('✓ won')).toBeInTheDocument() // CAR won the game
     expect(screen.getByText(/GB deserved to win: 79%, the plays were worth 3\.4 points to GB, but CAR won by 3\./)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'What drove the deserved margin, in points' })).toBeInTheDocument()
-    const m = screen.getByTestId('deserved-margins')
-    expect(m).toHaveTextContent('The playsGB by 3.4')
-    expect(m).toHaveTextContent('FinalCAR by 3')
-    expect(m).toHaveTextContent(/The rest.*CAR \+6\.4/)
+    // How it adds up: the plays, the bounces, everything else, the final
+    const ladder = screen.getByTestId('ladder')
+    expect(ladder).toHaveTextContent(/GB by 3\.4/)
+    expect(ladder).toHaveTextContent(/CAR by 3/)
     expect(screen.getByText('No garbage time: every snap counted in full.')).toBeInTheDocument()
     expect(screen.queryAllByText('context')).toHaveLength(0) // success rate and third downs aren't in the meter
     expect(screen.queryByText('Third downs faced')).toBeNull()
@@ -75,14 +74,17 @@ describe('Retro', () => {
     expect(screen.getByText('Garbage time from Q4 9:15; 95 of 118 snaps counted in full.')).toBeInTheDocument()
   })
 
-  it('splits the swing plays into variance and pure luck, and hides Global', () => {
-    render(<Retro r={r} />)
+  it('folds the swing plays into the deserved ladder from schema 8, keeps them before, and hides Global', () => {
+    const { unmount } = render(<Retro r={r} />)
+    expect(screen.queryByRole('heading', { name: /^Swing plays/ })).toBeNull()
+    expect(screen.getByTestId('ladder-bounces')).toBeInTheDocument() // the pure-luck part lives here now
+    expect(screen.queryByText(/Global fit/)).toBeNull()
+    unmount()
+    render(<Retro r={{ ...r, deserved: undefined }} />)
     expect(screen.getByRole('heading', { name: /^Swing plays/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Variance' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Pure luck' })).toBeInTheDocument()
     expect(screen.getByText('CAR +14.9')).toBeInTheDocument() // GB net −9.6, CAR +5.3
-    expect(screen.getAllByText(/lost 3 of its 3 fumbles; about 1\.6/).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/Global fit/)).toBeNull()
   })
 
   it('shows who won each phase, and nothing on a record without them', () => {
@@ -114,17 +116,18 @@ describe('Retro', () => {
     const w1 = structuredClone(r)
     for (const t of [w1.teams.home, w1.teams.away]) for (const e of t.efficiency) Object.assign(e, { season: null, league: null, season_games: 0 })
     render(<Retro r={w1} />)
-    expect(screen.getByRole('heading', { name: 'Variance' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Efficiency/ })).toBeInTheDocument()
+    expect(screen.getByTestId('ladder')).toBeInTheDocument()
   })
 
   it('puts "How it unfolded" right after the headlines, with the turning points matching the marks', () => {
     const { container } = render(<Retro r={r} />)
     const heads = [...container.querySelectorAll('h2')].map((h) => h.textContent)
-    const order = ['What happened', 'How it unfolded']
+    const order = ['Deserved to win', 'How it unfolded'] // a record without a story keeps the old order
     expect(heads.slice(0, 2).map((t, i) => t?.startsWith(order[i]))).toEqual([true, true])
     expect(heads.some((t) => t?.startsWith('Played like'))).toBe(false)
     expect(screen.getByText(/CAR won 23–20 after its win chance fell to 16% in Q2\./)).toBeInTheDocument()
-    const items = screen.getAllByRole('listitem').filter((li) => li.closest('ol'))
+    const items = screen.getAllByRole('listitem').filter((li) => li.closest('details'))
     const marks = screen.getAllByTestId('wp-mark')
     expect(items).toHaveLength(marks.length)
     expect(items[1]).toHaveTextContent('Q4 3:02 · GB: CAR win chance 36% → 79% (+43 pts). (Shotgun) J.Love')
@@ -143,6 +146,17 @@ describe('Retro', () => {
     render(<Retro r={{ ...r, drives: null }} />)
     expect(screen.queryByTestId('drive-segment')).toBeNull()
     expect(screen.queryByRole('heading', { name: /Drive by drive/ })).toBeNull()
+  })
+
+  it('opens a schema-9 record with the story, then deserved to win, without key points or swing plays', () => {
+    const fix = path.resolve(import.meta.dirname, '../../test/fixtures/site/retro/2026_13_PHI_ARI.json')
+    const v9 = RetroGame.parse(JSON.parse(fs.readFileSync(fix, 'utf8')))
+    const { container } = render(<div data-matchup><Retro r={v9} /></div>)
+    const heads = [...container.querySelectorAll('h2')].map((h) => h.textContent ?? '')
+    expect(heads.slice(0, 3).map((t) => t.split('?')[0])).toEqual(['How it went', 'Deserved to win', 'Drive by drive'])
+    expect(screen.getByText(/ARI won 39–38 after trailing by 15 in the third quarter\./)).toBeInTheDocument()
+    expect(screen.queryByText('Key points')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /^Swing plays/ })).toBeNull()
   })
 
   it('renders no win-probability section when wp_series is null or missing', () => {

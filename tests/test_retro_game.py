@@ -602,7 +602,8 @@ def test_phases_box_score_rows():
         play("g", "AWY", "HOM", "run", yards_gained=4.0, penalty_team="AWY", penalty_yards=0.0),
     ]
     ph = _by_id(plays)
-    assert ph["yards_per_play"].home_text == "2.0 (6 on 3)"
+    assert ph["yards_per_play"].home_text == "2.0"
+    assert ph["yards_per_play"].home_detail == "6 yards on 3 snaps"
     assert ph["sacks"].home_text == "1 of 2" and ph["sacks"].away_text == "0 of 0".replace(
         "0 of 0", "–"
     )

@@ -35,6 +35,8 @@ DIY_MAX_SEASON = 2007  # the "hide recent seasons" case
 WEEK = 8
 GAMES = ["2026_08_CAR_GB"]  # has a narrative record
 RETRO_GAME = "2026_05_CHI_GB"  # a real retro with a clear story (turnover gap); its week's recap
+# schema 9 (retro round 2): a one-point game with five turnovers and a pick-six
+RETRO_EXTRA = ["2026_13_PHI_ARI"]
 HAND_WRITTEN = {  # the web tests' examples; tests/fixtures/retro is the source of truth
     "game_2026_08_CAR_GB.json": "retro/2026_08_CAR_GB.json",
     "recap_2026_08.json": "recap_2026_08.json",
@@ -160,6 +162,8 @@ def retro_fixtures(src: Path) -> None:
         _dump(json.loads((fix / name).read_text()), dest)
     game = _load(src, f"retro/{RETRO_GAME}.json")
     _dump(game, f"retro/{RETRO_GAME}.json")
+    for gid in RETRO_EXTRA:
+        _dump(_load(src, f"retro/{gid}.json"), f"retro/{gid}.json")
     _dump(_load(src, f"recap_2026_{game['week']:02d}.json"), f"recap_2026_{game['week']:02d}.json")
 
 

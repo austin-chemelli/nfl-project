@@ -201,3 +201,17 @@ def test_expectations_stale(tmp_path):
     assert expectations_stale(paths)
     f.write_text(json.dumps({"version": VERSION}))
     assert not expectations_stale(paths)
+
+
+def test_factor_points_add_up_to_the_rounded_margin():
+    from nfl.retro.deserved import _sum_to
+    from nfl.retro.schema import DeservedFactor
+
+    def f(name, pts):
+        return DeservedFactor(factor=name, label=name, note="", home=0.0, away=0.0, pts=pts,
+                              weighted=True, leader=None)  # fmt: skip
+
+    fs = [f("efficiency", 0.5), f("chances", 2.7), f("giveaways", -3.9)]  # sums to -0.7
+    _sum_to(fs, -0.6)
+    assert [x.pts for x in fs] == [0.5, 2.7, -3.8]
+    assert round(sum(x.pts for x in fs), 1) == -0.6

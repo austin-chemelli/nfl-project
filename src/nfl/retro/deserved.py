@@ -291,6 +291,7 @@ def deserved(
         f.per_unit = round(1.0 if name == "giveaways" else weights[name], 2)
         f.home_detail, f.away_detail = _detail(name, h), _detail(name, a)
         factors.append(f)
+    _sum_to(factors, round(total, 1))
     p_home = 1 / (1 + math.exp(-F.k * total))
     home, away = g["home_team"], g["away_team"]
     winner = home if total >= 0 else away
@@ -328,6 +329,18 @@ def deserved(
         sentence=lede,
         k=round(F.k, 4),
     )
+
+
+def _sum_to(factors: list[DeservedFactor], target: float) -> None:
+    """Make the rounded factor points add up to the rounded margin (v9): the page lays them out as
+    steps that sum to it. The largest factor takes the tenth that rounding lost."""
+    have = [f for f in factors if f.pts is not None]
+    if not have:
+        return
+    drift = round(target - sum(f.pts for f in have), 1)  # type: ignore[misc]
+    if drift:
+        big = max(have, key=lambda f: abs(f.pts))  # type: ignore[arg-type]
+        big.pts = round(big.pts + drift, 1)  # type: ignore[operator]
 
 
 def _n(x: float, one: str) -> str:
