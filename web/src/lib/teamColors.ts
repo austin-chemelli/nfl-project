@@ -27,7 +27,7 @@ const CHART: Record<string, (string | TeamColor)[]> = {
 const UNKNOWN: (string | TeamColor)[] = ['#8A8984']
 
 /** The chart surfaces in index.css (`--surface-1`); marks must clear 3:1 against them. */
-export const SURFACE = { light: '#fcfcfd', dark: '#161b22' }
+export const SURFACE = { light: '#fcfcfd', dark: '#272d35' }
 const MIN_CONTRAST = 3.2
 /** Colors closer than this (OKLab × 100) read as the same team, to most readers and to red-green colorblind ones. */
 export const MIN_DISTANCE = 18
