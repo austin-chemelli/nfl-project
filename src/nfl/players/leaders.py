@@ -25,10 +25,13 @@ CATEGORIES: dict[str, tuple[tuple[str, ...], str, float, int]] = {
 }  # fmt: skip
 
 
-def leaders(pw: pl.DataFrame, game_ids: list[str] | None = None) -> dict[str, dict]:
+def leaders(
+    pw: pl.DataFrame, game_ids: list[str] | None = None, current_only: bool = False
+) -> dict[str, dict]:
     """{canonical team: {category: [entries]}} over the rows of `game_ids` (None: every row).
     An entry: player_id, name, pos, games, the summed stats, and `per_game` of the ranked stat.
-    A player traded mid-season is counted for each team with that team's games only."""
+    A player traded mid-season is counted for each team with that team's games only; with
+    `current_only` (a game's players to watch) only for the team of his latest row."""
     if pw.is_empty():
         return {}
     rows = pw if game_ids is None else pw.filter(pl.col("game_id").is_in(game_ids))
@@ -38,6 +41,11 @@ def leaders(pw: pl.DataFrame, game_ids: list[str] | None = None) -> dict[str, di
         pl.col("team").map_elements(_alias, return_dtype=pl.Utf8).alias("_team"),
         (pl.col("def_tackles_solo").fill_null(0) + pl.col("def_tackle_assists").fill_null(0)).alias("tackles"),
     )  # fmt: skip
+    if current_only:
+        last = rows.sort("week").group_by("player_id").agg(pl.col("_team").last().alias("_now"))
+        rows = (
+            rows.join(last, on="player_id").filter(pl.col("_team") == pl.col("_now")).drop("_now")
+        )
     out: dict[str, dict] = {}
     for cat, (cols, rank, floor, n) in CATEGORIES.items():
         keep = list(dict.fromkeys([*cols, rank]))
@@ -77,7 +85,7 @@ def for_game(pw: pl.DataFrame, games: pl.DataFrame, g: dict) -> dict | None:
     (the retro's box score takes over) or without player stats."""
     if g.get("result") is not None:
         return None
-    lead = leaders(pw, before(games, g["kickoff_utc"]))
+    lead = leaders(pw, before(games, g["kickoff_utc"]), current_only=True)
     home, away = g["home_team"], g["away_team"]
     h, a = lead.get(_alias(home) or ""), lead.get(_alias(away) or "")
     if not h and not a:

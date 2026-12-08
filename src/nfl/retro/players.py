@@ -41,7 +41,9 @@ MILESTONES = {"passing_yards": 300, "rushing_yards": 100, "receiving_yards": 100
 DEFENSE_N = 3
 SWING_Z = 1.5
 MIN_PRIOR = 3
-ROLE_TOUCHES = 5
+# touches (dropbacks + carries + targets) in a game that count as a real role, by group: a
+# starting tight end can see four targets (review 2026-12-08)
+ROLE_TOUCHES = {"QB": 10, "RB": 5, "WR": 4, "TE": 3}
 NOWHERE_MIN = 5.0
 CAPS = {"passing": 3, "rushing": 6, "receiving": 8, "defense": 8, "kicking": 2}
 
@@ -77,7 +79,10 @@ def load(paths: Paths, season: int) -> pl.DataFrame:
         f'"{c}"' if c in have else f'cast(null as {"varchar" if i < 8 else "double"}) as "{c}"'
         for i, c in enumerate(COLS)
     )
-    df = duckdb.sql(f"select {sel} from {src} where game_id is not null").pl()
+    # team rows (penalties, safeties) carry no player: left out
+    df = duckdb.sql(
+        f"select {sel} from {src} where game_id is not null and player_id is not null"
+    ).pl()
     num = [c for c in COLS[8:]]
     return df.with_columns([pl.col(c).cast(pl.Float64) for c in num]).with_columns(
         (pl.col("passing_epa").fill_null(0) + pl.col("rushing_epa").fill_null(0) + pl.col("receiving_epa").fill_null(0)).alias("value"),
@@ -169,7 +174,7 @@ def stat_line(r: dict) -> str:
     )
     rec = (
         _i(r.get("receiving_yards")),
-        f"{_i(r.get('receptions'))} catches for {_i(r.get('receiving_yards'))} yds"
+        f"{_plural(_i(r.get('receptions')), 'catch', 'catches')} for {_i(r.get('receiving_yards'))} yds"
         + (f", {_plural(_i(r['receiving_tds']), 'TD')}" if _i(r.get("receiving_tds")) else ""),
     )
     others = [
@@ -213,7 +218,9 @@ def standouts(
             pl.col("value").mean().alias("usual"),
             pl.len().alias("n"),
             pl.col("touches").mean().alias("usual_touches"),
-            (pl.col("touches") >= ROLE_TOUCHES).sum().alias("n_role"),
+            (pl.col("touches") >= pl.col("position_group").replace_strict(ROLE_TOUCHES, default=5))
+            .sum()
+            .alias("n_role"),
         )
     )
     off = game_rows.filter(pl.col("position_group").is_in(OFFENSE)).join(
@@ -248,15 +255,25 @@ def standouts(
             else f"; he averages {_epa(usual)} a game"
         )
         add("top", r, f"{_epa(r['value'])} EPA{tail}.")
+    # how many games each team had played: early in the season nobody has a role history, so
+    # "out of nowhere" waits until the team has MIN_PRIOR games (review 2026-12-08)
+    team_games = {
+        _alias(t): n
+        for t, n in prior.group_by("team").agg(pl.col("game_id").n_unique()).iter_rows()
+        if t is not None
+    }
     for r in rows:
         if r["player_id"] in seen:
             continue
         g = r["position_group"]
         n, n_role, usual = r.get("n") or 0, r.get("n_role") or 0, r.get("usual")
+        swing = None if usual is None else (_f(r["value"]) - usual) / SCALE[g]
         if (
-            n_role < MIN_PRIOR
+            team_games.get(_alias(r["team"]), 0) >= MIN_PRIOR
+            and n_role < MIN_PRIOR
             and _f(r["value"]) >= NOWHERE_MIN
-            and _f(r["touches"]) >= ROLE_TOUCHES
+            and _f(r["touches"]) >= ROLE_TOUCHES[g]
+            and (swing is None or swing >= SWING_Z)
         ):
             before = (
                 "his first game this season"
@@ -264,9 +281,7 @@ def standouts(
                 else f"{_plural(int(n_role), 'game')} with a real role before this"
             )
             add("nowhere", r, f"{_epa(r['value'])} EPA, out of nowhere: {before}.")
-        elif (
-            n >= MIN_PRIOR and usual is not None and (_f(r["value"]) - usual) / SCALE[g] >= SWING_Z
-        ):
+        elif n >= MIN_PRIOR and swing is not None and swing >= SWING_Z:
             add("breakout", r, f"{_epa(r['value'])} EPA against his usual {_epa(usual)}.")
     for r in sorted(rows, key=lambda r: _f(r["value"]) - _f(r.get("usual"))):
         g = r["position_group"]

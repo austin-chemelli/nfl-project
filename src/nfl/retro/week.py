@@ -229,7 +229,7 @@ def _models(games: list[RetroGame]) -> list[RecapModel]:
 
 
 # the week's standouts: how many of each kind, ranked by value (top, breakout, nowhere) or by the
-# drop against the usual (off days); defense by the record's order (sacks, picks, forced fumbles)
+# drop against the usual (off days); defense by its score (sacks, picks, forced fumbles, scores)
 STANDOUT_N = {"top": 5, "breakout": 4, "nowhere": 3, "off_day": 3, "defense": 4}
 
 
@@ -246,7 +246,9 @@ def _standouts(games: list[RetroGame]) -> list[RecapStandout]:
         xs = [s for s in pool if s.kind == kind]
         if kind == "off_day":
             xs.sort(key=lambda s: (s.value or 0) - (s.usual or 0))
-        elif kind != "defense":
+        elif kind == "defense":
+            xs.sort(key=lambda s: -(s.score or 0))  # sacks, picks, forced fumbles, scores
+        else:
             xs.sort(
                 key=lambda s: (
                     -(s.value or 0) if kind == "top" else -((s.value or 0) - (s.usual or 0))

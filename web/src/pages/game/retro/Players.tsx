@@ -1,7 +1,7 @@
 import { Help } from '../../../components/Help'
 import { Section } from '../../../components/ui'
 import type { BoxLine, RetroGame, Standout, TeamBox } from '../../../data/contract'
-import { BOX_COLUMNS, boxCell, epaText, SECTION_LABEL, STANDOUT_KINDS, STANDOUT_ORDER, type BoxSection } from '../../../lib/players'
+import { showUsual, BOX_COLUMNS, boxCell, epaText, SECTION_LABEL, STANDOUT_KINDS, STANDOUT_ORDER, type BoxSection } from '../../../lib/players'
 
 const teamVar = (r: RetroGame, team: string) => (team === r.home ? 'var(--team-home)' : 'var(--team-away)')
 
@@ -16,7 +16,7 @@ function StandoutCard({ s, r }: { s: Standout; r: RetroGame }) {
       <div className="mt-0.5 text-ink-2">{s.line}</div>
       {offense && (
         <div className="tabular mt-0.5 text-ink-3">
-          {epaText(s.value)} EPA{s.usual != null ? ` · usual ${epaText(s.usual)}` : ''}
+          {epaText(s.value)} EPA{showUsual(s) ? ` · usual ${epaText(s.usual)}` : ''}
         </div>
       )}
     </li>

@@ -1460,8 +1460,9 @@ def build(
             or stamped["pbp_hash"] != hashes[gid]
             or stamped["expectations_version"] != E.version
             or stamped["schema_version"] != SCHEMA_VERSION
-            # player stats arrive or are corrected after the plays: their own hash rebuilds
-            or stamped["players_hash"] != p_hashes.get(gid)
+            # player stats arrive or are corrected after the plays: their own hash rebuilds; an
+            # empty table (a failed curate) never wipes the box scores already built
+            or (bool(p_hashes) and stamped["players_hash"] != p_hashes.get(gid))
         )
         if force or stale:
             todo.append((g, snap))

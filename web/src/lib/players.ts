@@ -34,6 +34,7 @@ export const BOX_COLUMNS: Record<BoxSection, { key: string; label: string; title
     { key: 'int', label: 'INT', title: 'Interceptions' },
     { key: 'pd', label: 'PD', title: 'Passes defended' },
     { key: 'ff', label: 'FF', title: 'Forced fumbles' },
+    { key: 'td', label: 'TD', title: 'Defensive touchdowns' },
   ],
   kicking: [
     { key: 'fg', label: 'FG', title: 'Field goals made / attempted' },
@@ -69,6 +70,9 @@ export function boxCell(line: BoxLine, key: string): string {
 
 /** Signed EPA as the site prints it: +4.2, −1.0. */
 export const epaText = (v: number | null | undefined) => (v == null ? '–' : `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`)
+
+/** A player's average is worth quoting only over three earlier games (as the record's sentences). */
+export const showUsual = (s: Pick<Standout, 'usual' | 'n_prior'>) => s.usual != null && s.n_prior >= 3
 
 /** What each standout kind is called on the page, and its one-line explanation (for help text). */
 export const STANDOUT_KINDS: Record<Standout['kind'], { label: string; help: string }> = {

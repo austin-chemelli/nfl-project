@@ -1,6 +1,7 @@
 """M31.7: player stats in the retro: box score, standouts against a player's own season to date."""
 
 import json
+from pathlib import Path
 
 import polars as pl
 
@@ -130,3 +131,90 @@ def test_players_arrive_later_and_a_correction_rebuilds(tmp_path):
         d / "p.parquet"
     )
     assert build_games(paths, 2026) == ["g2"]  # nflverse corrected a line
+
+
+# ------------------------------------------------------------------ review fixes (2026-12-08)
+
+
+def test_no_out_of_nowhere_before_the_team_has_three_games_or_below_his_usual():
+    week1 = [wr("star", "HOM", "g", 1, 9.0)]  # a good Week 1 game is not out of nowhere
+    s = P.standouts(frame(week1), frame([]), {"HOM": "HOM"})
+    assert all(x.kind != "nowhere" for x in s)
+    # a starting tight end with three targets a game has a role
+    prior = [
+        row("te", "HOM", f"p{i}", i, "TE", receptions=2.0, targets=3.0, receiving_epa=1.0)
+        for i in range(1, 5)
+    ]
+    game = [
+        row(
+            "te",
+            "HOM",
+            "g",
+            5,
+            "TE",
+            receptions=6.0,
+            targets=8.0,
+            receiving_yards=60.0,
+            receiving_epa=5.5,
+        )
+    ]
+    s = P.standouts(frame(game), frame(prior), {"HOM": "HOM"})
+    assert all(x.kind != "nowhere" for x in s)
+
+
+def test_recap_defense_is_ranked_by_its_score():
+    from nfl.retro.schema import RetroGame
+    from nfl.retro.week import _standouts
+
+    rec = json.loads(
+        (
+            Path(__file__).parent.parent / "web/src/test/fixtures/site/retro/2026_12_CHI_DET.json"
+        ).read_text()
+    )
+    g1 = RetroGame.model_validate(rec)
+    low = g1.model_copy(deep=True)
+    low.game_id = "a_first"
+    for s in low.players.standouts:
+        s.score = 0.5 if s.kind == "defense" else s.score
+    out = [s for s in _standouts([low, g1]) if s.kind == "defense"]
+    assert out[0].game_id == g1.game_id  # the bigger plays first, whatever the game order
+
+
+def test_an_empty_player_table_never_wipes_box_scores(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_retro_game import G1, G2, base_plays, target_plays, write_tree
+
+    paths = write_tree(tmp_path, [G1, G2], base_plays("g1") + target_plays())
+    d = Paths(tmp_path).curated_table("player_weeks") / "season=2026"
+    d.mkdir(parents=True)
+    frame([wr("a", "HOM", "g2", 2, 3.0)]).drop("value", "touches").write_parquet(d / "p.parquet")
+    build_games(paths, 2026)
+    (d / "p.parquet").unlink()  # a failed curate leaves the partition empty
+    assert build_games(paths, 2026) == []
+    assert json.loads(retro_path(paths, 2026, "g2").read_text())["players"] is not None
+
+
+def test_same_kickoff_games_are_not_in_the_baseline(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_retro_game import G1, G2, base_plays, game_row, target_plays, write_tree
+
+    twin = game_row("g2b", 2, G2["kickoff_utc"], 10, 3)
+    paths = write_tree(
+        tmp_path, [G1, G2, twin], base_plays("g1") + target_plays() + base_plays("g2b")
+    )
+    d = Paths(tmp_path).curated_table("player_weeks") / "season=2026"
+    d.mkdir(parents=True)
+    rows = [
+        wr("a", "HOM", "g1", 1, 1.0),
+        wr("a", "HOM", "g2b", 2, 50.0),
+        wr("a", "HOM", "g2", 2, 9.0),
+    ]
+    frame(rows).drop("value", "touches").write_parquet(d / "p.parquet")
+    build_games(paths, 2026)
+    rec = json.loads(retro_path(paths, 2026, "g2").read_text())
+    top = next(s for s in rec["players"]["standouts"] if s["player_id"] == "a")
+    assert top["usual"] == 1.0 and top["n_prior"] == 1  # g1 only, not the same-kickoff g2b

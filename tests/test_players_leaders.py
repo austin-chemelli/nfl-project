@@ -55,3 +55,11 @@ def test_game_leaders_use_only_games_before_kickoff_and_stop_at_the_result():
     assert for_game(frame(leak), GAMES, g3) == out
     g2 = GAMES.row(1, named=True)
     assert for_game(frame(rows), GAMES, g2) is None  # played: the retro's box score takes over
+
+
+def test_players_to_watch_list_a_traded_player_only_for_his_new_team():
+    rows = [wr("t", "AWY", "g1", 1, 0.0, yds=90.0), wr("t", "HOM", "g2", 2, 0.0, yds=30.0)]
+    g3 = GAMES.row(2, named=True)
+    out = for_game(frame(rows), GAMES, g3)
+    assert out["home"]["receiving"][0]["stats"]["receiving_yards"] == 30.0
+    assert out["away"] == {}  # gone from AWY
