@@ -906,3 +906,14 @@ def test_efficiency_weights_garbage_time_and_keeps_every_snap():
     weighted, every = _metrics(df), _metrics(df, garbage=False)
     assert every["epa_play"] == pytest.approx(0.5)
     assert weighted["epa_play"] == pytest.approx((10 * -0.5 + 0.25 * 10 * 1.5) / 12.5)
+
+
+def test_phases_equal_values_with_different_text_are_even():
+    plays = [
+        play("g", "HOM", "AWY", "pass", yards_gained=5.0),
+        play("g", "HOM", "AWY", "pass", yards_gained=5.0),
+        play("g", "AWY", "HOM", "pass", yards_gained=5.0),
+    ]
+    ph = _by_id(plays)
+    assert (ph["sacks"].home_text, ph["sacks"].away_text) == ("0 of 2", "0 of 1")
+    assert ph["sacks"].leader is None  # both 0%

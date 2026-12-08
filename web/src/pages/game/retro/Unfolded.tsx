@@ -4,7 +4,7 @@ import type { RetroGame, Stretch, StoryPlay, WpPlay } from '../../../data/contra
 import { PossessionStrip, WpChart } from '../../../charts'
 import { withCodes } from '../../../lib/teams'
 import { driveText, factorLabel, markText, orderedPlays, wpLede } from '../helpers'
-import { markNumber, spanLabel } from './story'
+import { markNumber, otLength, spanLabel } from './story'
 
 // ------------------------------------------------------------------------------------ unfolded
 
@@ -81,6 +81,8 @@ function StretchRow({ s, r, marks, sealedId, on, onOn, onOff, onToggle }: {
   return (
     <li
       tabIndex={0}
+      role="button"
+      aria-pressed={on}
       data-testid="stretch"
       data-on={on || undefined}
       onMouseEnter={onOn}
@@ -95,7 +97,7 @@ function StretchRow({ s, r, marks, sealedId, on, onOn, onOff, onToggle }: {
         <span className="text-[15px] font-semibold text-ink">{s.label}</span>
         <span className="tabular-nums text-ink-3">{r.away} {s.away_score} · {r.home} {s.home_score}</span>
       </div>
-      <div className="text-[12px] text-ink-3">{spanLabel(s.t0, s.t1)}</div>
+      <div className="text-[12px] text-ink-3">{spanLabel(s.t0, s.t1, otLength(r.week))}</div>
       <p className="mt-0.5">{withCodes(s.sentence, codes)}</p>
       {s.plays.length > 0 && (
         <ul className="mt-1 space-y-1">

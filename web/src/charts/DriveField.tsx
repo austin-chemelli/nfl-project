@@ -122,7 +122,7 @@ export function DriveField({ drives, home, away, describe, selected = null, onSe
             const prev = drives[i - 1]
             const changed = d.away_score != null && d.home_score != null && (d.away_score !== (prev?.away_score ?? 0) || d.home_score !== (prev?.home_score ?? 0))
             return (
-              <g key={d.n} {...b} onClick={(e) => { b.onClick(e as never); onSelect?.(d.n) }} onKeyDown={onSelect ? keyDown(d.n) : undefined} role="group" data-testid="drive-row" data-selected={selected === d.n ? 'true' : undefined} aria-label={[tipFor.title, tipFor.result, tipFor.span, tipFor.detail].filter(Boolean).join(', ')}>
+              <g key={d.n} {...b} onClick={(e) => { b.onClick(e as never); onSelect?.(d.n) }} onKeyDown={onSelect ? keyDown(d.n) : undefined} role={onSelect ? 'button' : 'group'} aria-pressed={onSelect ? selected === d.n : undefined} data-testid="drive-row" data-selected={selected === d.n ? 'true' : undefined} aria-label={[tipFor.title, tipFor.result, tipFor.span, tipFor.detail].filter(Boolean).join(', ')}>
                 <rect x={0} y={y - rowH / 2} width={width} height={rowH} fill="transparent" />
                 {newQtr && i > 0 && <line x1={0} x2={width} y1={y - rowH / 2} y2={y - rowH / 2} stroke="var(--border)" />}
                 {newQtr && <text x={0} y={y + 4} className="fill-[var(--text-muted)]">{qtrLabel(d.qtr)}</text>}

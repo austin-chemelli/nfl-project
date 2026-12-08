@@ -46,7 +46,12 @@ export function MatchupRangeRow({ rows, format, offColor, defColor, labelWidth =
   const x1 = Math.max(x0 + 40, width - VALUE_W - 8)
   const h = rows.length * rowHeight + 4
   const fmt = (r: MatchupRangeRowData) => r.format ?? format
-  const aria = rows.map((r) => `${plain(r.label)} ${num(r.game) ? fmt(r)(r.game) : 'no data'}`).join('; ')
+  // the season references are in the label too, so a screen reader gets what the tip shows
+  const aria = rows.map((r) => {
+    const f = fmt(r)
+    const refs = [num(r.season) ? `offense usually ${f(r.season)}` : null, num(r.allowed) ? `defense usually allows ${f(r.allowed)}` : null].filter(Boolean).join(', ')
+    return `${plain(r.label)} ${num(r.game) ? f(r.game) : 'no data'}${refs ? ` (${refs})` : ''}`
+  }).join('; ')
 
   return (
     <div ref={ref} className="w-full">

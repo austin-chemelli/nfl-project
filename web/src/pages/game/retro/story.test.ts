@@ -26,3 +26,14 @@ describe('markNumber', () => {
     expect(markNumber(plays, 1)).toBeNull()
   })
 })
+
+describe('playoff overtime', () => {
+  it('counts down 15 minutes from week 19', async () => {
+    const { clockLabel, otLength } = await import('./story')
+    expect(otLength(18)).toBe(600)
+    expect(otLength(19)).toBe(900)
+    expect(clockLabel(3600 + 300, false, 900)).toBe('OT 10:00')
+    expect(clockLabel(3600 + 900, true, 900)).toBe('OT 0:00')
+    expect(clockLabel(3600 + 300, false)).toBe('OT 5:00')
+  })
+})

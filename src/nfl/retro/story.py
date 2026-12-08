@@ -138,10 +138,13 @@ def scores(df: pl.DataFrame, home: str, away: str) -> pl.DataFrame:
 # ------------------------------------------------------------------------------------------ drives
 
 
-def drive_snaps(d: pl.DataFrame, code_of) -> tuple[list[DrivePlay], str | None, bool]:
+def drive_snaps(
+    d: pl.DataFrame, code_of, result: str | None = None
+) -> tuple[list[DrivePlay], str | None, bool]:
     """The plays of one drive (rows of `_timeline`, one `fixed_drive`), the way it was lost
     (interception, fumble, downs, punt or kick return, blocked kick) and whether the defense
-    scored on it. `code_of(posteam)` maps a canonical code to the record's."""
+    scored on it. `code_of(posteam)` maps a canonical code to the record's; `result` is
+    nflverse's `fixed_drive_result`."""
     rows = [r for r in d.iter_rows(named=True) if r["play_type"] in SNAP_TYPES]
     snaps: list[DrivePlay] = []
     for r in rows:
@@ -161,27 +164,37 @@ def drive_snaps(d: pl.DataFrame, code_of) -> tuple[list[DrivePlay], str | None, 
                 wpa=None if wpa is None else round(float(wpa), 3), key=False,
             )
         )  # fmt: skip
-    lost, def_td = None, False
-    for s in reversed(snaps):
-        tags = set(s.tags)
-        if "def_td" in tags:
-            def_td = True
-        if "int" in tags:
-            lost = "interception"
-        elif "fumble_lost" in tags:
-            lost = "fumble"
-        elif "downs" in tags:
-            lost = "downs"
-        elif {"fg_blocked", "blocked"} & tags:
-            lost = "blocked_kick"
-        elif s.kind == "punt" and "def_td" in tags:
-            lost = "punt_return"
-        elif s.kind == "kickoff" and "def_td" in tags:
-            lost = "kick_return"
-        if lost:
-            break
+    lost, def_td = _lost(snaps, result)
     _mark_key(snaps)
     return snaps, lost, def_td
+
+
+LOST_RESULTS = ("Turnover", "Opp touchdown", "Turnover on downs")
+
+
+def _lost(snaps: list[DrivePlay], result: str | None) -> tuple[str | None, bool]:
+    """How the drive was lost, from its result and its last real play only: a kickoff fumble at
+    the start or a muffed punt the kicking team kept is not this drive's loss (review 2026-12-08).
+    A blocked punt or field goal counts whatever the result."""
+    real = [s for s in snaps if s.kind not in ("penalty", "extra_point", "two_point", "kickoff")]
+    if not real:
+        return None, False
+    last = real[-1]
+    tags = set(last.tags)
+    def_td = result == "Opp touchdown"
+    if {"fg_blocked", "blocked"} & tags:
+        return "blocked_kick", def_td
+    if result == "Turnover on downs":
+        return "downs", False
+    if result not in LOST_RESULTS:
+        return None, False
+    if "int" in tags:
+        return "interception", def_td
+    if "fumble_lost" in tags:
+        return "fumble", def_td
+    if last.kind == "punt":
+        return "punt_return", def_td
+    return ("fumble" if result == "Turnover" else None), def_td
 
 
 def _mark_key(snaps: list[DrivePlay]) -> None:
@@ -206,8 +219,8 @@ def _mark_key(snaps: list[DrivePlay]) -> None:
 # ------------------------------------------------------------------------------------------ story
 
 
-def _period(t: int) -> str:
-    return "overtime" if t >= 3600 else ("the first", "the second", "the third", "the fourth")[min(t // 900, 3)] + " quarter"  # fmt: skip
+def _period(qtr: int) -> str:
+    return "overtime" if qtr >= 5 else ("the first", "the second", "the third", "the fourth")[max(qtr, 1) - 1] + " quarter"  # fmt: skip
 
 
 def _events(df: pl.DataFrame, code_of) -> list[dict]:
@@ -230,11 +243,21 @@ def _events(df: pl.DataFrame, code_of) -> list[dict]:
         if try_ and out and out[-1]["team"] == team and out[-1]["pts"] >= 6:
             out[-1].update(pts=out[-1]["pts"] + pts, away=now[0], home=now[1])
             continue
-        defense = r["posteam"] is not None and code_of(r["posteam"]) != team
-        kind = "safety" if pts == 2 and not try_ else "fg" if pts == 3 else "td"
+        other = r["posteam"] is not None and code_of(r["posteam"]) != team
+        if try_:
+            kind = "try_return"  # the defense returned a try (2 points); never folded
+        else:
+            kind = "safety" if pts == 2 else "fg" if pts == 3 else "td"
+        # who scored a touchdown with the ball in the other team's hands: the defense on a
+        # scrimmage play, special teams on a kick (a muffed kickoff or punt return)
+        how = None
+        if kind == "td" and other:
+            how = "defense" if r["play_type"] in SCRIMMAGE else "kicking team"
+        qtr = int(r["qtr"]) if r["qtr"] is not None else min(int(r["_t"]) // 900 + 1, 4)
         out.append({
-            "t": int(r["_t"]), "team": team, "pts": pts, "away": now[0], "home": now[1],
-            "kind": kind, "defense": defense and kind == "td", "play_id": int(r["play_id"]),
+            "t": int(r["_t"]), "qtr": qtr, "team": team, "pts": pts, "away": now[0],
+            "home": now[1], "kind": kind, "defense": how == "defense", "how": how,
+            "play_id": int(r["play_id"]),
         })  # fmt: skip
     return out
 
@@ -243,9 +266,10 @@ def _what(evs: list[dict]) -> str:
     tds = sum(e["kind"] == "td" for e in evs)
     fgs = sum(e["kind"] == "fg" for e in evs)
     sfs = sum(e["kind"] == "safety" for e in evs)
+    trs = sum(e["kind"] == "try_return" for e in evs)
     words = {1: "a", 2: "two", 3: "three", 4: "four", 5: "five"}
     parts = []
-    for n, one, many in ((tds, "touchdown", "touchdowns"), (fgs, "field goal", "field goals"), (sfs, "safety", "safeties")):  # fmt: skip
+    for n, one, many in ((tds, "touchdown", "touchdowns"), (fgs, "field goal", "field goals"), (sfs, "safety", "safeties"), (trs, "two-point return", "two-point returns")):  # fmt: skip
         if n:
             parts.append(f"{words.get(n, str(n))} {one if n == 1 else many}")
     return " and ".join(parts) if len(parts) <= 2 else ", ".join(parts[:-1]) + " and " + parts[-1]
@@ -298,12 +322,15 @@ def story(
     )
     evs = _events(df, code_of)
     hs, as_ = int(g["home_score"]), int(g["away_score"])
+    last = (evs[-1]["away"], evs[-1]["home"]) if evs else (0, 0)
+    if last != (as_, hs):
+        return None  # partial or missing scores in the plays: no story rather than a wrong one
     end_t = wp.end_t if wp else int(df["_t"].max() or 3600)
 
     # the lede: half-time, comebacks and lead changes, from the scoring alone
     half = (0, 0)
     for e in evs:
-        if e["t"] <= 1800:
+        if e["qtr"] <= 2:
             half = (e["away"], e["home"])
     margin = hs - as_
     winner = hc if margin > 0 else ac if margin < 0 else None
@@ -318,7 +345,7 @@ def story(
         if winner:
             behind = (e["away"] - e["home"]) if winner == hc else (e["home"] - e["away"])
             if behind > worst:
-                worst, worst_t = behind, e["t"]
+                worst, worst_t = behind, e["qtr"]
     lo, hi = min(hs, as_), max(hs, as_)
     if winner is None:
         lede = f"{ac} and {hc} tied {as_}–{hs}{' after overtime' if end_t > 3600 else ''}."
@@ -365,8 +392,8 @@ def story(
     # reads in more than one stretch
     split: list[list[list[dict]]] = []
     for grp in groups:
-        first = [r for r in grp if r[-1]["t"] <= 1800]
-        second = [r for r in grp if r[-1]["t"] > 1800]
+        first = [r for r in grp if r[-1]["qtr"] <= 2]
+        second = [r for r in grp if r[-1]["qtr"] > 2]
         is_traded = len({e["team"] for r in grp for e in r}) > 1
         split.extend([first, second] if is_traded and first and second else [grp])
     groups = split
@@ -386,12 +413,17 @@ def story(
         if part.is_empty():
             return []
         rows = {int(r["play_id"]): r for r in part.iter_rows(named=True)}
-        pick = [pid for pid in rows if pid in turning]
-        pick += [pid for pid in must if pid in rows and pid not in pick]
+        # the must plays (a defensive score, the sealing play) always, then the turning points
+        # by size, then the biggest swing if nothing else
+        keep = [pid for pid in must if pid in rows]
+        turns = sorted(
+            (pid for pid in rows if pid in turning and pid not in keep),
+            key=lambda pid: -abs(rows[pid]["vegas_home_wpa"] or 0),
+        )
+        pick = (keep + turns)[: max(STRETCH_PLAYS, len(keep))]
         if not pick:
             best = max(rows.values(), key=lambda r: abs(r["vegas_home_wpa"] or 0))
             pick = [int(best["play_id"])]
-        pick = sorted(pick, key=lambda pid: -abs(rows[pid]["vegas_home_wpa"] or 0))[:STRETCH_PLAYS]
         return [
             _story_play(rows[pid], code_of) for pid in sorted(pick, key=lambda p: rows[p]["_t"])
         ]
@@ -417,8 +449,13 @@ def story(
                 sent = (
                     f"{team} scored {_what(evs_g)} to {_effect(team, mine(before), mine(after))}."
                 )
-            if any(e["defense"] for e in evs_g):
-                sent = sent[:-1] + ", the defense scoring one of them."
+            hows = [e["how"] for e in evs_g if e["how"]]
+            if hows and len(evs_g) > 1:
+                sent = sent[:-1] + f", the {hows[0]} scoring one of them."
+            elif hows:
+                sent = sent.replace(
+                    f"{team} scored a touchdown", f"{team} scored a touchdown on {hows[0]}", 1
+                )
             kind = "run"
         else:
             team = None
@@ -426,7 +463,7 @@ def story(
             n = len(evs_g)
             sent = f"The teams traded {n} scores ({ac} {pa}, {hc} {ph}); {_lead(ac, hc, after[0], after[1])}."
             kind = "traded"
-        must = [e["play_id"] for e in evs_g if e["defense"]]
+        must = [e["play_id"] for e in evs_g if e["how"]]
         if sealed and t0 < sealed.t <= t1:
             must.append(sealed.play_id)
         out.append(Stretch(
@@ -436,7 +473,7 @@ def story(
         t0, before = t1, after
     close = abs(margin) <= 8
     late_seal = sealed is not None and sealed.t > t0
-    if not out or (end_t - t0 >= FINISH_MIN_S and (close or late_seal)):
+    if not out or late_seal or (end_t - t0 >= FINISH_MIN_S and close):
         must = [sealed.play_id] if late_seal else []
         if not evs:
             sent = "Neither team scored."
@@ -469,7 +506,7 @@ def _sealed(df: pl.DataFrame, g: dict, winner: str | None, code_of) -> StoryPlay
         r
         for r in df.iter_rows(named=True)
         if r["vegas_home_wpa"] not in (None, 0) and r["vegas_home_wp"] is not None
-        and r["play_type"] in (*SCRIMMAGE, *KICKS, "qb_kneel")
+        and r["play_type"] in (*SCRIMMAGE, *KICKS)  # a kneel never "seals" it
     ]  # fmt: skip
     after = [(r, min(max(r["vegas_home_wp"] + r["vegas_home_wpa"], 0), 1)) for r in rows]
     view = [(r, p if home else 1 - p) for r, p in after]

@@ -2,7 +2,8 @@
 import type { Drive, DrivePlay, RetroGame } from '../../../data/contract'
 
 /** Turnovers that count in the lede: the offense gave the ball up. Returns of punts and kicks are special teams. */
-const GIVEAWAYS = new Set(['interception', 'fumble', 'downs', 'blocked_kick'])
+// as the Turnovers phase counts them: interceptions and lost fumbles
+const GIVEAWAYS = new Set(['interception', 'fumble'])
 const isGiveaway = (d: Drive) => d.turnover != null && GIVEAWAYS.has(d.turnover)
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

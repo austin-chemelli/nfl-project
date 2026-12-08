@@ -288,7 +288,7 @@ def deserved(
             pts = weights[name] * (hv - av)
             total += pts
         f = _factor(name, hv, av, None if pts is None else round(pts, 1))
-        f.per_unit = round(1.0 if name == "giveaways" else weights[name], 2)
+        f.per_unit = round(weights[name], 2)  # giveaways: -1, they are points handed over
         f.home_detail, f.away_detail = _detail(name, h), _detail(name, a)
         factors.append(f)
     _sum_to(factors, round(total, 1))

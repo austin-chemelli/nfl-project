@@ -43,7 +43,11 @@ function PlaysPanel({ drives, i, r, onStep }: { drives: Drive[]; i: number; r: R
         </div>
       </div>
       <ul className="mt-1 divide-y divide-line">
-        {(d.snaps ?? []).map((s) => <Snap key={s.play_id} s={s} offense={d.team} defense={defense} />)}
+        {(d.snaps ?? []).map((s) => {
+          // a row's own offense: the other team's try after a defensive score sits in this drive
+          const off = s.team ?? d.team
+          return <Snap key={s.play_id} s={s} offense={off} defense={off === d.team ? defense : d.team} />
+        })}
       </ul>
     </div>
   )

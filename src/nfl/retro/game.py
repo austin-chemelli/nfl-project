@@ -746,7 +746,7 @@ def _phase(
     """`vals` and `text` are keyed home and away. Two values that print the same are even."""
     h, a = vals["home"], vals["away"]
     leader = None
-    if h is not None and a is not None and text["home"] != text["away"]:
+    if h is not None and a is not None and h != a and text["home"] != text["away"]:
         leader = "home" if (h > a) == higher_is_better else "away"
     detail = detail or {}
     return Phase(
@@ -910,7 +910,12 @@ def _phases(game: pl.DataFrame, teams: dict[str, TeamRetro], home: str, away: st
         out: dict[str, str | None] = {}
         for s in sides:
             f = _luck_of(teams[s], "penalties")
-            out[s] = None if f is None else f"{f.expected:.0f} yards a game before this one"
+            first_game = next(
+                (e.season_games == 0 for e in teams[s].efficiency if e.metric == "off_epa_play"),
+                False,
+            )
+            who = "the league's average a game" if first_game else "a game before this one"
+            out[s] = None if f is None else f"{f.expected:.0f} yards {who}"
         return out
 
     M, D, H = "moving", "downs", "hidden"
@@ -1194,6 +1199,9 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
     scored = "posteam_score_post" in df.columns
     if scored:
         df = story_mod.scores(df, _alias(g["home_team"]), _alias(g["away_team"]))
+        # drive scores only when the plays' scoring reaches the final (partial pbp: none)
+        final = (g.get("away_score"), g.get("home_score"))
+        scored = df.height > 0 and (int(df["_away"][-1]), int(df["_home"][-1])) == final
     df = df.filter(pl.col("fixed_drive").is_not_null())
     code_of = lambda p: _code(p, g)
     out: list[Drive] = []
@@ -1213,7 +1221,7 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
             v = d[col].drop_nulls()
             return v[0] if len(v) else None
 
-        snaps, lost, def_td = story_mod.drive_snaps(d, code_of)
+        snaps, lost, def_td = story_mod.drive_snaps(d, code_of, first("fixed_drive_result"))
         n_plays = first("drive_play_count")
         out.append(
             Drive(
@@ -1223,7 +1231,7 @@ def _drives(game_plays: pl.DataFrame, g: dict) -> list[Drive] | None:
                 plays=None if n_plays is None else int(n_plays), result=first("fixed_drive_result"),
                 away_score=int(d["_away"][-1]) if scored else None,
                 home_score=int(d["_home"][-1]) if scored else None,
-                turnover=lost, defense_td=def_td or first("fixed_drive_result") == "Opp touchdown",  # type: ignore[arg-type]
+                turnover=lost, defense_td=def_td,  # type: ignore[arg-type]
                 snaps=snaps,
             )
         )  # fmt: skip

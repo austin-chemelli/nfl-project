@@ -153,3 +153,52 @@ def test_snap_fields_first_down_sack_penalty():
     assert (a.down, a.togo, a.yl, a.tags) == (3, 4, 40, ["first_down"])
     assert (b.kind, c.kind, c.yards) == ("sack", "penalty", None)
     assert e.tags == ["downs"] and d.turnover == "downs" and not d.defense_td
+
+
+# ------------------------------------------------------------------ review fixes (2026-12-08)
+
+
+def test_a_muffed_punt_or_kickoff_fumble_is_not_the_drives_loss():
+    rows = [
+        # HOM receives, fumbles the kickoff but keeps it, then drives and punts
+        r(3500, 1, "HOM", 0, 0, 1, play_type="kickoff", fumble_lost=0.0, fixed_drive_result="Punt"),
+        r(3450, 1, "HOM", 0, 0, 1, fixed_drive_result="Punt"),
+        # the punt is muffed by AWY and HOM recovers: in nflfastR that's fumble_lost on the row
+        r(3400, 1, "HOM", 0, 0, 1, play_type="punt", fumble_lost=1.0, fixed_drive_result="Punt"),
+        # AWY drive that ends in a touchdown after an earlier kickoff-return fumble row
+        r(3300, 1, "AWY", 0, 0, 2, play_type="kickoff", fumble_lost=1.0, fixed_drive_result="Touchdown"),
+        r(3200, 1, "AWY", 6, 0, 2, touchdown=1.0, td_team="AWY", fixed_drive_result="Touchdown"),
+    ]  # fmt: skip
+    d = _drives(frame(rows), G | {"home_score": 0, "away_score": 6})
+    assert [(x.turnover, x.defense_td) for x in d] == [(None, False), (None, False)]
+
+
+def test_a_returned_try_is_two_points_not_a_touchdown():
+    rows = [
+        r(3000, 1, "HOM", 6, 0, 1, touchdown=1.0, td_team="HOM"),
+        # AWY blocks the extra point and returns it: 2 points for AWY
+        r(3000, 1, "HOM", 6, 2, 1, play_type="extra_point", desc="(5:00) K.K extra point is Blocked. DEFENSIVE TWO-POINT ATTEMPT."),
+        r(2000, 2, "AWY", 5, 6, 2, play_type="field_goal", field_goal_result="made"),
+        r(1000, 3, "AWY", 11, 6, 3, touchdown=1.0, td_team="AWY"),
+        r(1000, 3, "AWY", 12, 6, 3, play_type="extra_point"),
+    ]  # fmt: skip
+    s = _story(frame(rows), G | {"home_score": 6, "away_score": 12}, None)
+    assert s.stretches[1].sentence == (
+        "AWY scored 12 straight (a touchdown, a field goal and a two-point return) to take a "
+        "12–6 lead."
+    )
+
+
+def test_story_is_none_when_the_plays_do_not_reach_the_final():
+    assert _story(frame(game_rows()), G | {"home_score": 27}, None) is None
+    d = _drives(frame(game_rows()), G | {"home_score": 27})
+    assert all(x.home_score is None for x in d)
+
+
+def test_a_single_defensive_score_reads_on_defense_and_the_seal_is_kept():
+    s = _story(frame(game_rows()), G, None)
+    sealed_in = [x for x in s.stretches if s.sealed.play_id in {p.play_id for p in x.plays}]
+    assert len(sealed_in) == 1
+    rows = [r(3000, 1, "HOM", 0, 6, 1, interception=1.0, touchdown=1.0, td_team="AWY")]
+    s = _story(frame(rows), G | {"home_score": 0, "away_score": 6}, None)
+    assert s.stretches[0].sentence.startswith("AWY scored a touchdown on defense to")

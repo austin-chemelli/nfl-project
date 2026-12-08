@@ -12,7 +12,9 @@ describe('driveLede', () => {
     expect(driveLede({ away: 'CAR', home: 'GB', drives: [d({ team: 'CAR' }), d({ team: 'GB', result: 'Touchdown' })] })).toBe('CAR scored on 0 of 1 drives, GB on 1 of 1.')
     const r = fix('2026_13_PHI_ARI')
     expect(driveLede(r)).toMatch(/; 5 turnovers, one returned for a touchdown\.$/)
-    expect(driveLede({ away: 'A', home: 'H', drives: [d({ team: 'A', turnover: 'downs' })] })).toBe('A scored on 0 of 1 drives, H on 0 of 0; 1 turnover.')
+    // only interceptions and lost fumbles, as the Turnovers phase counts them
+    expect(driveLede({ away: 'A', home: 'H', drives: [d({ team: 'A', turnover: 'downs' })] })).toBe('A scored on 0 of 1 drives, H on 0 of 0.')
+    expect(driveLede({ away: 'A', home: 'H', drives: [d({ team: 'A', turnover: 'fumble' })] })).toBe('A scored on 0 of 1 drives, H on 0 of 0; 1 turnover.')
   })
 })
 
