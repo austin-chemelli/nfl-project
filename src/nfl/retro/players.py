@@ -7,7 +7,9 @@ own season to date, using only games that kicked off before this one (principle 
 - **value** is a player's expected points added from the plays he was charged with: passing +
   rushing + receiving EPA (nflverse's per-player sums). It is the one number that puts a 300-yard
   passer, a 120-yard back and a 9-catch receiver on one scale; yards are printed beside it.
-- **top**: the game's three biggest values (at least `TOP_MIN`), and any 300-yard passer or
+- **breakout** is decided first, so a game far above the player's own average is named as one
+  even when it is also among the game's best.
+- **top**: the game's three biggest values of the rest (at least `TOP_MIN`), and any 300-yard passer or
   100-yard rusher or receiver (readers look for those; the EPA beside them says how much it was
   worth).
 - **breakout**: far above his own usual, `(value - usual) / scale >= SWING_Z` with at least
@@ -243,9 +245,24 @@ def standouts(
         ))  # fmt: skip
 
     rows = list(off.sort("value", descending=True).iter_rows(named=True))
-    best = [r for r in rows[:TOP_N] if _f(r["value"]) >= TOP_MIN]
+
+    def jump(r: dict) -> float | None:
+        usual = r.get("usual")
+        if usual is None or (r.get("n") or 0) < MIN_PRIOR:
+            return None
+        return (_f(r["value"]) - usual) / SCALE[r["position_group"]]
+
+    # breakouts first: a game far above the player's own average is the unexpected story, even
+    # when it is also one of the game's best (Austin asked for standouts nobody expected; with
+    # top first, one breakout in 13 weeks survived)
+    for r in rows:
+        z = jump(r)
+        if z is not None and z >= SWING_Z:
+            add("breakout", r, f"{_epa(r['value'])} EPA against his usual {_epa(r['usual'])}.")
+    rest = [r for r in rows if r["player_id"] not in seen]
+    best = [r for r in rest[:TOP_N] if _f(r["value"]) >= TOP_MIN]
     best += [
-        r for r in rows if r not in best and any(_f(r.get(c)) >= v for c, v in MILESTONES.items())
+        r for r in rest if r not in best and any(_f(r.get(c)) >= v for c, v in MILESTONES.items())
     ]
     for r in best:
         usual = r.get("usual")
@@ -281,8 +298,6 @@ def standouts(
                 else f"{_plural(int(n_role), 'game')} with a real role before this"
             )
             add("nowhere", r, f"{_epa(r['value'])} EPA, out of nowhere: {before}.")
-        elif n >= MIN_PRIOR and swing is not None and swing >= SWING_Z:
-            add("breakout", r, f"{_epa(r['value'])} EPA against his usual {_epa(usual)}.")
     for r in sorted(rows, key=lambda r: _f(r["value"]) - _f(r.get("usual"))):
         g = r["position_group"]
         n, usual, ut = r.get("n") or 0, r.get("usual"), r.get("usual_touches") or 0

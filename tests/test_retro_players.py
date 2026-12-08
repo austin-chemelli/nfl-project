@@ -73,9 +73,8 @@ def test_standout_kinds():
     s = {
         x.player_id: x for x in P.standouts(frame(game), frame(prior), {"HOM": "HOM", "AWY": "AWY"})
     }
-    assert (
-        s["steady"].kind == "top" and s["steady"].usual == 1.0
-    )  # the game's best goes to top first
+    # far above his usual: named a breakout first, even as the game's best
+    assert s["steady"].kind == "breakout" and s["steady"].usual == 1.0
     assert s["bench"].kind in ("top", "nowhere")
     assert s["star"].kind == "off_day" and s["star"].sentence == "−5.0 EPA against his usual +4.0."
     assert s["hundred"].kind == "top" and "120 yds" in s["hundred"].line
