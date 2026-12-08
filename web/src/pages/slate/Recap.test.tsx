@@ -145,8 +145,9 @@ describe('Recap', () => {
     const block = within(region).getByRole('region', { name: 'Players of the week' })
     expect(within(block).getAllByRole('listitem')).toHaveLength(5)
     expect(within(block).getByRole('link', { name: 'Dak Prescott' })).toHaveAttribute('href', '/game/2026_12_PHI_DAL?tab=retro')
-    expect(within(block).getByRole('link', { name: 'Rome Odunze' })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
-    expect(within(block).getByText('11 catches for 200 yds, 2 TDs')).toBeInTheDocument()
+    expect(within(block).getByRole('link', { name: 'Caleb Williams' })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
+    expect(within(block).getByText('30/44, 345 pass yds, 2 TDs')).toBeInTheDocument()
+    expect(within(block).queryByText('DeVonta Smith')).toBeNull() // a breakout, listed with the breakouts
     expect(within(block).getByText('+12.9 EPA')).toBeInTheDocument()
     expect(within(block).queryByText('Josh Allen')).toBeNull()
     expect(block.compareDocumentPosition(within(region).getByText('Full recap')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -159,7 +160,8 @@ describe('Recap', () => {
     const details = within(region).getByText('Full recap').closest('details') as HTMLElement
     for (const label of ['Breakouts', 'Off days', 'Defensive plays']) expect(within(details).getByText(label)).toBeInTheDocument()
     expect(within(details).queryByText('Out of nowhere')).toBeNull()
-    expect(within(details).getByRole('link', { name: "D'Andre Swift" })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
+    expect(within(details).getByRole('link', { name: 'Rome Odunze' })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
+    expect(within(details).getByText('11 catches for 200 yds, 2 TDs')).toBeInTheDocument() // DeVonta Smith, usual −0.6
     expect(within(details).getByText('−10.0 EPA, usual +7.4')).toBeInTheDocument()
     expect(within(details).getByRole('link', { name: 'Ethan Burke' })).toHaveAttribute('href', '/game/2026_12_BAL_HOU?tab=retro')
     expect(within(details).getByText('2.5 sacks, 1 forced fumble, 6 tackles')).toBeInTheDocument()
