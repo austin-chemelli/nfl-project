@@ -1151,3 +1151,5 @@ Same day, Austin's calls on the plan (2026-12-02): browser login only, with the 
 **Lesson.** Writing the shared wording module (`lib/players.ts`) before starting the parallel agents kept four pages consistent without them touching one another's files.
 
 **After Austin's look (same day).** "Off days" are called Underperformers on the page; the whole box score sits behind one disclosure; "Players to watch" came off the Preview ("it doesn't really add much": he wants analysis, who might have a big game against this defense, the backup behind an injured starter), which becomes its own player-analysis phase with the team page and its Health tab. The team page keeps plain season leaders for now.
+
+**And the page's length (same day).** With the new sections the retro got long: Players moved below Efficiency, the forecasts and group values fold into one closed disclosure (Austin doesn't look at them until that feature gets its own work), and a section row sticks under the pinned result, highlighting where you are and jumping on a tap.
