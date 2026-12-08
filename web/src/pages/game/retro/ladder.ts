@@ -98,7 +98,7 @@ export function buildLadder(r: RetroGame): Ladder | null {
   })
   push({ id: 'final', kind: 'subtotal', label: 'Final', value: final, lines: [] })
 
-  const extent = Math.max(3, ...steps.flatMap((s) => [Math.abs(s.from), Math.abs(s.to)]))
+  const extent = Math.max(3, ...steps.map((s) => Math.abs(s.value))) // every bar starts at even
   const sentence =
     d.k == null
       ? null

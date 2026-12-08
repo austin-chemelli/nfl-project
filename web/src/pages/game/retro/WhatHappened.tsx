@@ -26,16 +26,16 @@ export function Headlines({ r }: { r: RetroGame }) {
 const posOf = (x: number, domain: number) => 50 + (50 * x) / domain
 
 /**
- * One row of the waterfall on a grid: label (with its details behind help) and a short line, the bar
- * on the shared axis, the value. A step is a bar from the running total before it to after it; a
- * subtotal is a bar from zero to the total, so "The plays" and "Final" read as totals.
+ * One row on a grid: label (with its details behind help) and a short line, the bar, the value.
+ * Every bar starts at "even" and runs toward the team the piece favored (Austin, 2026-12-08: a
+ * waterfall's bars that start mid-axis and cross it read as noise). The adding-up is in the values.
  */
 function LadderRow({ s, r, domain }: { s: LadderStep; r: RetroGame; domain: number }) {
   const color = s.value > 0 ? 'var(--team-home)' : 'var(--team-away)'
   const sub = s.kind === 'subtotal'
   const text = sub ? marginText(s.value, r.home, r.away, s.id === 'final' ? 0 : 1) : stepText(s.value, r.home, r.away)
-  const lo = sub ? Math.min(0, s.to) : Math.min(s.from, s.to)
-  const hi = sub ? Math.max(0, s.to) : Math.max(s.from, s.to)
+  const lo = Math.min(0, s.value)
+  const hi = Math.max(0, s.value)
   const note = [...s.lines, ...(s.parts ?? []).map((p) => `${p.label.toLowerCase()} ${stepText(p.value, r.home, r.away)}`)].join(' · ')
   return (
     <li
@@ -94,11 +94,12 @@ export function WhatHappened({ r }: { r: RetroGame }) {
         {ladder && (
           <div className="mt-4 border-t border-line pt-3">
             <h3 className="mb-1 text-[12px] font-medium uppercase tracking-wide text-ink-3">
-              <Help text="Each step moves the margin, in points. The plays' steps give the deserved margin; bounces and everything else bring it to the final score.">How it adds up</Help>
+              <Help text="Each bar is points toward one team, from even in the middle. The three factors add up to the plays; the plays, bounces and everything else add up to the final.">How it adds up</Help>
             </h3>
-            <div className="mt-2 flex justify-between text-[12px] font-medium text-ink-3" aria-hidden>
-              <span>← toward {r.away}</span>
-              <span>toward {r.home} →</span>
+            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] text-[12px] font-medium text-ink-3 sm:ml-[calc(15rem+0.75rem)] sm:mr-[calc(5.5rem+0.75rem)]" aria-hidden>
+              <span>← {r.away}</span>
+              <span>even</span>
+              <span className="text-right">{r.home} →</span>
             </div>
             <ol className="m-0 list-none p-0" aria-label="How the deserved margin adds up to the final, in points" data-testid="ladder">
               {ladder.steps.map((s) => (
