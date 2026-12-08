@@ -27,4 +27,10 @@ describe('the retro section row', () => {
     expect(fold.contains(screen.getByRole('heading', { name: /How the forecasts did/ }))).toBe(true)
     expect(fold.contains(screen.getByRole('heading', { name: /Which groups mattered/ }))).toBe(true)
   })
+
+  it('puts the strong calls inside the forecasts fold', () => {
+    render(<div data-matchup><Retro r={load('2026_12_CHI_DET')} calls={<section><h2>Strong calls on this game</h2></section>} /></div>)
+    const fold = screen.getByTestId('forecasts-fold')
+    expect(fold.contains(screen.getByRole('heading', { name: 'Strong calls on this game' }))).toBe(true)
+  })
 })

@@ -30,7 +30,8 @@ const NAV: NavItem[] = [
 /** A section's anchor: wraps it so the section row can find it (and only when it rendered). */
 const At = ({ id, children }: { id: string; children: ReactNode }) => <div id={id} className="empty:hidden">{children}</div>
 
-export function Retro({ r, you }: { r: RetroGame; you?: YouPick }) {
+/** `calls`: the game page's strong-calls outcome, shown inside the forecasts fold with the other calls. */
+export function Retro({ r, you, calls }: { r: RetroGame; you?: YouPick; calls?: ReactNode }) {
   return (
     <div className="flex flex-col gap-8">
       <SectionNav key={r.game_id} items={NAV} />
@@ -58,9 +59,10 @@ export function Retro({ r, you }: { r: RetroGame; you?: YouPick }) {
       {/* the forecasts fold away until that feature gets its own work (Austin, 2026-12-08) */}
       <At id="retro-forecasts">
         <details className="rounded-lg border border-line bg-surface-1 px-4 py-3" data-testid="forecasts-fold">
-          <summary className="cursor-pointer text-[15px] font-semibold text-ink-2 hover:text-ink">How the forecasts did, and which groups mattered</summary>
+          <summary className="cursor-pointer text-[15px] font-semibold text-ink-2 hover:text-ink">How the forecasts did: picks, strong calls, which groups mattered</summary>
           <div className="mt-4 flex flex-col gap-8">
             <Forecasts r={r} you={you} />
+            {calls}
             <Groups key={r.game_id} r={r} />
           </div>
         </details>
