@@ -14,7 +14,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "9"  # v9 2026-12-07: the game story, drive plays, more phases (retro round 2)
+SCHEMA_VERSION = "10"  # v10 2026-12-08: player stats, box score and standouts (ADR 0036)
+# v9 2026-12-07: the game story, drive plays, more phases (retro round 2)
 # v8 2026-11-17: the deserved-to-win meter
 # v7 2026-11-16: the market graded at the lock; v6 2026-11-05: wp_series and drives (ADR 0020)
 # v5 2026-11-05: preview Elo on full history, new swing sentence; v4: the recap's bold calls
@@ -375,6 +376,54 @@ class GameStory(_Model):
     sealed: StoryPlay | None  # the play after which the winner stayed at 90%+ for good
 
 
+class BoxLine(_Model):
+    """One player's line in a team's box score (v10). `stats` keys by section: passing cmp, att,
+    yds, td, int, sk; rushing car, yds, td; receiving rec, tgt, yds, td; defense tkl, sk, tfl,
+    int, pd, ff, td; kicking fgm, fga, lng, xpm, xpa. `epa` is passing + rushing + receiving EPA
+    (offense only)."""
+
+    player_id: str
+    name: str
+    pos: str
+    team: str
+    stats: dict[str, float | int | None]
+    epa: float | None = None
+
+
+class TeamBox(_Model):
+    team: str
+    passing: list[BoxLine] = []
+    rushing: list[BoxLine] = []
+    receiving: list[BoxLine] = []
+    defense: list[BoxLine] = []
+    kicking: list[BoxLine] = []
+
+
+class Standout(_Model):
+    """A player whose game stood out (`nfl.retro.players`): the game's best (top), far above his
+    own season to date (breakout), a big game with little role before (nowhere), far below a
+    productive usual (off_day), or a defensive play-maker (defense). `usual` is his EPA a game in
+    earlier games this season (None for defense)."""
+
+    kind: Literal["top", "breakout", "nowhere", "off_day", "defense"]
+    player_id: str
+    name: str
+    pos: str
+    team: str
+    line: str  # the game in box-score words
+    value: float | None
+    usual: float | None
+    n_prior: int
+    sentence: str  # empty for defense: the line says it
+    score: float | None = None  # defense only: sacks, picks, forced fumbles, scores (ranking)
+
+
+class GamePlayers(_Model):
+    home: TeamBox
+    away: TeamBox
+    standouts: list[Standout]
+
+
 class RetroGame(_Model):
     schema_version: str = SCHEMA_VERSION
     game_id: str
@@ -400,6 +449,8 @@ class RetroGame(_Model):
     wp_series: WpSeries | None = None
     drives: list[Drive] | None = None
     story: GameStory | None = None  # v9
+    players: GamePlayers | None = None  # v10; None until nflverse's player stats have the game
+    players_hash: str | None = None  # the game's player rows; a correction rebuilds the retro
 
 
 # ------------------------------------------------------------------------------------ week recap
@@ -444,6 +495,10 @@ class BoldCall(_Model):
     sentence: str
 
 
+class RecapStandout(Standout):
+    game_id: str
+
+
 class WeekRecap(_Model):
     schema_version: str = SCHEMA_VERSION
     season: int
@@ -459,3 +514,4 @@ class WeekRecap(_Model):
     note: str  # one week says little about a model
     best_call: BoldCall | None = None  # one per week across approaches
     costliest_call: BoldCall | None = None
+    standouts: list[RecapStandout] = []  # v10: the week's best games, breakouts and off days

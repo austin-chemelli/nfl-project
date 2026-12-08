@@ -38,6 +38,7 @@ import polars as pl
 
 from nfl.config import Paths, current_season, now_utc
 from nfl.retro import deserved
+from nfl.retro import players as players_mod
 from nfl.retro import story as story_mod
 from nfl.retro.expectations import _in_bucket, expectations_path, load
 from nfl.retro.schema import (
@@ -48,6 +49,7 @@ from nfl.retro.schema import (
     Drive,
     Efficiency,
     Expectations,
+    GamePlayers,
     GradedPick,
     GroupValue,
     LuckFactor,
@@ -1267,6 +1269,7 @@ def _stamped(path: Path) -> dict | None:
     except OSError, ValueError:
         return None
     return {
+        "players_hash": d.get("players_hash"),
         "pbp_hash": d.get("pbp_hash"),
         "expectations_version": d.get("expectations_version"),
         "schema_version": d.get("schema_version"),
@@ -1327,6 +1330,7 @@ def build_game(
     picks, best_id, attribution = _predictions(rows, gid, margin, g, reg, ctx["groups"])
     headlines = _headlines(g, names, teams, played, meter)
     wp = _wp_series(game_plays, g)
+    players, p_hash = _players(ctx.get("players"), g, before_ids)
     return RetroGame(
         game_id=gid,
         season=int(g["season"]),
@@ -1350,7 +1354,30 @@ def build_game(
         wp_series=wp,
         drives=_drives(game_plays, g),
         story=_story(game_plays, g, wp),
+        players=players,
+        players_hash=p_hash,
     )
+
+
+def _players(pw: pl.DataFrame | None, g: dict, before_ids: list[str]):
+    """The box score and standouts (v10), and the hash of the game's player rows; (None, None)
+    until nflverse's player stats have the game. Standouts compare with earlier games only."""
+    if pw is None or pw.is_empty():
+        return None, None
+    rows = pw.filter(pl.col("game_id") == g["game_id"])
+    if rows.is_empty():
+        return None, None
+    home, away = g["home_team"], g["away_team"]
+    code_of = {_alias(home): home, _alias(away): away}
+    canon = rows.with_columns(pl.col("team").map_elements(_alias, return_dtype=pl.Utf8).alias("_c"))
+    side = {c: canon.filter(pl.col("_c") == c).drop("_c") for c in code_of}
+    prior = pw.filter(pl.col("game_id").is_in(before_ids))
+    out = GamePlayers(
+        home=players_mod.box(side[_alias(home)], home),
+        away=players_mod.box(side[_alias(away)], away),
+        standouts=players_mod.standouts(rows, prior, code_of),
+    )
+    return out, players_mod.players_hash(rows)
 
 
 def _with_market(rows: pl.DataFrame, market: pl.DataFrame) -> pl.DataFrame:
@@ -1411,6 +1438,15 @@ def build(
         gid[0]: plays_hash(part)
         for gid, part in plays.partition_by("game_id", as_dict=True).items()
     }
+    pw = players_mod.load(paths, season)
+    p_hashes = (
+        {
+            gid[0]: players_mod.players_hash(part)
+            for gid, part in pw.partition_by("game_id", as_dict=True).items()
+        }
+        if not pw.is_empty()
+        else {}
+    )
     todo = []
     for g in finished.sort("kickoff_utc", "game_id").iter_rows(named=True):
         gid = g["game_id"]
@@ -1424,6 +1460,8 @@ def build(
             or stamped["pbp_hash"] != hashes[gid]
             or stamped["expectations_version"] != E.version
             or stamped["schema_version"] != SCHEMA_VERSION
+            # player stats arrive or are corrected after the plays: their own hash rebuilds
+            or stamped["players_hash"] != p_hashes.get(gid)
         )
         if force or stale:
             todo.append((g, snap))
@@ -1456,6 +1494,7 @@ def build(
         "groups": {x["id"]: x["name"] for x in site.groups_meta()["groups"]},
         "kickoff": games.select("game_id", "kickoff_utc"),
         "prior_int_rate": _prior_league_int_rate(paths, season),
+        "players": pw,
     }
     for g, snap in todo:
         rec = build_game(g, plays, E, rows, ctx, snap, now, hashes[g["game_id"]])

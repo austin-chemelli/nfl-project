@@ -25,7 +25,7 @@ export function fixturesWithResults(weeks: number[]): string {
 const model = (id: string, kind: string, right: number, ll: number, vs: number | null, rank: number) =>
   ({ model_id: id, label: id, kind, n: 10, right, log_loss: ll, vs_market: vs, rank }) as WeekRecap['models'][number]
 const recap = (over: Partial<WeekRecap> = {}): WeekRecap => ({
-  schema_version: '4', season: 2026, week: 7, built_at: '', games: [], best_model: 'student', note: '', best_call: null, costliest_call: null,
+  schema_version: '4', season: 2026, week: 7, built_at: '', games: [], best_model: 'student', note: '', best_call: null, costliest_call: null, standouts: [],
   models: [
     model('student', 'approach', 7, 0.6, -0.018, 1), model('analyst', 'approach', 6, 0.64, 0.01, 2), model('sharp', 'approach', 6, 0.66, 0.03, 3),
     model('traditionalist', 'approach', 6, 0.65, -0.01, 4), model('market_baseline', 'reference', 6, 0.62, 0, 0),

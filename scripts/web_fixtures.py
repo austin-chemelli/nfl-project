@@ -36,7 +36,8 @@ WEEK = 8
 GAMES = ["2026_08_CAR_GB"]  # has a narrative record
 RETRO_GAME = "2026_05_CHI_GB"  # a real retro with a clear story (turnover gap); its week's recap
 # schema 9 (retro round 2): a one-point game with five turnovers and a pick-six
-RETRO_EXTRA = ["2026_13_PHI_ARI"]
+RETRO_EXTRA = ["2026_13_PHI_ARI", "2026_12_CHI_DET", "2026_12_KC_BUF"]  # 12s: player stats (v10)
+RECAP_EXTRA = [12]  # the week's standouts (v10)
 HAND_WRITTEN = {  # the web tests' examples; tests/fixtures/retro is the source of truth
     "game_2026_08_CAR_GB.json": "retro/2026_08_CAR_GB.json",
     "recap_2026_08.json": "recap_2026_08.json",
@@ -164,6 +165,8 @@ def retro_fixtures(src: Path) -> None:
     _dump(game, f"retro/{RETRO_GAME}.json")
     for gid in RETRO_EXTRA:
         _dump(_load(src, f"retro/{gid}.json"), f"retro/{gid}.json")
+    for wk in RECAP_EXTRA:
+        _dump(_load(src, f"recap_2026_{wk:02d}.json"), f"recap_2026_{wk:02d}.json")
     _dump(_load(src, f"recap_2026_{game['week']:02d}.json"), f"recap_2026_{game['week']:02d}.json")
 
 
