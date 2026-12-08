@@ -3,9 +3,8 @@
 # session starts uninformed (docs/state-maintenance.md). Prints to stdout, which Claude Code adds
 # to the conversation's context.
 #
-# Registered twice: in the repo's .claude/settings.json (sessions started inside a checkout) and in
-# ~/dev/.claude/settings.json (Austin's VS Code workspace is ~/dev, so most sessions start there;
-# scripts/hooks/dev-folder-settings.json is that file). Which checkout to read: the session's cwd
+# Registered in the repo's .claude/settings.json only (sessions start inside a checkout or one of
+# its worktrees; the ~/dev copy was removed on 2026-12-08). Which checkout to read: the session's cwd
 # if it is inside one (stdin JSON), else $CLAUDE_PROJECT_DIR, else the primary checkout.
 input=$(cat 2>/dev/null)
 cwd=$(printf '%s' "$input" | python3 -c 'import sys, json; print(json.load(sys.stdin).get("cwd", ""))' 2>/dev/null)
