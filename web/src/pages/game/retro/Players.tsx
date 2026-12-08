@@ -78,7 +78,7 @@ export function Players({ r }: { r: RetroGame }) {
   const groups = STANDOUT_ORDER.map((kind) => ({ kind, items: p.standouts.filter((s) => s.kind === kind) })).filter((g) => g.items.length > 0)
   return (
     <Section title="Players">
-      <p className="mb-4 text-[14px] text-ink-2">Who stood out against his own season, then the box score for both teams.</p>
+      <p className="mb-4 text-[14px] text-ink-2">Who stood out against his own season; the full box score is below.</p>
       {groups.length > 0 && (
         <div className="mb-6 flex flex-col gap-4">
           {groups.map((g) => (
@@ -93,15 +93,13 @@ export function Players({ r }: { r: RetroGame }) {
           ))}
         </div>
       )}
-      <div className="flex flex-col gap-6">
-        {(['passing', 'rushing', 'receiving'] as BoxSection[]).map((s) => <BoxSectionView key={s} section={s} r={r} />)}
-        <details className="group">
-          <summary className="cursor-pointer text-[13px] font-medium text-ink-2">More: defense and kicking</summary>
-          <div className="mt-4 flex flex-col gap-6">
-            {(['defense', 'kicking'] as BoxSection[]).map((s) => <BoxSectionView key={s} section={s} r={r} />)}
-          </div>
-        </details>
-      </div>
+      {/* the whole box score behind one disclosure (Austin, 2026-12-08: all at once clogged the page) */}
+      <details className="border-t border-line pt-3" data-testid="box-score">
+        <summary className="cursor-pointer text-[14px] font-medium text-ink-2 hover:text-ink">Box score: passing, rushing, receiving, defense, kicking</summary>
+        <div className="mt-4 flex flex-col gap-6">
+          {(['passing', 'rushing', 'receiving', 'defense', 'kicking'] as BoxSection[]).map((s) => <BoxSectionView key={s} section={s} r={r} />)}
+        </div>
+      </details>
     </Section>
   )
 }

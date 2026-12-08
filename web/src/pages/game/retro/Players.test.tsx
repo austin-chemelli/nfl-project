@@ -26,7 +26,7 @@ describe('Players', () => {
   it('shows an off day with his usual EPA (KC_BUF)', () => {
     show(load('2026_12_KC_BUF'))
     const g = screen.getByTestId('standouts-off_day')
-    expect(within(g).getByText('Off days')).toBeInTheDocument()
+    expect(within(g).getByText('Underperformers')).toBeInTheDocument()
     expect(within(g).getByText('Josh Allen')).toBeInTheDocument()
     expect(g).toHaveTextContent(/EPA · usual/)
   })
@@ -41,10 +41,11 @@ describe('Players', () => {
       expect(within(t).getByText(box.passing[0].name)).toBeInTheDocument()
       expect(within(t).getAllByText(/^\d+\/\d+$/).length).toBeGreaterThan(0)
     }
-    const details = screen.getByText('More: defense and kicking').closest('details') as HTMLElement
-    expect(within(details).getByTestId('box-defense')).toBeInTheDocument()
+    // the whole box score sits behind one closed disclosure
+    const details = screen.getByTestId('box-score') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    for (const s of ['passing', 'rushing', 'receiving', 'defense']) expect(details.contains(screen.getByTestId(`box-${s}`))).toBe(true)
     expect(within(screen.getByTestId('box-passing')).queryByText('TKL')).toBeNull()
-    expect(details.contains(screen.getByTestId('box-passing'))).toBe(false)
   })
 
   it('renders nothing without player stats', () => {

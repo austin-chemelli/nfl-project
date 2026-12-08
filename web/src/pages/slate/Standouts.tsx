@@ -41,7 +41,7 @@ export function PlayersOfTheWeek({ standouts }: { standouts: Row[] }) {
   )
 }
 
-/** Breakouts, out-of-nowhere games, off days and defensive plays, grouped by kind. */
+/** Breakouts, out-of-nowhere games, underperformers and defensive plays, grouped by kind. */
 export function MoreStandouts({ standouts }: { standouts: Row[] }) {
   const groups = STANDOUT_ORDER.filter((k) => k !== 'top')
     .map((k) => ({ k, rows: standouts.filter((s) => s.kind === k) }))

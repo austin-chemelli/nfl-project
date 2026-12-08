@@ -153,12 +153,12 @@ describe('Recap', () => {
     expect(block.compareDocumentPosition(within(region).getByText('Full recap')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('groups breakouts, off days and defensive plays inside Full recap', async () => {
+  it('groups breakouts, underperformers and defensive plays inside Full recap', async () => {
     renderRoute('/week/2026/12', fixturesWithResults([12]))
     const region = await screen.findByRole('region', { name: 'Week 12 recap' })
     await userEvent.click(within(region).getByText('Full recap'))
     const details = within(region).getByText('Full recap').closest('details') as HTMLElement
-    for (const label of ['Breakouts', 'Off days', 'Defensive plays']) expect(within(details).getByText(label)).toBeInTheDocument()
+    for (const label of ['Breakouts', 'Underperformers', 'Defensive plays']) expect(within(details).getByText(label)).toBeInTheDocument()
     expect(within(details).queryByText('Out of nowhere')).toBeNull()
     expect(within(details).getByRole('link', { name: 'Rome Odunze' })).toHaveAttribute('href', '/game/2026_12_CHI_DET?tab=retro')
     expect(within(details).getByText('11 catches for 200 yds, 2 TDs')).toBeInTheDocument() // DeVonta Smith, usual −0.6

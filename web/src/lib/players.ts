@@ -79,7 +79,7 @@ export const STANDOUT_KINDS: Record<Standout['kind'], { label: string; help: str
   top: { label: 'Top performers', help: 'The biggest games by expected points added, plus any 300-yard passer or 100-yard rusher or receiver.' },
   breakout: { label: 'Breakouts', help: 'Far above his own average this season (earlier games only).' },
   nowhere: { label: 'Out of nowhere', help: 'A big game from a player with little role in earlier games this season.' },
-  off_day: { label: 'Off days', help: 'A usually productive player far below his own average, with his usual workload.' },
+  off_day: { label: 'Underperformers', help: 'A usually productive player far below his own average, with his usual workload.' },
   defense: { label: 'Defensive plays', help: 'Two or more sacks, an interception, a forced fumble or a defensive touchdown.' },
 }
 export const STANDOUT_ORDER: Standout['kind'][] = ['top', 'breakout', 'nowhere', 'off_day', 'defense']

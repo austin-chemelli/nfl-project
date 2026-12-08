@@ -685,7 +685,6 @@ export const Game = GameRow.extend({
   key_players: KeyPlayers.nullable().default(null), // the latest claims before kickoff (ADR 0027)
   lineups: Lineups.nullable().default(null), // the formation map's starters (ADR 0027, M24.5)
   health: GameHealth.nullable().default(null), // each side's share of full strength (M24.7)
-  leaders: z.looseObject({ home: TeamLeaders, away: TeamLeaders }).nullable().default(null), // unplayed games: season-to-date leaders before kickoff (ADR 0036)
   today: Today.nullable().default(null), // the latest preview score: not a lock, never graded
   expected_score: ExpectedScore.nullable().default(null), // the locked total split by the headline spread: context (ADR 0024)
   matchups: Matchups.nullable().default(null), // what each side's habits imply, in points a game (ADR 0028)
@@ -990,7 +989,7 @@ export const WeekRecap = z.looseObject({
   note: z.string(),
   best_call: BoldCall.nullable().default(null),
   costliest_call: BoldCall.nullable().default(null),
-  standouts: z.array(Standout.extend({ game_id: z.string() })).default([]), // schema 10: the week's best games, breakouts, off days
+  standouts: z.array(Standout.extend({ game_id: z.string() })).default([]), // schema 10: the week's best games, breakouts, underperformers (kind off_day)
 })
 
 // ------------------------------------------------------------------------------------- tracker
