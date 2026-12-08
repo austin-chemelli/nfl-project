@@ -7,8 +7,8 @@
 # Exit 2 blocks the command and shows stderr to Claude; anything else lets it run.
 # Lock pushes from the primary checkout are on main and skip rule 1; rule 2 still applies.
 #
-# Registered in the repo's .claude/settings.json and in ~/dev/.claude/settings.json (Austin's VS
-# Code workspace is ~/dev; scripts/hooks/dev-folder-settings.json). The checkout to inspect is
+# Registered in the repo's .claude/settings.json only (the ~/dev copy was removed on 2026-12-08:
+# it applied these rules to other repos). The checkout to inspect is
 # the one the session's cwd (stdin JSON) is in; a command run outside any checkout is let through.
 input=$(cat)
 read -r cwd cmd < <(printf '%s' "$input" | python3 -c '
