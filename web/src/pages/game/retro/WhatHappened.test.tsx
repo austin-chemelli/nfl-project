@@ -10,7 +10,7 @@ const load = (name: string) =>
 const wrap = (r: RetroGame) => render(<div data-matchup><WhatHappened r={r} /></div>)
 
 describe('WhatHappened: deserved to win', () => {
-  it('shows the waterfall with each step, the details and the plays sentence', () => {
+  it('shows the waterfall: one short line per factor, the plays with its win chance, bounces, the rest, the final', () => {
     wrap(load('2026_13_PHI_ARI'))
     expect(screen.getByRole('heading', { level: 2, name: /Deserved to win/ })).toBeInTheDocument()
     expect(screen.getByText('How it adds up')).toBeInTheDocument()
@@ -18,10 +18,10 @@ describe('WhatHappened: deserved to win', () => {
     expect(screen.getByText('toward ARI →')).toBeInTheDocument()
     const eff = screen.getByTestId('ladder-efficiency')
     expect(within(eff).getByText('ARI +0.5')).toBeInTheDocument()
-    expect(within(eff).getByText('PHI +0.19 EPA a play on 52 snaps')).toBeInTheDocument()
+    expect(within(eff).getByText('PHI +0.19 · ARI +0.21 EPA a play')).toBeInTheDocument()
     expect(within(screen.getByTestId('ladder-plays')).getByText('PHI by 0.6')).toBeInTheDocument()
     expect(within(screen.getByTestId('ladder-final')).getByText('ARI by 1')).toBeInTheDocument()
-    expect(screen.getByText('Teams that out-play an opponent by 0.6 points win 55% of the time.')).toBeInTheDocument()
+    expect(within(screen.getByTestId('ladder-plays')).getByText('a margin teams win 55% of the time')).toBeInTheDocument()
     expect(within(screen.getByTestId('ladder-bounces')).getByTestId('ladder-parts')).toBeInTheDocument()
     expect(screen.getByTestId('ladder-rest')).toBeInTheDocument()
   })

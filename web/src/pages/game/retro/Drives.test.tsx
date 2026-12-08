@@ -38,3 +38,18 @@ describe('DriveByDrive', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('the drive tip says it shows key plays only', () => {
+  it('heads the key plays with how many of the drive they are', async () => {
+    const { RetroGame } = await import('../../../data/contract')
+    const fsm = await import('node:fs')
+    const pathm = await import('node:path')
+    const { render, screen, fireEvent } = await import('@testing-library/react')
+    const { DriveByDrive } = await import('./Drives')
+    const rec = RetroGame.parse(JSON.parse(fsm.readFileSync(pathm.resolve(import.meta.dirname, '../../../test/fixtures/site/retro/2026_13_PHI_ARI.json'), 'utf8')))
+    render(<div data-matchup><DriveByDrive r={rec} /></div>)
+    const long = rec.drives!.find((d) => (d.snaps?.length ?? 0) > 6)!
+    fireEvent.focus(screen.getAllByTestId("drive-row")[long.n - 1])
+    expect(screen.getByTestId('tip-keys-note').textContent).toMatch(new RegExp(`^Key plays only · \\d of ${long.snaps!.length}, tap for all$`))
+  })
+})

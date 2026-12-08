@@ -53,6 +53,14 @@ function PlaysPanel({ drives, i, r, onStep }: { drives: Drive[]; i: number; r: R
   )
 }
 
+/** "Key plays only · 3 of 11, tap for all": the hover shows a few plays, the panel every one. */
+function keysNote(d: Drive): string | undefined {
+  const all = d.snaps?.length ?? 0
+  const keys = Math.min(4, (d.snaps ?? []).filter((s) => s.key).length)
+  if (!keys) return undefined
+  return keys >= all ? 'Every play' : `Key plays only · ${keys} of ${all}, tap for all`
+}
+
 export function DriveByDrive({ r }: { r: RetroGame }) {
   const [sel, setSel] = useState<number | null>(null)
   if (!r.drives?.length) return null
@@ -62,6 +70,7 @@ export function DriveByDrive({ r }: { r: RetroGame }) {
     ...driveText(d),
     result: driveEnding(d, r.home, r.away),
     keys: (d.snaps ?? []).filter((s) => s.key).slice(0, 4).map((s) => keyPlayLine(s, d.team, d.team === r.home ? r.away : r.home)),
+    keysNote: keysNote(d),
   })
   return (
     <Section title="Drive by drive" help="One row per drive, in order. Away drives run left to right, home right to left.">

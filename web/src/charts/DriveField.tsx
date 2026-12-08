@@ -161,7 +161,12 @@ export function DriveField({ drives, home, away, describe, selected = null, onSe
             <TipTitle>{tip.title}</TipTitle>
             <TipRow color={active ? color(active) : undefined} value={tip.result} label={tip.span ?? ''} />
             {tip.detail && <TipNote>{tip.detail}</TipNote>}
-            {tip.keys && tip.keys.length > 0 && <TipNote>{tip.keys.map((line, i) => <div key={i} className="[&:not(:first-child)]:mt-1">{line}</div>)}</TipNote>}
+            {tip.keys && tip.keys.length > 0 && (
+              <TipNote>
+                {tip.keysNote && <div className="mb-1 text-[11px] font-medium uppercase tracking-wide" data-testid="tip-keys-note">{tip.keysNote}</div>}
+                {tip.keys.map((line, i) => <div key={i} className="[&:not(:first-child)]:mt-1">{line}</div>)}
+              </TipNote>
+            )}
           </>
         ))}
       </div>

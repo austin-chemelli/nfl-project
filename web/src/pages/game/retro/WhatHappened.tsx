@@ -25,40 +25,35 @@ export function Headlines({ r }: { r: RetroGame }) {
 
 const posOf = (x: number, domain: number) => 50 + (50 * x) / domain
 
-/** One row of the waterfall: label and value on top, the muted lines, then the bar on the shared axis. */
+/**
+ * One row of the waterfall on a grid: label (with its details behind help) and a short line, the bar
+ * on the shared axis, the value. A step is a bar from the running total before it to after it; a
+ * subtotal is a bar from zero to the total, so "The plays" and "Final" read as totals.
+ */
 function LadderRow({ s, r, domain }: { s: LadderStep; r: RetroGame; domain: number }) {
   const color = s.value > 0 ? 'var(--team-home)' : 'var(--team-away)'
   const sub = s.kind === 'subtotal'
   const text = sub ? marginText(s.value, r.home, r.away, s.id === 'final' ? 0 : 1) : stepText(s.value, r.home, r.away)
-  const lo = Math.min(s.from, s.to)
-  const hi = Math.max(s.from, s.to)
+  const lo = sub ? Math.min(0, s.to) : Math.min(s.from, s.to)
+  const hi = sub ? Math.max(0, s.to) : Math.max(s.from, s.to)
+  const note = [...s.lines, ...(s.parts ?? []).map((p) => `${p.label.toLowerCase()} ${stepText(p.value, r.home, r.away)}`)].join(' · ')
   return (
-    <li className={sub ? 'border-t border-line py-2' : 'py-2'} data-testid={`ladder-${s.id}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className={sub ? 'text-[14px] font-semibold' : 'text-[14px] font-medium'}>{s.label}</span>
-        <span className="tabular text-[14px] font-semibold" style={{ color: Math.abs(s.value) < 0.05 ? undefined : color }}>{text}</span>
+    <li
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_5.5rem] ${sub ? 'border-t border-line' : ''}`}
+      data-testid={`ladder-${s.id}`}
+    >
+      <div className="min-w-0">
+        <div className={`text-[14px] ${sub ? 'font-semibold' : 'font-medium'}`}>{s.help ? <Help text={s.help}>{s.label}</Help> : s.label}</div>
+        {note && <div className="text-[12px] leading-snug text-ink-3" data-testid={s.parts?.length ? 'ladder-parts' : undefined}>{note}</div>}
       </div>
-      {s.lines.map((l) => (
-        <p key={l} className="text-[12px] leading-snug text-ink-3">{l}</p>
-      ))}
-      {s.parts && s.parts.length > 0 && (
-        <ul className="text-[12px] leading-snug text-ink-3" data-testid="ladder-parts">
-          {s.parts.map((p) => (
-            <li key={p.label}>{p.label}: <span className="tabular">{stepText(p.value, r.home, r.away)}</span></li>
-          ))}
-        </ul>
-      )}
-      <div className="relative mt-1.5 h-3 rounded-sm bg-surface-2" aria-hidden>
-        {sub ? (
-          <div className="absolute -top-0.5 h-4 w-1.5 -translate-x-1/2 rounded-sm bg-ink" style={{ left: `${posOf(s.to, domain)}%` }} />
-        ) : (
-          <div
-            className="absolute inset-y-0 rounded-sm"
-            style={{ left: `${posOf(lo, domain)}%`, width: `max(2px, ${(100 * (hi - lo)) / (2 * domain)}%)`, background: color }}
-          />
-        )}
-        <div className="absolute inset-y-0 left-1/2 w-px bg-line" />
+      <div className="relative order-3 col-span-2 h-3 rounded-sm bg-surface-2 sm:order-none sm:col-span-1" aria-hidden>
+        <div
+          className="absolute inset-y-0 rounded-sm"
+          style={{ left: `${posOf(lo, domain)}%`, width: `max(2px, ${(100 * (hi - lo)) / (2 * domain)}%)`, background: color, opacity: sub ? 1 : 0.85 }}
+        />
+        <div className="absolute -inset-y-0.5 left-1/2 w-px bg-[var(--text-muted)]" />
       </div>
+      <span className={`tabular text-right text-[14px] ${sub ? 'font-semibold' : 'font-medium'}`} style={{ color: Math.abs(s.value) < 0.05 ? undefined : color }}>{text}</span>
     </li>
   )
 }
@@ -101,7 +96,6 @@ export function WhatHappened({ r }: { r: RetroGame }) {
             <h3 className="mb-1 text-[12px] font-medium uppercase tracking-wide text-ink-3">
               <Help text="Each step moves the margin, in points. The plays' steps give the deserved margin; bounces and everything else bring it to the final score.">How it adds up</Help>
             </h3>
-            {ladder.sentence && <p className="text-[13px] text-ink-2">{ladder.sentence}</p>}
             <div className="mt-2 flex justify-between text-[12px] font-medium text-ink-3" aria-hidden>
               <span>← toward {r.away}</span>
               <span>toward {r.home} →</span>

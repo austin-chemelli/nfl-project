@@ -67,7 +67,8 @@ describe('buildLadder', () => {
     const l = buildLadder(old)!
     expect(sumSteps(l)).toBe(r.result.margin)
     expect(l.sentence).toBeNull()
-    expect(l.steps[0].lines).toHaveLength(2)
+    expect(l.steps[0].lines).toHaveLength(1) // one short line comparing the teams
+    expect(l.steps.find((s) => s.id === 'plays')!.lines).toHaveLength(0) // no k, no win chance
     expect(l.steps[0].lines[0]).toMatch(/^PHI \+0\.19/)
   })
 
