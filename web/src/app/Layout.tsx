@@ -94,7 +94,7 @@ function Footer() {
         )}
         <div>
           Fan-made and not affiliated with the NFL or any team. Data from{' '}
-          <a href="https://github.com/nflverse">nflverse</a> (play-by-play, schedules, injuries) and FTN charting via
+          <a href="https://github.com/nflverse">nflverse</a> (play-by-play, schedules, injuries, player stats) and FTN charting via
           nflverse; odds from The Odds API. Derived data CC BY-SA 4.0; code MIT on{' '}
           <a href="https://github.com/austin-chemelli/nfl-project">GitHub</a>. Not betting advice.
         </div>

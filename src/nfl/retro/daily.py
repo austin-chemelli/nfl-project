@@ -73,10 +73,11 @@ def run(paths: Paths, season: int | None = None, fetch: bool = True) -> DailyRes
     if fetch:
         ingest(
             paths,
-            datasets=["schedules", "pbp"],
-            seasons={"pbp": (season, season)},
+            datasets=["schedules", "pbp", "player_stats"],
+            seasons={"pbp": (season, season), "player_stats": (season, season)},
         )
-    curate(paths, seasons=(season, season), tables=("games", "plays"))
+    # player_weeks: the box score and standouts (v10, ADR 0036)
+    curate(paths, seasons=(season, season), tables=("games", "plays", "player_weeks"))
     recurated = plays_need_recurate(paths)
     if recurated:
         print("retro daily: old curated plays lack the retro columns; re-curating all plays once")

@@ -17,6 +17,7 @@ from nfl.retro.schema import (
     BoldCall,
     RecapGame,
     RecapModel,
+    RecapStandout,
     RecapTeam,
     RetroGame,
     TeamRetro,
@@ -227,6 +228,36 @@ def _models(games: list[RetroGame]) -> list[RecapModel]:
     return out
 
 
+# the week's standouts: how many of each kind, ranked by value (top, breakout, nowhere) or by the
+# drop against the usual (off days); defense by its score (sacks, picks, forced fumbles, scores)
+STANDOUT_N = {"top": 5, "breakout": 4, "nowhere": 3, "off_day": 3, "defense": 4}
+
+
+def _standouts(games: list[RetroGame]) -> list[RecapStandout]:
+    """The week's standouts across games (v10), from each retro's own; none before player stats."""
+    pool = [
+        RecapStandout(**s.model_dump(), game_id=g.game_id)
+        for g in games
+        if g.players is not None
+        for s in g.players.standouts
+    ]
+    out: list[RecapStandout] = []
+    for kind, n in STANDOUT_N.items():
+        xs = [s for s in pool if s.kind == kind]
+        if kind == "off_day":
+            xs.sort(key=lambda s: (s.value or 0) - (s.usual or 0))
+        elif kind == "defense":
+            xs.sort(key=lambda s: -(s.score or 0))  # sacks, picks, forced fumbles, scores
+        else:
+            xs.sort(
+                key=lambda s: (
+                    -(s.value or 0) if kind == "top" else -((s.value or 0) - (s.usual or 0))
+                )
+            )
+        out += xs[:n]
+    return out
+
+
 def build_recap(paths: Paths, season: int, week: int) -> WeekRecap:
     games = load_week(paths, season, week)
     names = _names()
@@ -251,6 +282,7 @@ def build_recap(paths: Paths, season: int, week: int) -> WeekRecap:
         f"says almost nothing about its skill.",
         best_call=best_call,
         costliest_call=costliest_call,
+        standouts=_standouts(games),
     )
 
 

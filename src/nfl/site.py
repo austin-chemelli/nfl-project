@@ -806,12 +806,34 @@ def write_team_files(
             }
 
         avail = _safe(_availability, {}, paths, season, week, claims, injuries)
+        lead = _safe(_season_leaders, {}, paths, season, games)
         for team, body in team_files(paths, season, week, games, label).items():
             body["availability"] = avail.get(team)  # ADR 0027, M24.4: additive
             body["health"] = (health or {}).get(team)  # M24.7: how far from full strength
+            body["leaders"] = lead.get(_canon_code(team))  # M31.7, ADR 0036: games played
             _write(paths.site / "team" / f"{team}.json", body, compact=True)
     except (Exception, pl.exceptions.PanicException) as e:  # noqa: BLE001
         print(f"site: team files failed, continuing: {e!r}")
+
+
+def _season_leaders(paths: Paths, season: int, games: pl.DataFrame) -> dict:
+    """Every team's leaders over the season's finished games (the team page)."""
+    from nfl.players.leaders import leaders
+
+    done = games.filter(pl.col("result").is_not_null())["game_id"].to_list()
+    return leaders(_player_rows(paths, season), done)
+
+
+def _canon_code(team: str) -> str:
+    from nfl.retro.players import _alias
+
+    return _alias(team) or team
+
+
+def _player_rows(paths: Paths, season: int) -> pl.DataFrame:
+    from nfl.retro.players import load
+
+    return load(paths, season)
 
 
 def build(paths: Paths, season: int | None = None, league_snapshot: str | None = None) -> dict:

@@ -10,6 +10,7 @@ import { useHeadline, useLines } from '../../you/current'
 import { Unofficial } from '../../you/YouBar'
 import { youWeek, type YouWeek } from './helpers'
 import { recapTiles } from './recapTiles'
+import { MoreStandouts, PlayersOfTheWeek } from './Standouts'
 
 export function Recap({ season, week, enabled = true, total }: { season: number; week: number; enabled?: boolean; total?: number }) {
   const q = useRecap(season, week, enabled)
@@ -39,6 +40,7 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
       <SummaryStrip label={`Week ${r.week} summary`}>
         {tiles.map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} modelId={t.modelId} help={t.help} />)}
       </SummaryStrip>
+      <PlayersOfTheWeek standouts={r.standouts} />
       <details className="text-[14px]">
         <summary className="cursor-pointer text-[13px] text-ink-3 hover:text-ink">Full recap</summary>
         <Card className="mt-2">
@@ -87,6 +89,7 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
             <GameList title="Unluckiest" rows={r.unluckiest.map((t) => ({ id: t.game_id, label: t.team, text: t.sentence }))} />
           </div>
           <BoldCalls r={r} />
+          <MoreStandouts standouts={r.standouts} />
           {r.note && <p className="mt-3 text-[13px] text-ink-3">{r.note}</p>}
         </Card>
       </details>

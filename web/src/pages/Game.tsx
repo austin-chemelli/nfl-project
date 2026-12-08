@@ -77,7 +77,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
 
   const tabs: TabDef[] = []
   if (retro || retroError)
-    tabs.push({ id: 'retro', label: 'What happened', content: retro ? <TabBody><Retro r={retro} you={g.models.you} /><StrongCallsOutcome g={g} /></TabBody> : <ErrorBox error={retroError} /> })
+    tabs.push({ id: 'retro', label: 'What happened', content: retro ? <TabBody><Retro r={retro} you={g.models.you} calls={<StrongCallsOutcome g={g} />} /></TabBody> : <ErrorBox error={retroError} /> })
   tabs.push(
     {
       id: 'preview',

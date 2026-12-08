@@ -2,6 +2,7 @@
  * Game retrospective (ADR 0016): what happened, how the forecasts did, and how much was luck.
  * Descriptive, not causal; every number comes from the RetroGame record.
  */
+import type { ReactNode } from 'react'
 import { FinePrint } from '../../components/FinePrint'
 import type { RetroGame } from '../../data/contract'
 import type { YouPick } from './helpers'
@@ -9,34 +10,63 @@ import { DriveByDrive } from './retro/Drives'
 import { EfficiencySection } from './retro/Efficiency'
 import { Forecasts, Groups } from './retro/Forecasts'
 import { Phases } from './retro/Phases'
+import { Players } from './retro/Players'
+import { SectionNav, type NavItem } from './retro/SectionNav'
 import { SwingSection } from './retro/Swing'
 import { Unfolded } from './retro/Unfolded'
 import { Headlines, PlayedLike, WhatHappened } from './retro/WhatHappened'
 
-export function Retro({ r, you }: { r: RetroGame; you?: YouPick }) {
+/** The retro's sections in page order, for the sticky section row; a section that didn't render is left out. */
+const NAV: NavItem[] = [
+  { id: 'retro-went', label: 'How it went' },
+  { id: 'retro-deserved', label: 'Deserved to win' },
+  { id: 'retro-drives', label: 'Drives' },
+  { id: 'retro-phases', label: 'Phases' },
+  { id: 'retro-efficiency', label: 'Efficiency' },
+  { id: 'retro-players', label: 'Players' },
+  { id: 'retro-forecasts', label: 'Forecasts' },
+]
+
+/** A section's anchor: wraps it so the section row can find it (and only when it rendered). */
+const At = ({ id, children }: { id: string; children: ReactNode }) => <div id={id} className="empty:hidden">{children}</div>
+
+/** `calls`: the game page's strong-calls outcome, shown inside the forecasts fold with the other calls. */
+export function Retro({ r, you, calls }: { r: RetroGame; you?: YouPick; calls?: ReactNode }) {
   return (
     <div className="flex flex-col gap-8">
+      <SectionNav key={r.game_id} items={NAV} />
       {/* schema 9 (retro round 2): the story first, then the verdict that adds up to the score;
           older records keep their old order */}
       {r.story ? (
         <>
-          <Unfolded r={r} />
-          {r.deserved && <WhatHappened r={r} />}
+          <At id="retro-went"><Unfolded r={r} /></At>
+          {r.deserved && <At id="retro-deserved"><WhatHappened r={r} /></At>}
         </>
       ) : (
         <>
-          {r.deserved ? <WhatHappened r={r} /> : <Headlines r={r} />}
-          <Unfolded r={r} />
+          {r.deserved ? <At id="retro-deserved"><WhatHappened r={r} /></At> : <Headlines r={r} />}
+          <At id="retro-went"><Unfolded r={r} /></At>
         </>
       )}
-      <DriveByDrive r={r} />
+      <At id="retro-drives"><DriveByDrive r={r} /></At>
       {!r.deserved && <PlayedLike r={r} />}
-      <Phases r={r} />
-      <EfficiencySection r={r} />
+      <At id="retro-phases"><Phases r={r} /></At>
+      <At id="retro-efficiency"><EfficiencySection r={r} /></At>
       {/* the swing plays live on in the deserved ladder (luck) and the phase hovers (the rest) */}
       {!r.deserved && <SwingSection r={r} />}
-      <Forecasts r={r} you={you} />
-      <Groups key={r.game_id} r={r} />
+      {/* players after the team picture (Austin, 2026-12-08) */}
+      <At id="retro-players"><Players r={r} /></At>
+      {/* the forecasts fold away until that feature gets its own work (Austin, 2026-12-08) */}
+      <At id="retro-forecasts">
+        <details className="rounded-lg border border-line bg-surface-1 px-4 py-3" data-testid="forecasts-fold">
+          <summary className="cursor-pointer text-[15px] font-semibold text-ink-2 hover:text-ink">How the forecasts did: picks, strong calls, which groups mattered</summary>
+          <div className="mt-4 flex flex-col gap-8">
+            <Forecasts r={r} you={you} />
+            {calls}
+            <Groups key={r.game_id} r={r} />
+          </div>
+        </details>
+      </At>
       <FinePrint>
         {r.deserved && (
           <p>Deserved to win adds up three things in points, and How it adds up carries them on to the final score: the plays' margin, then the bounces the meter leaves out (fumble recoveries, kicks, return plays, priced against league rates), then everything else, which is what's left of the final margin.</p>

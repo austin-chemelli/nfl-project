@@ -658,6 +658,17 @@ export const GameNews = z.looseObject({
 })
 export type GameNews = z.infer<typeof GameNews>
 
+/** Season-to-date leaders (ADR 0036): per category, the team's top players. */
+export const Leader = z.looseObject({
+  player_id: z.string(),
+  name: z.string(),
+  pos: z.string(),
+  games: num,
+  stats: z.record(z.string(), num),
+  per_game: num,
+})
+export const TeamLeaders = z.record(z.string(), z.array(Leader)) // passing, rushing, receiving, sacks, interceptions, tackles
+
 export const Game = GameRow.extend({
   contributions: z.record(z.string(), Contribution),
   edges: z.record(z.string(), z.looseObject({ favors: nstr, strength_pct: nnum })),
@@ -879,6 +890,42 @@ export const Deserved = z.looseObject({
   k: nnum.optional(), // retro schema 9: p_home = 1 / (1 + exp(−k · margin_home))
 })
 
+/** Player stats (retro schema 10, ADR 0036): one player's box-score line; `stats` keys by section. */
+export const BoxLine = z.looseObject({
+  player_id: z.string(),
+  name: z.string(),
+  pos: z.string(),
+  team: z.string(),
+  stats: z.record(z.string(), nnum),
+  epa: nnum.optional(),
+})
+
+export const TeamBox = z.looseObject({
+  team: z.string(),
+  passing: z.array(BoxLine).default([]),
+  rushing: z.array(BoxLine).default([]),
+  receiving: z.array(BoxLine).default([]),
+  defense: z.array(BoxLine).default([]),
+  kicking: z.array(BoxLine).default([]),
+})
+
+/** A player whose game stood out against his own season to date (earlier games only). */
+export const Standout = z.looseObject({
+  kind: z.enum(['top', 'breakout', 'nowhere', 'off_day', 'defense']),
+  player_id: z.string(),
+  name: z.string(),
+  pos: z.string(),
+  team: z.string(),
+  line: z.string(),
+  value: nnum,
+  usual: nnum,
+  n_prior: num,
+  sentence: z.string(),
+  score: nnum.optional(),
+})
+
+export const GamePlayers = z.looseObject({ home: TeamBox, away: TeamBox, standouts: z.array(Standout) })
+
 export const RetroGame = z.looseObject({
   schema_version: z.string(),
   game_id: z.string(),
@@ -906,6 +953,7 @@ export const RetroGame = z.looseObject({
   wp_series: WpSeries.nullish(), // retros from before schema 6 lack both
   drives: z.array(Drive).nullish(),
   story: GameStory.nullish(), // retro schema 9
+  players: GamePlayers.nullish(), // retro schema 10; null until nflverse's player stats have the game
 })
 
 export const RecapModel = z.looseObject({
@@ -941,6 +989,7 @@ export const WeekRecap = z.looseObject({
   note: z.string(),
   best_call: BoldCall.nullable().default(null),
   costliest_call: BoldCall.nullable().default(null),
+  standouts: z.array(Standout.extend({ game_id: z.string() })).default([]), // schema 10: the week's best games, breakouts, underperformers (kind off_day)
 })
 
 // ------------------------------------------------------------------------------------- tracker
@@ -1183,6 +1232,12 @@ export type DrivePlay = z.infer<typeof DrivePlay>
 export type GameStory = z.infer<typeof GameStory>
 export type Stretch = z.infer<typeof Stretch>
 export type StoryPlay = z.infer<typeof StoryPlay>
+export type BoxLine = z.infer<typeof BoxLine>
+export type TeamBox = z.infer<typeof TeamBox>
+export type Standout = z.infer<typeof Standout>
+export type GamePlayers = z.infer<typeof GamePlayers>
+export type Leader = z.infer<typeof Leader>
+export type TeamLeaders = z.infer<typeof TeamLeaders>
 export type TeamRetro = z.infer<typeof TeamRetro>
 // ---------------------------------------------------------------------------------- teams (ADR 0019)
 
@@ -1455,6 +1510,7 @@ export const TeamFile = z.looseObject({
   units: z.looseObject({ off: TeamUnit, def: TeamUnit }),
   availability: TeamAvailability.nullable().default(null), // ADR 0027: top starters by value, statuses
   health: TeamHealth.nullable().default(null), // M24.7: how far from full strength, by week
+  leaders: TeamLeaders.nullable().default(null), // M31.7, ADR 0036: season leaders over games played
 })
 export type TeamFile = z.infer<typeof TeamFile>
 export type TeamUnit = z.infer<typeof TeamUnit>

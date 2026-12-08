@@ -6,11 +6,13 @@ import { Tabs } from '../components/Tabs'
 import { TeamAccent } from '../components/TeamAccent'
 import { Card, Loaded, Page, PageSkeleton } from '../components/ui'
 import { isNotFound, useLeague, useSimilar, useTeam, useTeams } from '../data/api'
+import { LEADER_CATEGORIES } from '../lib/players'
 import { TEAM_CODES, canonicalTeam, isTeam, teamInfo } from '../lib/teams'
 import { recordText, withStandings } from './league/helpers'
 import { recordOf } from './league/playoffs'
 import NotFoundPage from './NotFound'
 import { Health } from './team/Health'
+import { Leaders } from './team/Leaders'
 import { Games } from './team/Games'
 import { Overview } from './team/Overview'
 import { TeamSimilar } from './team/Similar'
@@ -86,6 +88,7 @@ function Body({ code }: { code: string }) {
               { id: 'overview', label: 'Overview', content: teams.data || league.data ? <Overview code={code} teams={teams.data} league={league.data} similar={similar.data} /> : noNumbers },
               { id: 'staff', label: 'Staff', content: <Part q={file} what="Staff details">{(f) => <Staff file={f} />}</Part> },
               ...(file.data?.health ? [{ id: 'health', label: 'Health', content: <Health file={file.data} /> }] : []),
+              ...(LEADER_CATEGORIES.some((c) => file.data?.leaders?.[c.id]?.length) ? [{ id: 'players', label: 'Players', content: <Leaders leaders={file.data!.leaders!} /> }] : []),
               { id: 'tendencies', label: 'Tendencies', content: <Part q={file} what="Tendencies">{(f) => <Tendencies file={f} />}</Part> },
               { id: 'games', label: 'Games', content: <Games code={code} teams={teams.data} league={league.data} file={file.data} /> },
               ...(similar.data && Object.hasOwn(similar.data.teams, code) ? [{ id: 'similar', label: 'Similar seasons', content: <TeamSimilar code={code} sim={similar.data} /> }] : []),
