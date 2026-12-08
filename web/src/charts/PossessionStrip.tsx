@@ -8,7 +8,8 @@ import { TipNote, TipRow, TipTitle, useChartTip } from './ChartTip'
 import { useWidth } from './useWidth'
 import { timeScale } from './wpScale'
 
-export type DriveTip = { title: string; result: string; detail: string | null; span: string | null }
+/** `keys`: the drive's key plays as short lines, when the record has them (retro schema 9); `keysNote` heads them. */
+export type DriveTip = { title: string; result: string; detail: string | null; span: string | null; keys?: string[]; keysNote?: string }
 
 const TICK = 7
 const BAND = 10

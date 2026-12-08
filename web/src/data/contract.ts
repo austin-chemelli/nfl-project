@@ -752,6 +752,10 @@ export const Attribution = z.looseObject({
 export const Phase = z.looseObject({
   phase: z.string(), label: z.string(), note: z.string(), home: nnum, away: nnum,
   home_text: z.string(), away_text: z.string(), leader: z.enum(['home', 'away']).nullable(),
+  // retro schema 9; older records lack them
+  group: z.enum(['moving', 'downs', 'hidden']).nullish(),
+  home_detail: nstr.optional(),
+  away_detail: nstr.optional(),
 })
 
 export const WpPlay = z.looseObject({
@@ -778,6 +782,24 @@ export const WpSeries = z.looseObject({
   winner_low: WpPoint.nullable(),
 })
 
+/** One play of a drive (retro schema 9). `yl` is yards from the offense's own goal line; `wpa` the home team's change in win chance. */
+export const DrivePlay = z.looseObject({
+  play_id: num,
+  t: num,
+  qtr: num,
+  clock: z.string(),
+  team: nstr,
+  down: nnum,
+  togo: nnum,
+  yl: nnum,
+  kind: z.string(), // pass, run, sack, punt, field_goal, extra_point, kickoff, penalty, kneel, spike, two_point
+  yards: nnum,
+  text: z.string(),
+  tags: z.array(z.string()).default([]), // td, def_td, int, fumble_lost, downs, fg_good, fg_miss, fg_blocked, blocked, safety, penalty, first_down
+  wpa: nnum,
+  key: z.boolean(),
+})
+
 export const Drive = z.looseObject({
   n: num,
   team: z.string(),
@@ -788,6 +810,41 @@ export const Drive = z.looseObject({
   end_yl: nnum,
   plays: nnum,
   result: nstr,
+  // retro schema 9; older records lack them
+  away_score: nnum.optional(),
+  home_score: nnum.optional(),
+  turnover: nstr.optional(), // interception, fumble, downs, punt_return, kick_return, blocked_kick
+  defense_td: z.boolean().optional(),
+  snaps: z.array(DrivePlay).nullish(),
+})
+
+export const StoryPlay = z.looseObject({
+  play_id: num, t: num, qtr: num, clock: z.string(), team: nstr, text: z.string(), wpa: num,
+})
+
+/** A stretch of the game (retro schema 9): a scoring run, traded scores, or the finish. Scores are at its end. */
+export const Stretch = z.looseObject({
+  kind: z.enum(['run', 'traded', 'finish']),
+  label: z.string(),
+  team: nstr,
+  t0: num,
+  t1: num,
+  away_pts: num,
+  home_pts: num,
+  away_score: num,
+  home_score: num,
+  sentence: z.string(),
+  plays: z.array(StoryPlay),
+})
+
+export const GameStory = z.looseObject({
+  lede: z.string(),
+  half_away: num,
+  half_home: num,
+  lead_changes: num,
+  winner_max_deficit: num,
+  stretches: z.array(Stretch),
+  sealed: StoryPlay.nullable(),
 })
 
 export const DeservedFactor = z.looseObject({
@@ -799,6 +856,10 @@ export const DeservedFactor = z.looseObject({
   pts: nnum, // part of the deserved margin toward home; null on a context row
   weighted: z.boolean(),
   leader: z.enum(['home', 'away']).nullable(),
+  // retro schema 9: points per unit of home − away difference, and each side's value in words
+  per_unit: nnum.optional(),
+  home_detail: nstr.optional(),
+  away_detail: nstr.optional(),
 })
 
 /** Deserved to win (retro schema 8): who the plays said should have won, garbage time down-weighted and the bounces evened. */
@@ -815,6 +876,7 @@ export const Deserved = z.looseObject({
   snaps_full: num,
   snaps_weighted: num,
   sentence: z.string(),
+  k: nnum.optional(), // retro schema 9: p_home = 1 / (1 + exp(−k · margin_home))
 })
 
 export const RetroGame = z.looseObject({
@@ -843,6 +905,7 @@ export const RetroGame = z.looseObject({
   attribution: z.array(Attribution),
   wp_series: WpSeries.nullish(), // retros from before schema 6 lack both
   drives: z.array(Drive).nullish(),
+  story: GameStory.nullish(), // retro schema 9
 })
 
 export const RecapModel = z.looseObject({
@@ -1116,6 +1179,10 @@ export type DeservedFactor = z.infer<typeof DeservedFactor>
 export type WpSeries = z.infer<typeof WpSeries>
 export type WpPlay = z.infer<typeof WpPlay>
 export type Drive = z.infer<typeof Drive>
+export type DrivePlay = z.infer<typeof DrivePlay>
+export type GameStory = z.infer<typeof GameStory>
+export type Stretch = z.infer<typeof Stretch>
+export type StoryPlay = z.infer<typeof StoryPlay>
 export type TeamRetro = z.infer<typeof TeamRetro>
 // ---------------------------------------------------------------------------------- teams (ADR 0019)
 

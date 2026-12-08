@@ -14,7 +14,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "8"  # v8 2026-11-17: the deserved-to-win meter
+SCHEMA_VERSION = "9"  # v9 2026-12-07: the game story, drive plays, more phases (retro round 2)
+# v8 2026-11-17: the deserved-to-win meter
 # v7 2026-11-16: the market graded at the lock; v6 2026-11-05: wp_series and drives (ADR 0020)
 # v5 2026-11-05: preview Elo on full history, new swing sentence; v4: the recap's bold calls
 # v3 2026-11-04: played-like inputs, the phase scorecard; game-only headlines
@@ -175,6 +176,11 @@ class DeservedFactor(_Model):
     pts: float | None
     weighted: bool
     leader: Side | None  # the better side on this factor; None when even or missing
+    # v9: points per unit of home - away difference (efficiency: per EPA a play; chances: per
+    # 100% of drives; giveaways: 1, they are points already), and each side's value in words
+    per_unit: float | None = None
+    home_detail: str | None = None  # "0.12 EPA a play on 58 snaps", "6 of 11 drives", ...
+    away_detail: str | None = None
 
 
 class Deserved(_Model):
@@ -193,6 +199,7 @@ class Deserved(_Model):
     snaps_full: int  # of them, counted in full
     snaps_weighted: int  # sum of the weights, rounded
     sentence: str
+    k: float | None = None  # v9: the logistic scale; p_home = 1 / (1 + exp(-k * margin_home))
 
 
 class Phase(_Model):
@@ -207,6 +214,11 @@ class Phase(_Model):
     home_text: str
     away_text: str
     leader: Side | None  # None when even, or when one side has nothing to compare
+    # v9: moving (the ball), downs (third, fourth, red zone), hidden (field position, kicks,
+    # penalties, turnovers); None on older records
+    group: Literal["moving", "downs", "hidden"] | None = None
+    home_detail: str | None = None  # hover context, e.g. against expected at those distances
+    away_detail: str | None = None
 
 
 class GradedPick(_Model):
@@ -271,6 +283,36 @@ class WpSeries(_Model):
     )  # (t, the winner's lowest win prob, its own view); None for a tie
 
 
+DriveKind = Literal[
+    "pass", "run", "sack", "punt", "field_goal", "extra_point", "kickoff", "penalty", "kneel",
+    "spike", "two_point",
+]  # fmt: skip
+PlayTag = Literal[
+    "td", "def_td", "int", "fumble_lost", "downs", "fg_good", "fg_miss", "fg_blocked", "blocked",
+    "safety", "penalty", "first_down",
+]  # fmt: skip
+
+
+class DrivePlay(_Model):
+    """One play of a drive (v9). `yl` is yards from the offense's own goal line before the snap,
+    `wpa` the home team's change in win chance; `text` is nflverse's, cleaned (story.clean_text)."""
+
+    play_id: int
+    t: int
+    qtr: int
+    clock: str
+    team: str | None  # the offense on this row (a kickoff row: the receiving team)
+    down: int | None
+    togo: int | None
+    yl: int | None
+    kind: DriveKind
+    yards: int | None
+    text: str
+    tags: list[PlayTag] = []
+    wpa: float | None
+    key: bool  # one of the drive's key plays (scores, turnovers, the last play, big swings)
+
+
 class Drive(_Model):
     """One possession. Yard lines are yards from the offense's own goal line."""
 
@@ -283,6 +325,54 @@ class Drive(_Model):
     end_yl: int | None
     plays: int | None
     result: str | None  # nflverse's fixed_drive_result: Punt, Touchdown, Field goal, Turnover, ...
+    # v9 (None on older records)
+    away_score: int | None = None  # the score after the drive, the try included
+    home_score: int | None = None
+    turnover: (
+        Literal["interception", "fumble", "downs", "punt_return", "kick_return", "blocked_kick"]
+        | None
+    ) = None
+    defense_td: bool = False  # the other team scored on the drive's last play
+    snaps: list[DrivePlay] | None = None
+
+
+class StoryPlay(_Model):
+    """A play the story names; `wpa` is the home team's change in win chance."""
+
+    play_id: int
+    t: int
+    qtr: int
+    clock: str
+    team: str | None  # the offense
+    text: str
+    wpa: float
+
+
+class Stretch(_Model):
+    """A stretch of the game (v9): a scoring run of one team, traded scores, or the finish after
+    the last score. Times are elapsed seconds as in WpSeries; scores are at the stretch's end."""
+
+    kind: Literal["run", "traded", "finish"]
+    label: str
+    team: str | None  # the team that scored them all (run), the winner (finish), else None
+    t0: int
+    t1: int
+    away_pts: int
+    home_pts: int
+    away_score: int
+    home_score: int
+    sentence: str
+    plays: list[StoryPlay]  # the turning points in it (at most two), else its biggest play
+
+
+class GameStory(_Model):
+    lede: str
+    half_away: int
+    half_home: int
+    lead_changes: int
+    winner_max_deficit: int  # 0 for a tie or a winner that never trailed
+    stretches: list[Stretch]
+    sealed: StoryPlay | None  # the play after which the winner stayed at 90%+ for good
 
 
 class RetroGame(_Model):
@@ -309,6 +399,7 @@ class RetroGame(_Model):
     # None on records from before v6, and when the plays lack the columns
     wp_series: WpSeries | None = None
     drives: list[Drive] | None = None
+    story: GameStory | None = None  # v9
 
 
 # ------------------------------------------------------------------------------------ week recap

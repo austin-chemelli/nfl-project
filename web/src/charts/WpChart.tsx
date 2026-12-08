@@ -22,7 +22,7 @@ const teamColor = (side: 'home' | 'away') => `var(--team-${side})`
 /** The curve can run through an annotation; a surface-colored outline keeps the words readable. */
 const HALO = { stroke: 'var(--surface-1)', strokeWidth: 3, strokeLinejoin: 'round', style: { paintOrder: 'stroke' } } as const
 
-export function WpChart({ series, home, away, homeScore, awayScore, describe }: {
+export function WpChart({ series, home, away, homeScore, awayScore, describe, highlight }: {
   series: WpSeries
   home: string
   away: string
@@ -30,6 +30,8 @@ export function WpChart({ series, home, away, homeScore, awayScore, describe }: 
   awayScore: number
   /** Turns a play into the tip's strings (see `markText`). */
   describe: (p: WpPlay) => WpMark
+  /** A time range (elapsed seconds) to shade behind the curve, e.g. the stretch under the pointer. */
+  highlight?: [number, number] | null
 }) {
   const [ref, width] = useWidth()
   const { box, at, bind, card } = useChartTip()
@@ -82,6 +84,9 @@ export function WpChart({ series, home, away, homeScore, awayScore, describe }: 
               <clipPath id={`${uid}a`}><rect x={M.l} y={M.t} width={width - M.l - M.r} height={y50 - M.t} /></clipPath>
               <clipPath id={`${uid}b`}><rect x={M.l} y={y50} width={width - M.l - M.r} height={height - M.b - y50} /></clipPath>
             </defs>
+            {highlight && (
+              <rect data-testid="wp-highlight" x={x(highlight[0])} width={Math.max(2, x(highlight[1]) - x(highlight[0]))} y={M.t} height={height - M.b - M.t} fill="var(--text-muted)" fillOpacity={0.18} />
+            )}
             {rules.map((t) => (
               <line key={t} data-testid="wp-rule" x1={x(t)} x2={x(t)} y1={M.t} y2={height - M.b} stroke={t === 2 * QUARTER ? 'var(--text-muted)' : 'var(--border)'} strokeWidth={t === 2 * QUARTER ? 1.5 : 1} />
             ))}

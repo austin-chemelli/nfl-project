@@ -232,13 +232,22 @@ function deservedTile(r: RetroGame): TileSpec | null {
 }
 
 /**
- * Which way the swing plays went: the net between the teams as the value, and each team's own pure luck
- * underneath, the same per-team figures the headline sentence and the weekly recap quote (a net there read
- * as a contradiction in two site walks).
+ * With the meter on the page the swing plays' pure luck is part of "Deserved to win": the tile says which
+ * way the bounces went. Older retros keep the swing tile: the net between the teams, and each team's own
+ * pure luck underneath (a net there read as a contradiction in two site walks).
  */
 function swingTile(r: RetroGame): TileSpec {
-  const net = r.teams.home.luck_net - r.teams.away.luck_net
   const side = (x: number) => (x >= 0 ? r.home : r.away)
+  if (r.deserved) {
+    const luck = Math.round((pureLuck(r.teams.home) - pureLuck(r.teams.away)) * 10) / 10
+    const even = Math.abs(luck) < 0.5
+    return {
+      id: 'swing', label: 'Luck', tab: 'retro', team: even ? undefined : side(luck),
+      value: even ? 'Even' : `${side(luck)} +${one(luck)} pts`,
+      sub: 'fumble bounces, kicks, returns',
+    }
+  }
+  const net = r.teams.home.luck_net - r.teams.away.luck_net
   const signed = (x: number) => `${x < 0 ? '−' : '+'}${one(x)}`
   return {
     id: 'swing', label: 'Swing plays', tab: 'retro', team: Math.abs(net) < 1 ? undefined : side(net),

@@ -96,3 +96,55 @@ describe('DriveField', () => {
     expect(screen.getByText('Q2')).toBeInTheDocument()
   })
 })
+
+describe('DriveField, schema 9', () => {
+  const scored = [
+    { ...d(1, 'ARI', 0, 200, 'Touchdown', 25, 99), away_score: 7, home_score: 0 },
+    { ...d(2, 'DAL', 210, 500, 'Turnover', 30, 60), away_score: 7, home_score: 0, turnover: 'fumble', defense_td: false },
+    { ...d(3, 'ARI', 510, 600, 'Opp touchdown', 20, 40), away_score: 7, home_score: 7, turnover: 'interception', defense_td: true },
+    { ...d(4, 'DAL', 610, 700, 'Punt', 20, 30), away_score: 7, home_score: 7 },
+  ]
+  const field = (extra = {}) => render(<DriveField drives={scored} home="DAL" away="ARI" describe={describeDrive} {...extra} />)
+
+  it('prints the score after each drive and bolds the ones that changed it', () => {
+    field()
+    const t = screen.getAllByTestId('drive-score')
+    expect(t.map((n) => n.textContent)).toEqual(['7–0', '7–0', '7–7', '7–7'])
+    expect(t.map((n) => n.getAttribute('font-weight'))).toEqual(['700', '400', '700', '400'])
+  })
+
+  it('draws a hand-over to the next drive, and a defensive score to the goal line', () => {
+    field()
+    const ho = screen.getAllByTestId('handover')
+    expect(ho).toHaveLength(1)
+    expect(ho[0]).toHaveAttribute('stroke', 'var(--team-away)') // next drive is ARI
+    const dt = screen.getByTestId('def-td')
+    expect(dt.querySelector('line')).toHaveAttribute('stroke', 'var(--team-home)')
+    expect(dt.querySelector('circle')).toHaveAttribute('fill', 'var(--team-home)')
+    expect(screen.getByText('Ball changed hands')).toBeInTheDocument()
+    expect(screen.getByText('Defense scored')).toBeInTheDocument()
+  })
+
+  it('draws none of that for older records', () => {
+    field({ drives })
+    expect(screen.queryByTestId('handover')).toBeNull()
+    expect(screen.queryByTestId('def-td')).toBeNull()
+    expect(screen.queryAllByTestId('drive-score')).toHaveLength(0)
+  })
+
+  it('selects on click and Enter, keeps the highlight, and lists the key plays describe gives in the tip', () => {
+    const onSelect = vi.fn()
+    const describeKeys = (x: Drive): DriveTip => ({ ...describeDrive(x), keys: x.snaps?.length ? ['3rd & 4 · DAL 40 · fumbled'] : undefined })
+    const key = { play_id: 1, t: 0, qtr: 1, clock: '1:00', team: 'DAL', down: 3, togo: 4, yl: 40, kind: 'pass', yards: 0, text: 'fumbled', tags: [], wpa: 0, key: true }
+    const withSnaps = scored.map((x) => (x.n === 2 ? { ...x, snaps: [key] } : x))
+    const { rerender } = render(<DriveField drives={withSnaps} home="DAL" away="ARI" describe={describeKeys} onSelect={onSelect} />)
+    const rows = screen.getAllByTestId('drive-row')
+    fireEvent.click(rows[1])
+    fireEvent.keyDown(rows[2], { key: 'Enter' })
+    expect(onSelect.mock.calls).toEqual([[2], [3]])
+    expect(screen.getByTestId('chart-tip')).toHaveTextContent('3rd & 4 · DAL 40 · fumbled')
+    expect(screen.queryByTestId('drive-selected')).toBeNull()
+    rerender(<DriveField drives={withSnaps} home="DAL" away="ARI" describe={describeDrive} selected={3} />)
+    expect(screen.getByTestId('drive-selected')).toBeInTheDocument()
+  })
+})

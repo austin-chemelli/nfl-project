@@ -287,7 +287,11 @@ def deserved(
         if hv is not None and av is not None:
             pts = weights[name] * (hv - av)
             total += pts
-        factors.append(_factor(name, hv, av, None if pts is None else round(pts, 1)))
+        f = _factor(name, hv, av, None if pts is None else round(pts, 1))
+        f.per_unit = round(weights[name], 2)  # giveaways: -1, they are points handed over
+        f.home_detail, f.away_detail = _detail(name, h), _detail(name, a)
+        factors.append(f)
+    _sum_to(factors, round(total, 1))
     p_home = 1 / (1 + math.exp(-F.k * total))
     home, away = g["home_team"], g["away_team"]
     winner = home if total >= 0 else away
@@ -323,6 +327,41 @@ def deserved(
         snaps_full=snaps - partial,
         snaps_weighted=played,
         sentence=lede,
+        k=round(F.k, 4),
+    )
+
+
+def _sum_to(factors: list[DeservedFactor], target: float) -> None:
+    """Make the rounded factor points add up to the rounded margin (v9): the page lays them out as
+    steps that sum to it. The largest factor takes the tenth that rounding lost."""
+    have = [f for f in factors if f.pts is not None]
+    if not have:
+        return
+    drift = round(target - sum(f.pts for f in have), 1)  # type: ignore[misc]
+    if drift:
+        big = max(have, key=lambda f: abs(f.pts))  # type: ignore[arg-type]
+        big.pts = round(big.pts + drift, 1)  # type: ignore[operator]
+
+
+def _n(x: float, one: str) -> str:
+    n = round(x)
+    return f"{n} {one if n == 1 else one + 's'}"
+
+
+def _detail(name: str, row: dict) -> str | None:
+    """One side's factor in words, for the page's "how it adds up" (v9)."""
+    v = row.get(name)
+    if v is None:
+        return None
+    if name == "efficiency":
+        return f"{v:+.2f} EPA a play on {int(row['plays'])} snaps".replace("-", "−")
+    if name == "chances":
+        if row.get("drives") is None:
+            return None
+        return f"{int(row['chance_drives'])} of {int(row['drives'])} drives"
+    return (
+        f"{_n(row['ints'], 'interception')} and {_n(row['fumbles'], 'fumble')}: "
+        f"{v:.1f} points handed over"
     )
 
 
