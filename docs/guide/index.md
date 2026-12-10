@@ -33,6 +33,7 @@ Where to start:
 - [How the predictions are scored](keeping-score.md): the record so far, live and over 21 past seasons.
 - [Team health](team-health.md): who is missing and how much it matters.
 - [Player analysis](player-analysis.md): who this matchup should help or hurt, and the backups stepping in.
+- [Recent form](recent-form.md): where a team's recent games differ from its season, and how often that lasted.
 - [What runs when](what-runs-when.md): the weekly schedule and where each job runs.
 
 The short answer to "does it beat the market?" is no, and the project says so on every page: the

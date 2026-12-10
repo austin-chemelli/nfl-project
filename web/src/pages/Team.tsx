@@ -84,7 +84,7 @@ function Body({ code }: { code: string }) {
             label={`${name} views`}
             default="overview"
             tabs={[
-              { id: 'overview', label: 'Overview', content: teams.data || league.data ? <Overview code={code} teams={teams.data} league={league.data} similar={similar.data} /> : noNumbers },
+              { id: 'overview', label: 'Overview', content: teams.data || league.data ? <Overview code={code} teams={teams.data} league={league.data} similar={similar.data} form={file.data?.form} /> : noNumbers },
               { id: 'staff', label: 'Staff', content: <Part q={file} what="Staff details">{(f) => <Staff file={f} />}</Part> },
               ...(hasPlayers(file.data) ? [{ id: 'players', label: 'Players', content: <Players file={file.data!} /> }] : []),
               { id: 'tendencies', label: 'Tendencies', content: <Part q={file} what="Tendencies">{(f) => <Tendencies file={f} />}</Part> },

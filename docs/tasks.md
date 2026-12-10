@@ -686,6 +686,17 @@ Plan: `.notes/hub/plans/player-analysis.md`. Analysis instead of lists: who migh
 - **M32.5 Team page.** *Built 2026-12-10 (decision 2 (a)).* One Players tab: lately, this week's claims, who steps in, then Health and the season leaders; `?tab=health` opens it.
 - **M32.6 Close.** Guide page (`docs/guide/team-health.md` or a new player-analysis page), journal, state.
 
+## M34: Recent form (Austin, 2026-12-10; track `recent-form`)
+
+Plan: `.notes/hub/plans/recent-form.md`. Show stats against recent play only where it differs from the season, in a few places (Austin: a 7-5 team that started 2-4, a passing offense that turned good, a regression after a key injury and what to watch when he returns). Context only: nothing reaches a line, the lock, a feature or the ledger. One PR on `main`.
+
+- **M34.1 SQL model `team_phase_week`.** One row per team-game: scrimmage, passing, rushing, sacks, turnovers and net special-teams EPA for both sides, and the game's starting QB (most dropbacks). Leakage test: a later game changes no earlier row.
+- **M34.2 `src/nfl/trends.py`.** Opponent-adjusted game values (opponent's season-to-date partner phase, shrunk with 4 games of prior), the best single change point per team and phase (3+ games a side), flagged at |t| >= 3 and a gap of half the league's team spread; quarterback stories (usual starter out, gone or back, from the plays; the next starter from the depth chart), records that turned (paired with the deserved-to-win margin), and the history labels (`study`, 2006-2025 -> `marts/derived/trends_history.json`, built on first use). Point-in-time test for `team_form`.
+- **M34.3 Site data.** `site/trends.json`, game `form` (upcoming games of the coming week), team file `form`. Additive.
+- **M34.4 Pages.** Preview "Lately" card (stories marked `preview`), team Overview "Lately" (stories plus shifts on `RangeRow`, before against since), League "Who has changed" tab. Placement and prominence per the plan's decisions.
+- **M34.5 Close.** Guide page (`docs/guide/recent-form.md`), journal, state.
+- **Later, not in this PR:** key non-quarterback players out or back with with/without splits (M24 values), a play-caller change as a cause, a schedule-stretch note.
+
 ## M33: Market gap study (Austin, 2026-12-10; track `market-gap`; ADR 0038)
 
 Plan and findings: `.notes/hub/plans/market-gap.md`. Austin: where our lines and the market's differ a lot, is it information we under-weigh (key injuries, a missing star quarterback, a team much better under a new one)? Investigate first (MIN @ NE as the worked example), then fix what passes the ledger's gates. The market stays the yardstick, never an input (ADR 0013).

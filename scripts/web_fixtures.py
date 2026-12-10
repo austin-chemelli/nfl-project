@@ -38,6 +38,8 @@ RETRO_GAME = "2026_05_CHI_GB"  # a real retro with a clear story (turnover gap);
 # schema 9 (retro round 2): a one-point game with five turnovers and a pick-six
 RETRO_EXTRA = ["2026_13_PHI_ARI", "2026_12_CHI_DET", "2026_12_KC_BUF"]  # 12s: player stats (v10)
 RECAP_EXTRA = [12]  # the week's standouts (v10)
+FORM_GAME = "2026_14_TB_BAL"  # recent form (M34): BAL without its starting QB, TB's defense since Week 11
+FORM_TEAMS = ["BAL", "TB", "LA", "LV", "TEN", "CAR", "GB", "ARI", "DAL"]  # stories of every kind, and quiet ones
 HAND_WRITTEN = {  # the web tests' examples; tests/fixtures/retro is the source of truth
     "game_2026_08_CAR_GB.json": "retro/2026_08_CAR_GB.json",
     "recap_2026_08.json": "recap_2026_08.json",
@@ -140,9 +142,21 @@ def main() -> None:
     _dump(audit, "audit.json")
 
     retro_fixtures(src)
+    form_fixtures(src)
 
     total = sum(p.stat().st_size for p in OUT.rglob("*.json"))
     print(f"wrote {len(list(OUT.rglob('*.json')))} fixtures to {OUT} ({total / 1024:.0f} KB)")
+
+
+def form_fixtures(src: Path) -> None:
+    """Recent form (M34): trends.json cut to a few teams, and one upcoming game that has stories."""
+    if not (src / "trends.json").exists():
+        return
+    t = _load(src, "trends.json")
+    t["teams"] = {k: v for k, v in t["teams"].items() if k in FORM_TEAMS}
+    _dump(t, "trends.json")
+    if (src / "game" / f"{FORM_GAME}.json").exists():
+        _dump(_load(src, f"game/{FORM_GAME}.json"), f"game/{FORM_GAME}.json")
 
 
 def teams_fixture(teams: dict) -> dict:

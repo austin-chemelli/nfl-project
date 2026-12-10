@@ -36,10 +36,10 @@ function withSimilar(similar: unknown, through?: number): string {
 }
 
 describe('Similar seasons tab', () => {
-  it('is the fifth tab, after Games that matter', async () => {
+  it('is the sixth tab, after Games that matter', async () => {
     renderRoute('/league')
     const tabs = await screen.findAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Playoff odds', 'Team charts', 'Standings', 'Games that matter', 'Similar seasons'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Playoff odds', 'Team charts', 'Who has changed', 'Standings', 'Games that matter', 'Similar seasons'])
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
   })
 

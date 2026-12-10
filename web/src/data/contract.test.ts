@@ -26,6 +26,7 @@ function schemaFor(rel: string) {
   if (base === 'similar.json') return C.SimilarFile
   if (base === 'betting_math.json') return C.BettingMath
   if (base === 'betting_week.json') return C.BettingWeek
+  if (base === 'trends.json') return C.TrendsFile
   return null
 }
 

@@ -731,6 +731,49 @@ export type PlayerAnalysis = z.infer<typeof PlayerAnalysis>
 export type PlayerAnalysisSide = z.infer<typeof PlayerAnalysisSide>
 export type PlayerForm = z.infer<typeof PlayerForm>
 export type TeamAnalysis = z.infer<typeof TeamAnalysis>
+// ----------------------------------------------------------------------------- recent form (M34)
+// Mirrors src/nfl/trends.py: what changed lately and since when, with the history label. Context only.
+// One loose shape for every kind (qb, qb_back, record, shift); `form` on a game or team file falls back
+// to null if a story doesn't parse, so a later change costs the card, never the page.
+
+const FormSide = z.looseObject({
+  games: num, record: nstr.default(null), passing: nnum.default(null), offense: nnum.default(null), deserved: nnum.default(null),
+})
+export const FormBand = z.looseObject({ lo: nnum, hi: nnum, mid: nnum })
+export const FormStory = z.looseObject({
+  kind: z.string(), // qb | qb_back | record | shift
+  since_week: num,
+  direction: z.string(), // better | worse (for the team)
+  sentence: z.string(),
+  sub: nstr.default(null),
+  watch: nstr.default(null), // "Watch for ..." when a player is due back
+  label_text: nstr.default(null), // what history says about stories like this one
+  preview: z.boolean(), // shown on the game's Preview; the rest only on the team page
+  cause: nstr.default(null), // 'qb' when a quarterback change lines up with it
+  // shift
+  phase: z.string().optional(), label: z.string().optional(), unit: z.string().optional(),
+  before: nnum.optional(), since: nnum.optional(), season: nnum.optional(), band: FormBand.optional(),
+  higher_better: z.boolean().optional(), games_before: num.optional(), games_since: num.optional(),
+  // record
+  record: z.string().optional(), record_before: z.string().optional(), record_since: z.string().optional(),
+  margin_kind: z.string().optional(), margin_before: nnum.optional(), margin_since: nnum.optional(),
+  // qb, qb_back
+  usual: z.string().optional(), with: FormSide.optional(), without: FormSide.optional(),
+  back_this_week: z.boolean().optional(), status: nstr.optional(), now_on: nstr.optional(),
+})
+export type FormStory = z.infer<typeof FormStory>
+export const TeamForm = z.looseObject({ team: z.string(), as_of_week: num, games: num, stories: z.array(FormStory) })
+export type TeamForm = z.infer<typeof TeamForm>
+export const GameForm = z.looseObject({ as_of_week: num, home: z.array(FormStory), away: z.array(FormStory) })
+export type GameForm = z.infer<typeof GameForm>
+/** `site/trends.json`: every team going into the coming week, plus the history behind the labels. */
+export const TrendsFile = z.looseObject({
+  season: num,
+  as_of_week: num,
+  history: z.looseObject({}),
+  teams: z.record(z.string(), TeamForm),
+})
+export type TrendsFile = z.infer<typeof TrendsFile>
 
 export const Game = GameRow.extend({
   contributions: z.record(z.string(), Contribution),
@@ -756,6 +799,7 @@ export const Game = GameRow.extend({
   paths_outcome: PathsOutcome.nullable().default(null), // finished games: which conditions the dog met
   edge_cards: z.array(EdgeSide).nullable().default(null), // both teams' levers; null without a line
   lean: Lean.nullable().default(null), // the ledger's use candidates against the market (M25.6)
+  form: GameForm.nullable().default(null).catch(null), // recent form, upcoming games only (M34): context
 })
 
 // --------------------------------------------------------------------------- retrospective
@@ -1576,6 +1620,7 @@ export const TeamFile = z.looseObject({
   health: TeamHealth.nullable().default(null), // M24.7: how far from full strength, by week
   leaders: TeamLeaders.nullable().default(null), // M31.7, ADR 0036: season leaders over games played
   analysis: TeamAnalysis.nullable().default(null), // M32: lately, this week's claims, who steps in
+  form: TeamForm.nullable().default(null).catch(null), // M34: recent form going into the coming week
 })
 export type TeamFile = z.infer<typeof TeamFile>
 export type TeamUnit = z.infer<typeof TeamUnit>
