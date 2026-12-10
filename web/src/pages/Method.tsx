@@ -108,7 +108,7 @@ function YourOwn() {
     <Section title="Your own approach" help="An unofficial line of your own, scored in your browser.">
       <div className="max-w-3xl space-y-3 text-[15px] leading-relaxed">
         <p>Weight the groups of evidence yourself in <Link className="text-accent underline" to="/build">Build your own</Link>, save it, and it appears as an unofficial line beside the model and the market.</p>
-        <p>It is scored in your browser from the same inputs the Student reads, and is never locked, graded or added to the public record. Your line is the one place a result can be shaped by hindsight, so the tracker also shows how it did since you saved.</p>
+        <p>It is scored in your browser from the same inputs the model reads, and is never locked, graded or added to the public record. Your line is the one place a result can be shaped by hindsight, so the tracker also shows how it did since you saved.</p>
       </div>
     </Section>
   )
@@ -191,8 +191,8 @@ function Limits() {
         <li>Persona weights are opinions. History-fitted weights describe the past, not the future.</li>
         <li>The Sharp&apos;s (a starting point on Build) market-behavior inputs (line moves, public betting share) exist only for live games. Its backtest covers the same games as the others but mostly tests its football weights.</li>
         <li>Narrative (news) features exist only for live games; there is no history to fit.</li>
-        <li>Playoff odds are simulations of the Student&apos;s and the market&apos;s game probabilities, so they carry each one&apos;s errors.</li>
-        <li>Betting lines reach only about a week ahead, so most of the season the market view is largely estimated from this season&apos;s lines. Tested on lines it hadn&apos;t seen, that estimate was no closer to the market than the Student was.</li>
+        <li>Playoff odds are simulations of the model&apos;s and the market&apos;s game probabilities, so they carry each one&apos;s errors.</li>
+        <li>Betting lines reach only about a week ahead, so most of the season the market view is largely estimated from this season&apos;s lines. Tested on lines it hadn&apos;t seen, that estimate was no closer to the market than the model was.</li>
       </ul>
     </Section>
   )

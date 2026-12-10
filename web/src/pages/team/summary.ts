@@ -58,6 +58,6 @@ export function nextGameTile(row: TeamRow | undefined, league?: LeagueFile | nul
   const team = g.home ? lg?.home : lg?.away
   const p = lg && team && lg.p_student != null ? (g.home ? lg.p_student : 1 - lg.p_student) : null
   const when = lg?.kickoff ? kickoffEt(lg.kickoff) : null
-  const pick = p == null ? null : `Student: ${team} ${fmtProb(p)}`
+  const pick = p == null ? null : `Model: ${team} ${fmtProb(p)}`
   return { label: 'Next game', value: `${g.home ? 'vs' : '@'} ${g.opp}`, sub: [`Week ${g.week}`, when, pick].filter(Boolean).join(' · '), tab: 'games' }
 }

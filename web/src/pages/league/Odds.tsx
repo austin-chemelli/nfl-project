@@ -45,12 +45,12 @@ export function SimFinePrint({ file, whatIf = false }: { file: LeagueFile; whatI
         </p>
       )}
       <p>
-        Each team's odds come from {file.n_sims.toLocaleString('en-US')} simulations of the rest of the season, run twice. The Student's run used {sourcesText(file.odds.student)}. The market's run used{' '}
+        Each team's odds come from {file.n_sims.toLocaleString('en-US')} simulations of the rest of the season, run twice. The model's run used {sourcesText(file.odds.student)}. The market's run used{' '}
         {sourcesText(file.odds.market)}.
-        {(file.odds.market.sources.ratings ?? 0) > 0 && " Tested on 29 lines it hadn't seen in November 2026, that estimate missed by about 7 points of win chance a game and the Student by about 6, so a gap between the two views beyond the next week or so is weak evidence of anything."}
+        {(file.odds.market.sources.ratings ?? 0) > 0 && " Tested on 29 lines it hadn't seen in November 2026, that estimate missed by about 7 points of win chance a game and the model by about 6, so a gap between the two views beyond the next week or so is weak evidence of anything."}
       </p>
       <p>
-        Each run moves every team's strength up or down a little for all of that team's games, so a team that is better than rated is better all season. The size was tuned on past seasons, and for the Student the gain
+        Each run moves every team's strength up or down a little for all of that team's games, so a team that is better than rated is better all season. The size was tuned on past seasons, and for the model the gain
         was too small to tell from noise.
       </p>
       <p>
@@ -59,7 +59,7 @@ export function SimFinePrint({ file, whatIf = false }: { file: LeagueFile; whatI
       </p>
       <p>A swing compares the runs where a team won with the runs where it lost, so it includes what a win says about how good that team is in that run, not only the win itself.</p>
       <p>These are simulations, not a count of exact playoff scenarios, so no team is ever shown as certain or out.</p>
-      {you?.isDefault && <p>Playoff odds are simulated from the Student&apos;s line and the market&apos;s, not from yours: rerunning ten thousand seasons in your browser is out of scope.</p>}
+      {you?.isDefault && <p>Playoff odds are simulated from the model&apos;s line and the market&apos;s, not from yours: rerunning ten thousand seasons in your browser is out of scope.</p>}
     </FinePrint>
   )
 }
@@ -151,7 +151,7 @@ function ConfTable({ file, conf, rows, view, on, anySpark }: { file: LeagueFile;
               {ROUNDS.map(([k, label]) => (
                 <TipRow key={k} value={fmtProb(tipRow.odds.rounds[k])} label={label} />
               ))}
-              <TipNote>{on ? 'Your scenario' : `${view === 'student' ? 'The Student' : 'The market'}'s simulations`}</TipNote>
+              <TipNote>{on ? 'Your scenario' : `${view === 'student' ? 'The model' : 'The market'}'s simulations`}</TipNote>
             </>
           ),
         )}
@@ -205,7 +205,7 @@ export function Odds({ file, runs = RUNS }: { file: LeagueFile; runs?: { quick: 
       <p className="text-ink-2">Each team's chance of reaching the playoffs, the top seven in its conference.</p>
       <p className="text-[13px] text-ink-3">Simulated {kickoffEt(file.as_of)}.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Segmented<View> label="Odds from" value={view} onChange={(v) => set('view', v, 'market')} options={[{ value: 'market', label: 'Market' }, { value: 'student', label: 'Student' }]} />
+        <Segmented<View> label="Odds from" value={view} onChange={(v) => set('view', v, 'market')} options={[{ value: 'market', label: 'Market' }, { value: 'student', label: 'Model' }]} />
         <Segmented<'bracket' | 'table'> label="Layout" value={layout} onChange={(v) => set('layout', v, 'bracket')} options={[{ value: 'bracket', label: 'Bracket' }, { value: 'table', label: 'Table' }]} />
         {canWhatIf && (
           <Segmented<'off' | 'on'> label="What if" value={on ? 'on' : 'off'} onChange={(v) => setScenario({ ...scenario, on: v === 'on' })} options={[{ value: 'off', label: 'Published' }, { value: 'on', label: 'What if…' }]} />

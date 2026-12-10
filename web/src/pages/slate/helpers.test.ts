@@ -60,26 +60,26 @@ const models = (a: number, s: number, t = a, st = a) => ({ traditionalist: pick(
 describe('cardSentence (the model against the market, M35)', () => {
   // models(a, s, t, st): the student is the fourth argument (defaults to the first); the personas never reach the sentence
   it('pregame: how far the model sits from the market', () => {
-    expect(cardSentence(game({ market: mk(0.7), models: models(0.5, 0.5, 0.5, 0.58) }))).toBe('Student is 12 pts more on CAR than the market')
-    expect(cardSentence(game({ market: mk(0.5), models: models(0.2, 0.2, 0.2, 0.64) }))).toBe('Student is 14 pts more on GB than the market')
+    expect(cardSentence(game({ market: mk(0.7), models: models(0.5, 0.5, 0.5, 0.58) }))).toBe('The model is 12 pts more on CAR than the market')
+    expect(cardSentence(game({ market: mk(0.5), models: models(0.2, 0.2, 0.2, 0.64) }))).toBe('The model is 14 pts more on GB than the market')
   })
   it('pregame: agrees with the market, whatever the personas say', () => {
-    expect(cardSentence(game({ market: mk(0.65), models: models(0.2, 0.9, 0.3, 0.68) }))).toBe('Student agrees with the market')
+    expect(cardSentence(game({ market: mk(0.65), models: models(0.2, 0.9, 0.3, 0.68) }))).toBe('The model agrees with the market')
   })
   it('pregame: against the market, with no line, unscored', () => {
-    expect(cardSentence(game({ market: mk(0.48), models: models(0.52, 0.53) }))).toBe('Student picks GB; the market leans CAR')
-    expect(cardSentence(game({ market: null, models: models(0.6, 0.7) }))).toBe('Student picks GB')
+    expect(cardSentence(game({ market: mk(0.48), models: models(0.52, 0.53) }))).toBe('The model picks GB; the market leans CAR')
+    expect(cardSentence(game({ market: null, models: models(0.6, 0.7) }))).toBe('The model picks GB')
     expect(cardSentence(game({ models: {} }))).toBe('Not scored yet')
     expect(cardSentence(game({ models: { sharp: pick(0.6) } }))).toBe('Not scored yet')
   })
   it('finished: upset only outside the toss-up band', () => {
     expect(cardSentence(game({ market: mk(0.61), result: finalOf(-3), models: models(0.6, 0.6) }))).toBe('Upset: CAR won as a 39% underdog')
-    expect(cardSentence(game({ market: mk(0.52), result: finalOf(-3), models: models(0.6, 0.6) }))).toBe('Student picked GB; CAR won')
+    expect(cardSentence(game({ market: mk(0.52), result: finalOf(-3), models: models(0.6, 0.6) }))).toBe('The model picked GB; CAR won')
   })
   it('finished: called it or not, and a tie', () => {
     const base = { market: mk(0.6), result: finalOf(7) }
-    expect(cardSentence(game({ ...base, models: models(0.4, 0.4, 0.4, 0.6) }))).toBe('Student called it')
-    expect(cardSentence(game({ ...base, models: models(0.6, 0.6, 0.6, 0.4) }))).toBe('Student picked CAR; GB won')
+    expect(cardSentence(game({ ...base, models: models(0.4, 0.4, 0.4, 0.6) }))).toBe('The model called it')
+    expect(cardSentence(game({ ...base, models: models(0.6, 0.6, 0.6, 0.4) }))).toBe('The model picked CAR; GB won')
     expect(cardSentence(game({ ...base, result: finalOf(0), models: models(0.6, 0.6) }))).toBe('Ended in a tie')
   })
   it('reads the reader\'s own line when it leads', () => {
@@ -324,14 +324,14 @@ describe('the reader own line in the slate helpers', () => {
     expect(sortGames([a, b], 'disagreement', 'you').map((g) => g.game_id)).toEqual(['b', 'a'])
   })
   it('names the sort for the headline', () => {
-    expect(sortsFor().find((o) => o.value === 'disagreement')?.label).toBe('Student vs market')
+    expect(sortsFor().find((o) => o.value === 'disagreement')?.label).toBe('Model vs market')
     expect(sortsFor('you').find((o) => o.value === 'disagreement')?.label).toBe('Your line vs market')
   })
   it('the card sentence reads the model, not the reader\'s line, unless it leads', () => {
     const g = game({ models: { student: pick(0.6), analyst: pick(0.6), sharp: pick(0.6), you: pick(0.3) } })
-    expect(cardSentence(g)).toBe('Student picks GB')
+    expect(cardSentence(g)).toBe('The model picks GB')
     const done = game({ result: { home_score: 20, away_score: 10, margin: 10 }, models: { student: pick(0.6), analyst: pick(0.4), you: pick(0.3) } })
-    expect(cardSentence(done)).toBe('Student called it')
+    expect(cardSentence(done)).toBe('The model called it')
   })
 })
 

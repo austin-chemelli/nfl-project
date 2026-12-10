@@ -6,7 +6,7 @@ const e = (o: object) => ({ games: 10, moved: 4, mean_abs_pts: 1, delta_log_loss
 describe('newsEffectText', () => {
   it('says too early when the range crosses zero', () => {
     const t = newsEffectText(e({}))
-    expect(t.lede).toBe("The news moved the Student's line in 4 of 10 games, by 1.0 points on average.")
+    expect(t.lede).toBe("The news moved the model's line in 4 of 10 games, by 1.0 points on average.")
     expect(t.verdict).toContain('too early to tell')
   })
   it('names a clear gap', () => {

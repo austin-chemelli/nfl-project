@@ -107,7 +107,7 @@ describe('Tracker page', () => {
     renderRoute('/tracker?tab=backtest')
     const h = await screen.findByRole('heading', { name: /Backtest: how far/ })
     const section = h.closest('section')!
-    expect(within(section).getAllByText(/Student/).length).toBeGreaterThan(0)
+    expect(within(section).getAllByText(/Model/).length).toBeGreaterThan(0)
     expect(within(section).queryByText(/Ensemble/)).toBeNull()
     for (const p of ['Traditionalist', 'Analyst', 'Sharp']) expect(within(section).queryByText(p)).toBeNull()
     expect(within(section).getAllByText(/\d+ seasons, up to [\d,]+ games a line/).length).toBeGreaterThan(0)
@@ -115,19 +115,19 @@ describe('Tracker page', () => {
     expect(screen.queryByText(/the opposite of the season chart/)).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /What history would change/ })).toBeNull()
     expect(screen.getByRole('heading', { name: /Log loss by season/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /When the Student disagrees with the market/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /When the model disagrees with the market/ })).toBeInTheDocument()
   })
 
   it('calibration tab: a verdict per line', async () => {
     renderRoute('/tracker?tab=calibration')
-    const row = (await screen.findAllByText('Student'))[0].closest('tr')!
+    const row = (await screen.findAllByText('Model'))[0].closest('tr')!
     expect(within(row).getByText(/^(Well calibrated|Overconfident by \d+ pts|Underconfident by \d+ pts|Too few to judge)$/)).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader', { name: /Verdict/ }).length).toBe(1)
   })
 
   it('backtest tab: the model\'s disagreement table, with no chart', async () => {
     renderRoute('/tracker?tab=backtest')
-    const h = await screen.findByRole('heading', { name: /When the Student disagrees with the market/ })
+    const h = await screen.findByRole('heading', { name: /When the model disagrees with the market/ })
     const section = h.closest('section')!
     expect(within(section).getByRole('columnheader', { name: 'Disagreement' })).toBeInTheDocument()
     expect(within(section).getByRole('columnheader', { name: 'Log loss vs market' })).toBeInTheDocument()
@@ -137,7 +137,7 @@ describe('Tracker page', () => {
 
   it('the disagreement table is the model\'s, with no switch to a persona', async () => {
     renderRoute('/tracker?tab=backtest')
-    const h = await screen.findByRole('heading', { name: /When the Student disagrees with the market/ })
+    const h = await screen.findByRole('heading', { name: /When the model disagrees with the market/ })
     expect(within(h.closest('section')!).queryByRole('radiogroup')).toBeNull()
   })
 
@@ -168,10 +168,10 @@ describe('Tracker page', () => {
 
   it('bets tab: says how the lines did, with the bankroll, the returns and the seasons', async () => {
     renderRoute('/tracker?tab=bets')
-    expect(await screen.findByText(/^In the backtest, the Student (lost|is up)/)).toBeInTheDocument()
+    expect(await screen.findByText(/^In the backtest, the model (lost|is up)/)).toBeInTheDocument()
     for (const name of ['Bankroll over time', 'Return per bet', 'Season by season']) expect(screen.getByRole('heading', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Lines to show' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: /Student/ })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Model/ })).toBeInTheDocument()
     expect(screen.queryByRole('rowheader', { name: /Sharp/ })).toBeNull()
   })
 

@@ -123,7 +123,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
   tabs.push(
     {
       id: 'approaches',
-      label: 'Approaches',
+      label: 'The model',
       content: (
         <TabBody>
           <Differ g={g} meta={meta} />

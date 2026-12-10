@@ -34,8 +34,8 @@ describe('Slate page', () => {
     expect(card).toHaveAttribute('href', '/game/2026_08_CAR_GB')
     expect(within(card).getByText(/market GB 64%/)).toBeInTheDocument()
     expect(within(card).getByText(/GB −3.5/)).toBeInTheDocument()
-    expect(within(card).getByText("Student's pick: GB 72%")).toBeInTheDocument()
-    expect(within(card).getByRole('img')).toHaveAccessibleName(/market 64%.*Student \d+%/)
+    expect(within(card).getByText("Model's pick: GB 72%")).toBeInTheDocument()
+    expect(within(card).getByRole('img')).toHaveAccessibleName(/market 64%.*Model \d+%/)
     expect(screen.queryByRole('heading', { name: /Where they disagree most/ })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: /Kickoff/ })).toBeNull()
   })
@@ -58,7 +58,7 @@ describe('Slate page', () => {
   it('sorts by ?sort= and the control updates the URL order', async () => {
     renderRoute('/?sort=disagreement')
     await screen.findByRole('link', { name: /^CAR\s*@\s*GB\s*\S/ })
-    expect(screen.getByRole('radio', { name: 'Student vs market' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Model vs market' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('radio', { name: 'Kickoff' }))
     expect(screen.getByRole('radio', { name: 'Kickoff' })).toHaveAttribute('aria-checked', 'true')
   })
@@ -81,20 +81,20 @@ describe('Slate page', () => {
   it('titles the tab for the page', async () => {
     renderRoute('/')
     await screen.findByRole('link', { name: /^CAR\s*@\s*GB\s*\S/ })
-    expect(document.title).toBe('This week · NFL approaches')
+    expect(document.title).toBe('This week · I Suck at Sports Betting')
   })
 
   it('titles the tab for an explicit week', async () => {
     renderRoute('/week/2026/9')
     await screen.findByText(/No slate for 2026 week 9/)
-    expect(document.title).toBe('Week 9, 2026 · NFL approaches')
+    expect(document.title).toBe('Week 9, 2026 · I Suck at Sports Betting')
   })
 
   it('shows last week\'s line on the current week only', async () => {
     const root = fixturesWithResults([7])
     fs.copyFileSync(path.join(root, 'site/recap_2026_08.json'), path.join(root, 'site/recap_2026_07.json'))
     renderRoute('/', root)
-    const link = await screen.findByRole('link', { name: /^Last week( \(backfill\))?: Student \d+ of \d+ right, market \d+ of \d+\.$/ })
+    const link = await screen.findByRole('link', { name: /^Last week( \(backfill\))?: the model \d+ of \d+ right, market \d+ of \d+\.$/ })
     expect(link).toHaveAttribute('href', '/week/2026/7')
     fs.rmSync(root, { recursive: true, force: true })
   })
@@ -269,7 +269,7 @@ describe('Slate loading', () => {
       expect(screen.getByText(/Your pick:/).parentElement).toHaveTextContent(/Your pick:\s*CAR/)
       expect(screen.getByLabelText('right')).toBeInTheDocument()
       // fixture: the Student and the market both had GB
-      expect(await screen.findByText(/Season: you/)).toHaveTextContent('Season: you 1–0 · Student 0–1 · market 0–1')
+      expect(await screen.findByText(/Season: you/)).toHaveTextContent('Season: you 1–0 · the model 0–1 · market 0–1')
     })
   })
 })

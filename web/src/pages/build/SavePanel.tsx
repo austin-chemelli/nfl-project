@@ -101,7 +101,7 @@ export function SavePanel({ points, matrix, custom, onLoad }: {
           <label className="inline-flex items-start gap-2">
             <input type="checkbox" checked={saved.is_default} onChange={(e) => setDefault(e.target.checked)} className="mt-1" />
             <span>
-              Make it my default: pages lead with your line instead of the Student's (the pick on the slate, each game's summary, the tracker). A bar at the top says so, with a way back.
+              Make it my default: pages lead with your line instead of the model's (the pick on the slate, each game's summary, the tracker). A bar at the top says so, with a way back.
             </span>
           </label>
           <p className="m-0 text-[13px] text-ink-3">

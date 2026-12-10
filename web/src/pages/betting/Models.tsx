@@ -53,9 +53,9 @@ export function Models({ m }: { m: BettingMath }) {
         </div>
       </Section>
 
-      <Section title="Where the Student is worth following" help="The card's groups by how far the Student is from the market, and what each returned in history.">
+      <Section title="Where the model is worth following" help="The card's groups by how far the model is from the market, and what each returned in history.">
         <Lede>
-          The Student&apos;s whole gap to the market comes from games where it disagrees by {Math.round(m.rules.limits.lean_max * 100)} points or more; within that, it is as good as the market. That is why the card backs small leans and stays away from big ones.
+          The model&apos;s whole gap to the market comes from games where it disagrees by {Math.round(m.rules.limits.lean_max * 100)} points or more; within that, it is as good as the market. That is why the card backs small leans and stays away from big ones.
         </Lede>
         <RulesTable rules={m.rules} />
       </Section>

@@ -32,7 +32,7 @@ describe('tracker summaryTiles', () => {
       ...Object.entries(lls).map(([model_id, cum_log_loss]) => ({ model_id, week: 1, n: 8, cum_log_loss, live: false })),
     ]
     const elo = (lls: Record<string, number>) => summaryTiles({ ...t, current_season: rows(lls) })[2]
-    expect(elo({ student: 0.61, elo_v0: 0.62, analyst: 0.5 })).toMatchObject({ label: 'Student vs Elo', value: 'Same as Elo', sub: '0.610 against Elo\'s 0.620, within noise', modelId: 'student' })
+    expect(elo({ student: 0.61, elo_v0: 0.62, analyst: 0.5 })).toMatchObject({ label: 'Model vs Elo', value: 'Same as Elo', sub: '0.610 against Elo\'s 0.620, within noise', modelId: 'student' })
     expect(elo({ student: 0.61, elo_v0: 0.65 }).value).toBe('Ahead of Elo')
     expect(elo({ student: 0.66, elo_v0: 0.61 }).value).toBe('Behind Elo')
     expect(elo({ student: 0.61 })).toMatchObject({ value: '–', sub: 'no graded games yet' })
@@ -51,7 +51,7 @@ describe('tracker summaryTiles', () => {
     // the backfill spans every season since 2005, so it is told per bet
     const back = summaryTiles({ ...t, ledger: [{ ...base, kind: 'backfill', units: -126.04, roi: -0.035, bets: 3648 }], ledger_seasons: [{ model_id: 'student', season: 2006 }, { model_id: 'student', season: 2007 }] as never })[4]
     expect(back).toMatchObject({ label: 'Paper bets, backtest', value: '−3.5% a bet' })
-    expect(back.sub).toBe('Student: 3,648 bets since 2006')
+    expect(back.sub).toBe('Model: 3,648 bets since 2006')
     expect(summaryTiles({ ...t, ledger: [] })[4].value).toBe('None yet')
   })
 

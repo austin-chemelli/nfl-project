@@ -117,7 +117,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {opts.length > 1 && <Segmented label="Line" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />}
         <span className="text-[13px] text-ink-2">
-          {SHORT[cur]} says: {g.home} win chance {pct(cm.p_home, 1)}.
+          {theName(cur)} says: {g.home} win chance {pct(cm.p_home, 1)}.
         </span>
         <Help text={approachOf(meta, cur)?.blurb} />
       </div>

@@ -35,7 +35,7 @@ export function dashArray(modelId: string): string | undefined {
 }
 
 export const SHORT: Record<string, string> = {
-  traditionalist: 'Traditionalist', analyst: 'Analyst', sharp: 'Sharp', student: 'Student', you: 'You',
+  traditionalist: 'Traditionalist', analyst: 'Analyst', sharp: 'Sharp', student: 'Model', you: 'You',
   market_baseline: 'Market', elo_v0: 'Elo', home_naive: 'Home 57%', global: 'Global fit',
 }
 
@@ -44,9 +44,13 @@ export function setYouName(name: string) {
   SHORT.you = name
 }
 
-/** "The Student", "The Sharp"; the reader's own line goes by its saved name ("You" by default). */
-export const theName = (modelId: string) => (modelId === 'you' ? SHORT.you : `The ${SHORT[modelId] ?? modelId}`)
-/** Lower-case "the Student" inside a sentence; the reader's own line by its name. */
-export const theNameLower = (modelId: string) => (modelId === 'you' ? SHORT.you : `the ${SHORT[modelId] ?? modelId}`)
+/** The model in a sentence: a common noun, so "the model", where a persona is a name ("the Sharp"). */
+const MODEL_PHRASE = 'model'
+/** "The model", "The Sharp"; the reader's own line goes by its saved name ("You" by default). */
+export const theName = (modelId: string) =>
+  modelId === 'you' ? SHORT.you : modelId === HEADLINE ? `The ${MODEL_PHRASE}` : `The ${SHORT[modelId] ?? modelId}`
+/** Lower-case "the model" inside a sentence; the reader's own line by its name. */
+export const theNameLower = (modelId: string) =>
+  modelId === 'you' ? SHORT.you : modelId === HEADLINE ? `the ${MODEL_PHRASE}` : `the ${SHORT[modelId] ?? modelId}`
 /** A line that exists only in this browser (never locked, graded or published). */
 export const isUnofficial = (modelId: string) => modelId === 'you'

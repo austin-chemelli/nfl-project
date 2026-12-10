@@ -30,7 +30,7 @@ describe('the game page with your line', () => {
   it('Why starts on the model otherwise, with no note, and switches only between the model and you', () => {
     wrap('student', <Why g={g} meta={meta} />)
     expect(screen.getByRole('radio', { name: 'You' })).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Student', 'You'])
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Model', 'You'])
     expect(screen.queryByText(/has no per-feature detail/)).toBeNull()
   })
   it('the approaches table tags your row unofficial', () => {

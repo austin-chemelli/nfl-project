@@ -127,7 +127,7 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
     ...(savedPoints ? [{ id: 'saved', label: `Your saved approach (${saved?.name})`, points: savedPoints }] : []),
     { id: 'blank', label: 'Blank (equal weights)', points: blankPoints(active) },
     ...PERSONAS.map((id) => ({ id, label: personaName(meta, matrix, id), points: pointsFromWeights(personaWeights(id, matrix), matrix.groups) })),
-    { id: 'student', label: 'What the data says (The Student)', points: pointsFromWeights(matrix.student_fitted[String(lastSeason)]?.W ?? {}, matrix.groups) },
+    { id: 'student', label: 'What the data says (the model)', points: pointsFromWeights(matrix.student_fitted[String(lastSeason)]?.W ?? {}, matrix.groups) },
   ]
   const shares = Object.fromEntries(Object.entries(liveWeights).map(([g, v]) => [g, 100 * Math.abs(v)]))
   const rows = headingShares(liveWeights, groups, meta.groups.headings)

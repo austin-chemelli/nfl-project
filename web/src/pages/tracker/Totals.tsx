@@ -9,7 +9,7 @@ export function Totals({ t }: { t: Tracker }) {
   const x = t.totals
   if (!x) return null
   return (
-    <Section title="Totals, new" help="The Student's predicted combined score, locked with its line. It's context and a bit of fun: it never enters the scorecard above or the README.">
+    <Section title="Totals, new" help="The model's predicted combined score, locked with its line. It's context and a bit of fun: it never enters the scorecard above or the README.">
       <p className="m-0 text-ink-2">
         Tracked since {day(x.first_lock)} ({plural(x.weeks, 'week')}).{' '}
         {x.n === 0 || x.mae == null

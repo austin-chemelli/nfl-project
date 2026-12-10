@@ -8,7 +8,7 @@ describe('Build page', () => {
   it('renders presets, sliders by heading and a result line against the market', async () => {
     renderRoute('/build')
     expect(await screen.findByRole('button', { name: 'Blank (equal weights)' })).toBeInTheDocument()
-    for (const name of ['The Traditionalist', 'The Analyst', 'The Sharp', 'What the data says (The Student)']) {
+    for (const name of ['The Traditionalist', 'The Analyst', 'The Sharp', 'What the data says (the model)']) {
       expect(screen.getByRole('button', { name: name })).toBeInTheDocument()
     }
     expect(screen.getAllByText("Who's better").length).toBeGreaterThan(0)
@@ -21,7 +21,7 @@ describe('Build page', () => {
     // headline against the market (never a bare log loss)
     expect((await screen.findAllByText(/\d\.\d{3} \((\d\.\d{3} (better|worse) than|same as) the market\)/)).length).toBeGreaterThan(1)
     expect(screen.getByText('The market (vig removed)')).toBeInTheDocument()
-    expect(screen.getByText('Against The Student')).toBeInTheDocument()
+    expect(screen.getByText('Against the model')).toBeInTheDocument()
   })
 
   it('moving a slider rewrites the budget and the URL share string', async () => {

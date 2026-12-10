@@ -52,7 +52,7 @@ describe('team tiles', () => {
     const lg = { ...league, games: [{ ...(league.games[0] ?? {}), game_id: '2026_09_DEN_CAR', week: 9, home: 'CAR', away: 'DEN', kickoff: '2026-11-08T18:00:00Z', p_student: 0.4 }] } as typeof league
     const t = nextGameTile(row, lg)!
     expect(t.value).toBe('vs DEN')
-    expect(t.sub).toBe('Week 9 · Sun, Nov 8, 1:00 PM ET · Student: CAR 40%')
+    expect(t.sub).toBe('Week 9 · Sun, Nov 8, 1:00 PM ET · Model: CAR 40%')
     expect(nextGameTile(row, { ...lg, games: [] })?.sub).toBe('Week 9')
   })
 })

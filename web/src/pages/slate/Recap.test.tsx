@@ -45,7 +45,7 @@ describe('recapTiles with the reader line', () => {
   })
   it('leads Picks right with yours when it is the headline', () => {
     const t = recapTiles(recap(), undefined, { headline: 'you', week: you }).tiles
-    expect(t[1]).toMatchObject({ value: '8 of 10', sub: 'You (unofficial); Student 7 of 10; market 6 of 10', modelId: 'you' })
+    expect(t[1]).toMatchObject({ value: '8 of 10', sub: 'You (unofficial); Model 7 of 10; market 6 of 10', modelId: 'you' })
   })
   it('adds nothing without a line', () => {
     expect(recapTiles(recap(), undefined, { headline: 'student', week: null }).tiles.map((x) => x.id)).toEqual(['market', 'right', 'upset', 'luck'])
@@ -57,9 +57,9 @@ describe('recapTiles', () => {
     const { tiles: t, caption } = recapTiles(recap())
     expect(caption).toBeNull()
     expect(t.map((x) => x.id)).toEqual(['market', 'right', 'upset', 'luck'])
-    expect(t[0]).toMatchObject({ label: 'The Student vs the market', value: 'Scored better', sub: 'log loss 0.600, 0.018 better', modelId: 'student' })
+    expect(t[0]).toMatchObject({ label: 'The model vs the market', value: 'Scored better', sub: 'log loss 0.600, 0.018 better', modelId: 'student' })
     expect(t[0].help).toMatch(/Confidence counts/)
-    expect(t[1]).toMatchObject({ value: '7 of 10', sub: 'Student; market 6 of 10', modelId: 'student' })
+    expect(t[1]).toMatchObject({ value: '7 of 10', sub: 'Model; market 6 of 10', modelId: 'student' })
     expect(t[2]).toMatchObject({ value: 'NYG @ HOU', sub: 'winner was 20% in the market' })
     expect(t[3]).toMatchObject({ value: 'HOU', sub: '+5.6 pts of pure luck' })
   })

@@ -58,10 +58,10 @@ describe('League page, playoff tabs', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Conference' })).toBeNull()
     expect(screen.getByRole('radio', { name: 'Market' })).toHaveAttribute('aria-checked', 'true')
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Student' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Model' }))
     const nfc = within(await screen.findByRole('list', { name: 'NFC playoff odds' })).getAllByRole('listitem')
     expect(nfc.map((r) => r.getAttribute('data-team'))).toEqual(order('NFC', 'student'))
-    expect(screen.getByRole('radio', { name: 'Student' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Model' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('Odds: the projected bracket is the default, with both conferences, the Super Bowl and the table a click away', async () => {
@@ -88,7 +88,7 @@ describe('League page, playoff tabs', () => {
   it('Odds: restores the toggles from the URL', async () => {
     renderRoute('/league?tab=odds&layout=table&view=student')
     await screen.findByRole('list', { name: 'NFC playoff odds' })
-    expect(screen.getByRole('radio', { name: 'Student' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Model' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('Odds: team bars use the team color slot, not a raw color, and no probability reads 0% or 100%', async () => {

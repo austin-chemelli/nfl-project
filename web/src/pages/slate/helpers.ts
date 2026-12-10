@@ -1,6 +1,6 @@
 /** Pure helpers for the Slate page (port of nfl.ui.slate_helpers). */
 import type { CardData, GameRow, LeagueFile, Meta } from '../../data/contract'
-import { APPROACHES, HEADLINE, PERSONAS, REFERENCES, SHORT } from '../../lib/models'
+import { APPROACHES, HEADLINE, PERSONAS, REFERENCES, SHORT, theName } from '../../lib/models'
 import type { CustomGame } from '../../data/contract'
 import { scoreLine, type LineParams } from '../../you/line'
 import { pct } from '../../lib/format'
@@ -94,7 +94,7 @@ export const weekHref = (meta: Meta, season: number, week: number) =>
 export type SortKey = 'kickoff' | 'disagreement' | 'upset'
 export const SORTS: { value: SortKey; label: string }[] = [
   { value: 'kickoff', label: 'Kickoff' },
-  { value: 'disagreement', label: 'Student vs market' },
+  { value: 'disagreement', label: 'Model vs market' },
   { value: 'upset', label: 'Upset' },
 ]
 /** The sort options, the disagreement one named for the line the page leads with. */
@@ -130,7 +130,6 @@ export function sortGames(games: GameRow[], sort: SortKey, headline: string = HE
     .map((x) => x.g)
 }
 
-const short = (id: string) => SHORT[id] ?? id
 
 /**
  * One plain line for a matchup card: the model against the market (M35, three lines). The model's
@@ -139,7 +138,7 @@ const short = (id: string) => SHORT[id] ?? id
 export function cardSentence(g: GameRow, model: string = HEADLINE): string {
   const p = g.models[model]?.p_home
   if (p == null) return 'Not scored yet'
-  const who = model === 'you' ? 'Your line' : short(model)
+  const who = model === 'you' ? 'Your line' : theName(model)
   const won = homeWon(g)
   if (g.result != null) return finishedSentence(g, who, p, won)
   const side = p >= 0.5 ? g.home : g.away

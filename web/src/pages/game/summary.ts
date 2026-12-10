@@ -12,7 +12,7 @@
 import type { Efficiency, Game, Meta, RetroGame, TeamRetro } from '../../data/contract'
 import { pct, spreadLabel } from '../../lib/format'
 import { countsAsEdge, edgePct, groupOf } from '../../lib/meta'
-import { HEADLINE, SHORT, theName, theNameLower } from '../../lib/models'
+import { HEADLINE, SHORT, theNameLower } from '../../lib/models'
 import { deservedView, homeFieldPp, injuryRank, neutralDiscount, sortInjuries } from './helpers'
 import { etStamp, fmtPts } from './line'
 
@@ -74,7 +74,7 @@ function resultTile(g: Game, tab: TabId): TileSpec {
  */
 export function calledTile(g: Game, tab: TabId): TileSpec {
   const w = winnerOf(g)
-  const label = `${theName(HEADLINE)} called it?`
+  const label = `Did ${theNameLower(HEADLINE)} call it?`
   const p = g.models[HEADLINE]?.p_home
   const you = g.models.you?.p_home
   const yours = you == null || w == null ? '' : `; ${SHORT.you} ${fav(you, g.home, g.away) === w ? 'right' : 'wrong'} (unofficial)`
@@ -150,7 +150,7 @@ export function factorTile(g: Game, meta: Meta, headline: string = HEADLINE): Ti
   // at a neutral site, home field's parts: "(7.0, less 4.9 for a neutral site)"
   const off = neutralDiscount(g, c)
   const parts = top.name === 'Home field' && off !== 0 && c.home_field_pp != null ? ` (${c.home_field_pp.toFixed(1)}, less ${Math.abs(off).toFixed(1)} for a neutral site)` : ''
-  return { id: 'factor', label: 'Biggest factor', value: top.name, sub: `${Math.abs(top.pp).toFixed(1)} win-chance pts toward ${top.pp >= 0 ? g.home : g.away}${parts}, ${headline === 'you' ? 'your line' : SHORT[headline]}`, tab: 'preview', team: top.pp >= 0 ? g.home : g.away }
+  return { id: 'factor', label: 'Biggest factor', value: top.name, sub: `${Math.abs(top.pp).toFixed(1)} win-chance pts toward ${top.pp >= 0 ? g.home : g.away}${parts}, ${headline === 'you' ? 'your line' : theNameLower(headline)}`, tab: 'preview', team: top.pp >= 0 ? g.home : g.away }
 }
 
 /** Position weight for "key": the injury file has no importance field, so the position stands in for it. */

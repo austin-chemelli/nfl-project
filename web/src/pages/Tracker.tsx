@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { FinePrint } from '../components/FinePrint'
 import { Help } from '../components/Help'
 import { SummaryStrip, Tile } from '../components/SummaryStrip'
@@ -59,6 +60,10 @@ export default function TrackerPage() {
             {(m) => (
               <>
                 <Strip t={t} headline={headline} you={you} />
+                <p className="-mt-2 text-[13px] text-ink-2">
+                  The Traditionalist, the Analyst and the Sharp are still locked and graded every week; their records are{' '}
+                  <Link to="/build#starting-points" className="text-accent hover:underline">on Build</Link>.
+                </p>
                 <Tabs
                   label="Tracker sections"
                   default="season"

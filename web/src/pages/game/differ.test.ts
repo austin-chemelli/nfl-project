@@ -11,8 +11,8 @@ const qb = (team: string): Swing => ({
 
 describe('differ words', () => {
   it('reads the what-if from the swinging team\'s side', () => {
-    expect(whatIfLine(g, qb('BAL'))).toBe('If Tyler Huntley starts: the Student has BAL at 54%, against 62% with Lamar Jackson.')
-    expect(whatIfLine(g, qb('JAX'))).toBe('If Tyler Huntley starts: the Student has JAX at 46%, against 38% with Lamar Jackson.')
+    expect(whatIfLine(g, qb('BAL'))).toBe('If Tyler Huntley starts: the model has BAL at 54%, against 62% with Lamar Jackson.')
+    expect(whatIfLine(g, qb('JAX'))).toBe('If Tyler Huntley starts: the model has JAX at 46%, against 38% with Lamar Jackson.')
   })
   it('says nothing without both numbers', () => {
     expect(whatIfLine(g, { ...qb('BAL'), alternative: null })).toBeNull()
@@ -59,7 +59,7 @@ describe('live gaps before the lock', () => {
 
 describe('differ words for the reader\'s own line', () => {
   it('falls back to the Student for the what-if, and says so', () => {
-    expect(whatIfLine(g, qb('BAL'), 'you')).toBe('If Tyler Huntley starts: the Student has BAL at 54%, against 62% with Lamar Jackson.')
+    expect(whatIfLine(g, qb('BAL'), 'you')).toBe('If Tyler Huntley starts: the model has BAL at 54%, against 62% with Lamar Jackson.')
   })
   it('uses the reader\'s number when the server has one', () => {
     const s = qb('BAL')

@@ -26,9 +26,9 @@ function SplitBar({ g, home }: { g: CardGame; home: CardSide | undefined }) {
   if (!home) return <span className="h-5 flex-1 rounded-full bg-[var(--band)]" aria-hidden="true" />
   const away = (1 - home.p_market) * 100
   const dot = Math.max(3, Math.min(97, (1 - home.p_model) * 100))
-  const label = `Home win chance: market ${pct(home.p_market)}, Student ${pct(home.p_model)}`
+  const label = `Home win chance: market ${pct(home.p_market)}, model ${pct(home.p_model)}`
   return (
-    <span role="img" aria-label={label} title={`${g.away} ${pct(1 - home.p_market)} · ${g.home} ${pct(home.p_market)} by the market; the Student says ${g.home} ${pct(home.p_model)}`} className="relative block h-5 min-w-0 flex-1">
+    <span role="img" aria-label={label} title={`${g.away} ${pct(1 - home.p_market)} · ${g.home} ${pct(home.p_market)} by the market; the model says ${g.home} ${pct(home.p_model)}`} className="relative block h-5 min-w-0 flex-1">
       <span aria-hidden="true" className="tabular absolute inset-0 flex overflow-hidden rounded-full text-[11px] font-medium leading-5">
         <span className="h-full overflow-hidden bg-[var(--series-market)]/35 pl-2 text-left text-ink" style={{ width: `${away}%` }}>
           {away >= 18 ? pct(1 - home.p_market) : ''}
@@ -55,7 +55,7 @@ function Key() {
       </span>
       <span className="flex items-center gap-1.5">
         <span className="inline-block h-3 w-3 rounded-full border-2 border-surface-1 bg-[var(--series-student)] shadow" />
-        Where the Student would split it: on the color change = it agrees with the market; the farther off, the more it disagrees
+        Where the model would split it: on the color change = it agrees with the market; the farther off, the more it disagrees
       </span>
     </div>
   )

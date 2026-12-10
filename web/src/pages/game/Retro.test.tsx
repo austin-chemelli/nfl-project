@@ -29,7 +29,7 @@ describe('Retro', () => {
     // the best read was the Traditionalist's, which is on Build now: no row is marked best here
     expect(container.querySelectorAll('tr[data-best]')).toHaveLength(0)
     expect(screen.queryByText('The Traditionalist')).toBeNull()
-    expect(screen.getByText('Student').closest('tr')).not.toBeNull()
+    expect(screen.getByText('Model').closest('tr')).not.toBeNull()
     const market = screen.getByText('Market at lock').closest('tr') as HTMLElement
     expect(within(market).getByText('reference')).toBeInTheDocument()
   })
@@ -99,7 +99,7 @@ describe('Retro', () => {
 
   it('names the model\'s most valuable group, with no switch to a persona', () => {
     render(<Retro r={r} />)
-    expect(screen.getByText(/Most valuable for the Student/)).toBeInTheDocument()
+    expect(screen.getByText(/Most valuable for the model/)).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Approach' })).toBeNull()
     expect(screen.queryByRole('radiogroup', { name: 'Line' })).toBeNull()
     expect(screen.getByText(/read their order, not their size/)).toBeInTheDocument()

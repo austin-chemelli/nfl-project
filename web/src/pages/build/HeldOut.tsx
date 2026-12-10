@@ -59,7 +59,7 @@ export function HeldOut({ hide, hiddenFrom, lastSeason, weights, matrix, active,
         <div className="mt-3 text-[14px]" role="status">
           <p className="m-0">
             On the {result.mine.n.toLocaleString('en-US')} held-out games ({span}), your log loss was {result.mine.mll != null ? llVsMarket(result.mine.ll, result.mine.mll) : result.mine.ll.toFixed(3)}
-            {result.student && `; the Student's was ${result.student.ll.toFixed(3)}`}. Lower is better.
+            {result.student && `; the model's was ${result.student.ll.toFixed(3)}`}. Lower is better.
           </p>
           <p className="m-0 mt-1 text-[13px] text-ink-3">
             That is the fair test of the weights you set while they were hidden. Change the sliders after looking and it stops being one.

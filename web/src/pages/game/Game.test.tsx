@@ -17,7 +17,7 @@ describe('Game page', () => {
     expect(screen.getByRole('heading', { name: /^Who has the edge/ })).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Home win chance for GB: market/ })).toBeNull()
     // the approaches, one tab over
-    await userEvent.click(screen.getByRole('tab', { name: 'Approaches' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
     expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
     expect(screen.getByText(/Inside each group/)).toBeInTheDocument()
     expect(screen.getAllByText(/toward GB/).length).toBeGreaterThan(0)
@@ -67,7 +67,7 @@ describe('Game page', () => {
     // the left arrow goes back a game; the tab carries over
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     expect(await screen.findByText(/Lambeau Field/)).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Approaches' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'The model' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('the first game of the week has no previous link', async () => {
@@ -80,10 +80,10 @@ describe('Game page', () => {
   it('the model\'s tab shows the market, the model and Elo; the personas are a link to Build (M35)', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     await screen.findByText(/Lambeau Field/)
-    await userEvent.click(screen.getByRole('tab', { name: 'Approaches' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
     expect(screen.getByRole('heading', { name: /^The market and the model/ })).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Line' })).toBeNull() // no saved line: nothing to switch
-    expect(screen.getByText(/Student says: GB win chance/)).toBeInTheDocument()
+    expect(screen.getByText(/The model says: GB win chance/)).toBeInTheDocument()
     expect(screen.queryByText('Analyst')).toBeNull()
     expect(screen.queryByText('Traditionalist')).toBeNull()
     expect(screen.getByRole('link', { name: 'on Build →' })).toHaveAttribute('href', '/build#starting-points')
@@ -127,7 +127,7 @@ describe('Game page', () => {
     expect(within(screen.getByTestId('teaser-tape')).getAllByRole('listitem')).toHaveLength(4)
     expect(within(hub).getByTestId('live-only')).toBeInTheDocument() // the live readings stay with the bars
     for (const [name, tab] of [
-      ["The Student's reading →", 'Approaches'],
+      ["The model's reading →", 'The model'],
       ['Unit ranks and habits →', 'Matchups'],
       ['Health →', 'Health'],
       ['News and sources →', 'News'],
@@ -165,8 +165,8 @@ describe('Game page', () => {
   it('names each QB under its team, links the Preview to the Approaches tab, and builds the narrative help from the record', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     expect(await screen.findByText(/CAR Bryce Young · GB /)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: "The Student's reading →" }))
-    expect(screen.getByRole('tab', { name: 'Approaches' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('button', { name: "The model's reading →" }))
+    expect(screen.getByRole('tab', { name: 'The model' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'News' }))
     expect(screen.getByText(/This week's coverage, as of \w{3}, \w{3} \d+\. It never feeds the probabilities\./)).toBeInTheDocument()
     expect(screen.getByText(/Written by a language model \(claude-code\/sonnet-5.5, /)).toBeInTheDocument()
@@ -263,11 +263,11 @@ describe('Game page', () => {
       expect(screen.getByRole('tab', { name: 'What happened' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByLabelText('Final: CAR 23, GB 20')).toBeInTheDocument()
       const strip = screen.getByRole('group', { name: 'Game summary' })
-      expect(within(strip).getByText('The Student called it?')).toBeInTheDocument()
+      expect(within(strip).getByText('Did the model call it?')).toBeInTheDocument()
       expect(within(strip).getByText('Wrong')).toBeInTheDocument()
       // what the lines said is two tabs over
       expect(screen.queryByRole('img', { name: /Home win chance for GB/ })).toBeNull()
-      await userEvent.click(screen.getByRole('tab', { name: 'Approaches' }))
+      await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
       expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
     })
 

@@ -16,7 +16,7 @@ const SET_NAMES: Record<SetId, string> = {
   traditionalist: 'The Traditionalist',
   analyst: 'The Analyst',
   sharp: 'The Sharp',
-  student: 'The Student',
+  student: 'The model',
 }
 
 // One definition, hovered from both the summary line and the table header.
@@ -69,7 +69,7 @@ function SeasonBody({ meta, matrix, season, first, last }: { meta: Meta; matrix:
   const put = (k: string, v: string) => setSp((prev) => { const n = new URLSearchParams(prev); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
   const setIds = (Object.keys(SET_NAMES) as SetId[]).filter((s) => s !== 'yours' || hasYours)
   const years = Array.from({ length: last - first + 1 }, (_, i) => first + i)
-  const names = (id: SetId) => (id === 'yours' ? SET_NAMES.yours : meta.approaches.find((a) => a.id === id)?.name ?? SET_NAMES[id])
+  const names = (id: SetId) => (id === 'yours' || id === 'student' ? SET_NAMES[id] : meta.approaches.find((a) => a.id === id)?.name ?? SET_NAMES[id])
 
   return (
     <>
@@ -117,7 +117,7 @@ function SeasonResults({ doc, meta, matrix, setId, yours, team: asked, onTeam }:
   return (
     <>
       <Section
-        title={`${setId === 'yours' ? 'Your weights' : meta.approaches.find((a) => a.id === setId)?.name ?? setId}, ${doc.season}`}
+        title={`${setId === 'yours' ? 'Your weights' : setId === 'student' ? SET_NAMES.student : meta.approaches.find((a) => a.id === setId)?.name ?? setId}, ${doc.season}`}
         aside={
           <label className="text-[13px] text-ink-3">
             Team{' '}
