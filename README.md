@@ -14,13 +14,13 @@ Every week, predictions for every game are locked before kickoff and committed t
 
 | Model | Games | Log loss | Brier |
 |---|---|---|---|
-| Market (vig-free moneyline) | 30 | 0.4828 | 0.1532 |
-| The Traditionalist | 30 | 0.5383 | 0.1785 |
-| The Analyst | 30 | 0.5322 | 0.1754 |
-| The Sharp | 30 | 0.5692 | 0.1923 |
-| The Student | 30 | 0.5293 | 0.1740 |
-| Elo | 30 | 0.5309 | 0.1761 |
-| Home team 57% | 30 | 0.7500 | 0.2782 |
+| Market (vig-free moneyline) | 71 | 0.5543 | 0.1874 |
+| The Traditionalist | 71 | 0.6010 | 0.2083 |
+| The Analyst | 71 | 0.5756 | 0.1972 |
+| The Sharp | 71 | 0.5828 | 0.2001 |
+| The Student | 71 | 0.5824 | 0.2001 |
+| Elo | 71 | 0.5656 | 0.1940 |
+| Home team 57% | 71 | 0.6931 | 0.2500 |
 
 Lower is better. A season of live games cannot rank models; see the backtest for intervals.
 
@@ -28,13 +28,13 @@ Lower is better. A season of live games cannot rank models; see the backtest for
 
 | Model | Games | Log loss | Δ vs market (90% CI) |
 |---|---|---|---|
-| Market (vig-free moneyline) | 5,834 | 0.6088 |  |
-| The Traditionalist | 5,834 | 0.6290 | +0.0201 (+0.0153 to +0.0248) |
-| The Analyst | 5,834 | 0.6243 | +0.0155 (+0.0120 to +0.0196) |
-| The Sharp | 5,834 | 0.6281 | +0.0193 (+0.0153 to +0.0240) |
-| The Student | 5,834 | 0.6236 | +0.0148 (+0.0113 to +0.0186) |
-| Elo | 5,834 | 0.6290 | +0.0201 (+0.0159 to +0.0241) |
-| Home team 57% | 5,834 | 0.6869 | +0.0780 (+0.0707 to +0.0843) |
+| Market (vig-free moneyline) | 5,876 | 0.6088 |  |
+| The Traditionalist | 5,876 | 0.6288 | +0.0200 (+0.0154 to +0.0244) |
+| The Analyst | 5,876 | 0.6225 | +0.0137 (+0.0104 to +0.0169) |
+| The Sharp | 5,876 | 0.6257 | +0.0169 (+0.0133 to +0.0209) |
+| The Student | 5,876 | 0.6227 | +0.0139 (+0.0106 to +0.0175) |
+| Elo | 5,876 | 0.6286 | +0.0198 (+0.0161 to +0.0239) |
+| Home team 57% | 5,876 | 0.6866 | +0.0778 (+0.0712 to +0.0847) |
 
 <!-- scorecard:end -->
 
