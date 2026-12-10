@@ -56,7 +56,7 @@ function ShiftRows({ shifts }: { shifts: Shift[] }) {
           verdict: s.direction === 'better' ? 'better' : 'worse',
         }))
         const f = formatterFor(unit)
-        return <RangeRow key={unit} rows={rows} format={f} formatDelta={(d) => (/sacks/i.test(unit) ? `${d < 0 ? '−' : '+'}${f(Math.abs(d))}` : f(d))} legend={false} vs="before" />
+        return <RangeRow key={unit} rows={rows} format={f} formatDelta={(d) => (/sacks/i.test(unit) ? `${d < 0 ? '−' : '+'}${Math.round(Math.abs(d) * 100)} pts` : f(d))} legend={false} vs="before" />
       })}
     </div>
   )
