@@ -32,6 +32,7 @@ Where to start:
 - [How a prediction is made](how-a-prediction-is-made.md): one real game, from the data to the 52%.
 - [How the predictions are scored](keeping-score.md): the record so far, live and over 21 past seasons.
 - [Team health](team-health.md): who is missing and how much it matters.
+- [Player analysis](player-analysis.md): who this matchup should help or hurt, and the backups stepping in.
 - [What runs when](what-runs-when.md): the weekly schedule and where each job runs.
 
 The short answer to "does it beat the market?" is no, and the project says so on every page: the

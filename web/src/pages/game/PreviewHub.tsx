@@ -8,6 +8,8 @@
 import type { ReactNode } from 'react'
 import { useSetTab } from '../../components/Tabs'
 import { EdgeCard } from '../../components/EdgeCard'
+import { BackupRow, ClaimCard } from '../../components/PlayerAnalysis'
+import { sortBackups } from '../../lib/playerAnalysis'
 import { Section } from '../../components/ui'
 import type { Game, Meta, Narrative } from '../../data/contract'
 import { spreadLabel } from '../../lib/format'
@@ -58,6 +60,87 @@ export function EdgeCardsSection({ g }: { g: Game }) {
           <EdgeCard key={s.team} side={s} colorOf={colorFor(g)} />
         ))}
       </div>
+    </Section>
+  )
+}
+
+const BACKUPS_SHOWN = 3
+
+/**
+ * M32: the players this matchup should help or hurt (only where 2016-2025 says the opponent's rank
+ * moves the odds of a big or hard game), then who steps in for the key starters out. Replaces the
+ * "Players to watch" list (Austin, 2026-12-08). The full list of replacements is on the Health tab.
+ */
+export function PlayersSection({ g }: { g: Game }) {
+  const pa = g.player_analysis
+  if (!pa) return null
+  const sides = [
+    { team: g.away, s: pa.away },
+    { team: g.home, s: pa.home },
+  ]
+  const anyClaims = sides.some((x) => x.s.claims.length > 0)
+  const anyBackups = sides.some((x) => x.s.backups.length > 0)
+  if (!anyClaims && !anyBackups && !sides.some((x) => x.s.checked.length > 0)) return null
+  return (
+    <Section
+      title="Players in this matchup"
+      help="A claim names a player whose opponent ranks among the league's five most generous (or stingiest) units against his kind of player this season, measured against what each player usually does. In 2016-2025 that moved the odds of a big (or hard) game by about 4 in 100, never more. A big game is half again his usual and 20 more yards (a quarterback 8 more expected points, a pass rusher one more pressure). Wide receivers get none: a defense's record against receivers doesn't repeat."
+      aside={anyBackups ? <More tab="health">Everyone who steps in</More> : undefined}
+    >
+      <div className="flex flex-col gap-5" data-testid="players-section">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {sides.map(({ team, s }) => (
+            <div key={team} className="min-w-0" data-testid={`players-${team}`}>
+              <h4 className="m-0 mb-1.5 flex items-center gap-2 text-[14px] font-semibold">
+                <span className="inline-block h-3 w-3 rounded-sm" style={{ background: colorFor(g)(team) }} />
+                {team}
+              </h4>
+              {s.claims.length > 0 ? (
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {s.claims.map((c) => (
+                    <ClaimCard key={`${c.gsis_id}-${c.kind}`} c={c} color={colorFor(g)(team)} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 text-[13px] text-ink-3">
+                  {s.checked.length > 0
+                    ? `Nothing stands out: ${s.checked.map((x) => x.name).join(', ')} face units near the middle of the league.`
+                    : 'Too early in the season to say.'}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+        {anyBackups && (
+          <div data-testid="preview-backups">
+            <h4 className="m-0 mb-1 text-[14px] font-semibold">Who steps in</h4>
+            <ul className="m-0 list-none p-0">
+              {sides.flatMap(({ team, s }) =>
+                sortBackups(s.backups)
+                  .slice(0, BACKUPS_SHOWN)
+                  .map((b) => <BackupRow key={`${team}-${b.slot}`} b={b} color={colorFor(g)(team)} team={team} />),
+              )}
+            </ul>
+            <p className="m-0 mt-1 text-[11.5px] text-ink-3">
+              A thin record is pulled toward how players from his draft round did in their first starts (2013-2025): below about 100 carries or 50 targets, a backup&apos;s own numbers barely predict his starts. Only a quarterback change is a big drop on average.
+            </p>
+          </div>
+        )}
+      </div>
+    </Section>
+  )
+}
+
+/** The game's Health tab: everyone stepping in for a full-strength starter who is out (M32). */
+export function StepsInSection({ g }: { g: Game }) {
+  const pa = g.player_analysis
+  const sides = pa ? [{ team: g.away, s: pa.away }, { team: g.home, s: pa.home }].filter((x) => x.s.backups.length > 0) : []
+  if (sides.length === 0) return null
+  return (
+    <Section title="Who steps in" help="For each full-strength starter who is out, the man the depth chart and the report have playing instead: his own record at the position's measure since last season against the starter's, and our read of the drop. A thin record is pulled toward how players from his draft round did in their first starts, 2013-2025. Linemen, linebackers and the secondary have no per-player measure we trust; their rows give the room's rank instead.">
+      <ul className="m-0 list-none p-0" data-testid="health-backups">
+        {sides.flatMap(({ team, s }) => sortBackups(s.backups).map((b) => <BackupRow key={`${team}-${b.slot}`} b={b} color={colorFor(g)(team)} team={team} />))}
+      </ul>
     </Section>
   )
 }
@@ -247,6 +330,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
     <div className="flex flex-col gap-10" data-testid="preview-hub">
       <Preview g={g} meta={meta} />
       <EdgeCardsSection g={g} />
+      <PlayersSection g={g} />
       <NewsSection g={g} />
       <div className={`grid grid-cols-1 gap-4 ${line ? 'md:grid-cols-2' : ''}`}>
         <LineTeaser g={g} />

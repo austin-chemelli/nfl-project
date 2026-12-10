@@ -12,7 +12,7 @@ import { YourPick } from '../components/YourPick'
 import { NarrativeSection } from './game/Narrative'
 import { Differ, StrongCallsOutcome } from './game/Differ'
 import { TheLine, hasLine } from './game/TheLine'
-import { PreviewHub } from './game/PreviewHub'
+import { PreviewHub, StepsInSection } from './game/PreviewHub'
 import { Books } from './game/Books'
 import { disagrees, hasBooks } from './game/books'
 import { Retro } from './game/Retro'
@@ -169,6 +169,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
       content: (
         <TabBody>
           <Injuries g={g} />
+          <StepsInSection g={g} />
         </TabBody>
       ),
     },

@@ -522,6 +522,10 @@ def for_game(
                     f"{_pct(c['rate'])}, against {_pct(c['rate_usual'])} in all games"
                 )
                 claims.append(c)
+        # one claim per kind: two rushers against the same line say the same thing twice
+        claims = [
+            c for i, c in enumerate(claims) if c["kind"] not in {x["kind"] for x in claims[:i]}
+        ]
         claims.sort(key=lambda c: -abs(c["rate"] - c["rate_usual"]))
         out[side] = {"claims": claims, "checked": checked}
     return out if any(v["checked"] for v in out.values()) else None
