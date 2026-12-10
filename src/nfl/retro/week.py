@@ -103,7 +103,7 @@ def _misread(games: list[RetroGame], names: dict[str, str]) -> list[RecapGame]:
                 away=g.away,
                 home=g.home,
                 value=round(ll, 3),
-                sentence=f"The Student gave {nm(e.pick)} {round(100 * e.p_pick)}% and {end}.",
+                sentence=f"The model gave {nm(e.pick)} {round(100 * e.p_pick)}% and {end}.",
             )
         )
     return out

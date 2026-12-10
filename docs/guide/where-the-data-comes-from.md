@@ -50,7 +50,7 @@ change, because a model that peeks at the future looks brilliant in a backtest a
 Houston at Pittsburgh, Week 13 (Sunday 2026-12-07). The Odds API first saw the game on November 26
 with Pittsburgh a 4.5-point underdog and a total around 42. By the Saturday lock, 16 snapshots
 later, Pittsburgh was a 2-point underdog and the total was 36.5. That 2.5-point move toward
-Pittsburgh is itself a measurement the Student uses (see
+Pittsburgh is itself a measurement the model uses (see
 [How a prediction is made](how-a-prediction-is-made.md)); the line itself is not.
 
 The site's freshness file shows when each source was last downloaded. On 2026-12-07 it read

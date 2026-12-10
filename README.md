@@ -1,10 +1,10 @@
-# nfl-project
+# I Suck at Sports Betting
 
-A weekly NFL preview and prediction tool, built to be educational first and market-aware second.
+A weekly NFL preview and prediction tool (this repo: `nfl-project`), built to be educational first and market-aware second. Site: <https://nfl-project-prod.web.app>.
 
-Several **approaches** look at the same evidence the way different kinds of fans do. The **Traditionalist** trusts records, momentum, rest and home crowds. The **Analyst** lives in EPA and quarterback play. The **Sharp** starts from the betting line. The **Student** has no opinions and learns only from results. Each approach comes in two flavors: a hand-set *persona* (what that fan believes) and a *fitted* version (what history says about the same evidence). The gap between them is the point: the Traditionalist, for example, weighs momentum about four times more than the data supports.
+Every game is shown through three predictions: **the market** (the betting line, the reference everything is scored against and never an input), **the model** (group weights learned from past results, walk-forward and calibrated), and **your own**, which a reader builds on the site's Build page by weighing the same evidence, scored in their browser and never part of the public record. Build also keeps three starting points, the **Traditionalist** (records, momentum, rest, home crowds), the **Analyst** (EPA and quarterback play) and the **Sharp** (line movement), with how each has done and where history disagrees with its beliefs.
 
-Every week, predictions for every game are locked before kickoff and committed to this repository with a SHA-256 hash, then scored publicly against the betting market. The scoring covers forecast quality, odds-weighted paper bets, closing-line value, and how often each approach was right when it disagreed with the market.
+Every week, predictions for every game are locked before kickoff and committed to this repository with a SHA-256 hash, then scored publicly against the betting market: forecast quality, odds-weighted paper bets, closing-line value, and how often the model was right when it disagreed with the market.
 
 ## Scorecard
 
@@ -14,13 +14,10 @@ Every week, predictions for every game are locked before kickoff and committed t
 
 | Model | Games | Log loss | Brier |
 |---|---|---|---|
-| Market (vig-free moneyline) | 30 | 0.4828 | 0.1532 |
-| The Traditionalist | 30 | 0.5383 | 0.1785 |
-| The Analyst | 30 | 0.5322 | 0.1754 |
-| The Sharp | 30 | 0.5692 | 0.1923 |
-| The Student | 30 | 0.5293 | 0.1740 |
-| Elo | 30 | 0.5309 | 0.1761 |
-| Home team 57% | 30 | 0.7500 | 0.2782 |
+| Market (vig-free moneyline) | 71 | 0.5543 | 0.1874 |
+| The model | 71 | 0.5824 | 0.2001 |
+| Elo (reference) | 71 | 0.5656 | 0.1940 |
+| Home team 57% (reference) | 71 | 0.6931 | 0.2500 |
 
 Lower is better. A season of live games cannot rank models; see the backtest for intervals.
 
@@ -28,13 +25,12 @@ Lower is better. A season of live games cannot rank models; see the backtest for
 
 | Model | Games | Log loss | Δ vs market (90% CI) |
 |---|---|---|---|
-| Market (vig-free moneyline) | 5,834 | 0.6088 |  |
-| The Traditionalist | 5,834 | 0.6290 | +0.0201 (+0.0153 to +0.0248) |
-| The Analyst | 5,834 | 0.6243 | +0.0155 (+0.0120 to +0.0196) |
-| The Sharp | 5,834 | 0.6281 | +0.0193 (+0.0153 to +0.0240) |
-| The Student | 5,834 | 0.6236 | +0.0148 (+0.0113 to +0.0186) |
-| Elo | 5,834 | 0.6290 | +0.0201 (+0.0159 to +0.0241) |
-| Home team 57% | 5,834 | 0.6869 | +0.0780 (+0.0707 to +0.0843) |
+| Market (vig-free moneyline) | 5,875 | 0.6089 |  |
+| The model | 5,875 | 0.6237 | +0.0149 (+0.0111 to +0.0185) |
+| Elo (reference) | 5,875 | 0.6287 | +0.0199 (+0.0158 to +0.0237) |
+| Home team 57% (reference) | 5,875 | 0.6866 | +0.0778 (+0.0713 to +0.0843) |
+
+The Traditionalist, the Analyst and the Sharp, the starting points on the site's Build page, are still locked, graded and committed in the lock files every week; their records are on Build.
 
 <!-- scorecard:end -->
 
@@ -42,7 +38,7 @@ Lower is better. A season of live games cannot rank models; see the backtest for
 
 - **Data:** nflverse play-by-play (1999–), schedules, FTN charting (2022–), injuries and depth charts; The Odds API for timestamped lines. Raw files are kept as immutable snapshots.
 - **Features:** about 60 point-in-time features (team strength, quarterback, health, form, rest and travel, venue, coaching, scheme, market), grouped into 15 higher-level groups whose inner weights are fitted from history.
-- **Approaches:** persona weights on the groups, a fitted flavor shrunk toward the persona, walk-forward fitting, calibration, and an ensemble.
+- **The model:** weights on the groups learned from results only, refitted each season on the seasons before, then calibrated. The starting points are the same machinery with a persona's weights, lightly fitted; they keep locking so their record stays continuous.
 - **Honesty rules:** every input carries a "known as of" timestamp, and a prediction may only use what was known before its lock. Leakage guards run as tests in CI. When results look too good, the first assumption is leakage; two leaks found that way are documented in [docs/journal.md](docs/journal.md).
 
 Design: [docs/architecture.md](docs/architecture.md) · decisions: [docs/adr/](docs/adr/) · feature groups: [docs/feature-groups.md](docs/feature-groups.md) · weekly operation: [docs/runbook.md](docs/runbook.md) · plan: [docs/tasks.md](docs/tasks.md).
@@ -58,7 +54,7 @@ uv run pytest -q
 
 ## Limits
 
-Observational data, small samples, and an efficient market: a single season of live games can't rank models, and no approach here beats the betting line in the backtest. That is a result, not a bug. No real-money betting.
+Observational data, small samples, and an efficient market: a single season of live games can't rank models, and nothing here, the model included, beats the betting line in the backtest. That is a result, not a bug. No real-money betting.
 
 ## Credits and license
 

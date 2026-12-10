@@ -45,7 +45,7 @@ flowchart LR
 Not much, on purpose. The ratings become one **news adjustment** per game, in points, capped at
 1.5 either way (about 5 percentage points of win chance). It covers what the football numbers can't
 know yet: a quarterback ruled out, a run of starters hurt, a must-win. Every approach takes the same
-adjustment. The site also shows a "football only" spread, the Student's number without the news.
+adjustment. The site also shows a "football only" spread, the model's number without the news.
 
 ## A real example
 
