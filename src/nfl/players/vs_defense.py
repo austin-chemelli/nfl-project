@@ -67,6 +67,7 @@ KINDS: dict[str, Kind] = {
     "te": Kind("te", "receiving", "receiving yards", "defense against tight ends", 15.0, 20.0, 1.5),
     "edge": Kind("edge", "pass rush", "pressures", "protection", 1.0, 1.0, 1.5),
 }  # fmt: skip
+ORDER = {"rb": 0, "wr": 1, "te": 2, "qb": 3, "edge": 4}  # how a team's claims are listed
 PER_TEAM = {"qb": 1, "rb": 1, "te": 1, "edge": 2}  # players checked per team and kind
 # the team page's "lately" view: players per kind, and the words for each kind's stat ('wr' is
 # descriptive only: no claims, see the module docstring)
@@ -590,7 +591,8 @@ def for_game(
         claims = [
             c for i, c in enumerate(claims) if c["kind"] not in {x["kind"] for x in claims[:i]}
         ]
-        claims.sort(key=lambda c: -abs(c["rate"] - c["rate_usual"]))
+        # skill positions first (Austin, 2026-12-10), then by how much the band moves the odds
+        claims.sort(key=lambda c: (ORDER.get(c["kind"], 9), -abs(c["rate"] - c["rate_usual"])))
         out[side] = {"claims": claims, "checked": checked}
     return out if any(v["checked"] for v in out.values()) else None
 

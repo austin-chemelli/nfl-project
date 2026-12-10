@@ -34,7 +34,11 @@ quarterbacks against a bad pass defense 26% against 21%. Wide receivers and tigh
 claims: a defense's record against receivers doesn't repeat from week to week, tight ends' odds
 move too little, and which receivers line up in the slot is only published after the season.
 
-## Who steps in
+## Key absences and who steps in
+
+Under the matchup claims, the Preview lists each team's key players who are out or in doubt.
+The game's Health tab and the team's Players tab go further:
+
 
 For each starter who is out, the man the depth chart has playing instead, his own record since last
 season against the starter's, and a plain read: a big drop, some drop, about the same. A backup

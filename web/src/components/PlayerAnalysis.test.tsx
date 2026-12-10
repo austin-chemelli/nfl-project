@@ -66,3 +66,28 @@ describe('team Players tab', () => {
     expect(screen.getAllByTestId(/^backup-/).map((r) => r.getAttribute('data-testid'))).toEqual(['backup-LDE', 'backup-LG'])
   })
 })
+
+describe('Key absences', () => {
+  it("lists each team's key players out or in doubt, ruled out first, and says when everyone is available", async () => {
+    const { KeyAbsences } = await import('../pages/game/PreviewHub')
+    const st = (o: Record<string, unknown>) => ({ slot: 'QB', unit: 'offense', player: 'X', grp: 'QB', value_pts: null, status: null, reserve: false, p_play: 1, missing_pts: null, doubt: false, depth: [], key: true, weight: 1, ...o })
+    const g = {
+      game_id: 'g', week: 14, home: 'DET', away: 'TEN',
+      health: {
+        home: { health: 0.9, missing_pts: 0, full_pts: 1, out: 2, key_out: 2, reported: true, starters: [
+          st({ slot: 'WR1', player: 'Questionable Guy', status: 'Questionable', p_play: 0.7 }),
+          st({ slot: 'LDE', player: 'Aidan Hutchinson', status: 'IR', reserve: true, p_play: 0, eligible_week: 16 }),
+          st({ slot: 'RB', player: 'Not Key', status: 'Out', p_play: 0, key: false }),
+          st({ slot: 'TE', player: 'Long Gone', status: 'IR', reserve: true, p_play: 0, eligible_week: 7 }),
+          st({ slot: 'QB', player: 'Jared Goff' }),
+        ] },
+        away: { health: 1, missing_pts: 0, full_pts: 1, out: 0, key_out: 0, reported: true, starters: [st({ player: 'Cam Ward' })] },
+      },
+    } as never
+    const { MemoryRouter } = await import('react-router')
+    render(<MemoryRouter><KeyAbsences g={g} /></MemoryRouter>)
+    const det = screen.getByTestId('absences-DET')
+    expect(within(det).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Aidan Hutchinson LDE · IR, eligible Wk 16', 'Long Gone TE · IR, could return', 'Questionable Guy WR · questionable'])
+    expect(screen.getByTestId('absences-TEN')).toHaveTextContent('Every key player is available.')
+  })
+})

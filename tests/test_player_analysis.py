@@ -233,3 +233,13 @@ def test_backup_without_recent_snaps_keeps_his_draft_band():
     )
     [e2] = B.for_starters(starters, _gf(), pri, 2026, cut)
     assert e2["measure"]["prior_band"] == "all"  # no id to go on: the all-bands prior, said as such
+
+
+def test_claims_list_skill_positions_first():
+    rows = _prod().to_dicts()
+    qb = [{**r, "kind": "qb", "pid": f"qb_{r['team']}", "name": f"QB {r['team']}",
+           "y": 12.0 if r["opp"] == "BBB" else 2.0} for r in rows]  # fmt: skip
+    pu = V.with_usual(pl.DataFrame(rows + qb))
+    hist = {**HIST, **{("qb", b): {**v} for (k, b), v in HIST.items()}}
+    out = V.for_game(pu, _game("BBB", "AAA"), hist)
+    assert [c["kind"] for c in out["away"]["claims"]] == ["rb", "qb"]
