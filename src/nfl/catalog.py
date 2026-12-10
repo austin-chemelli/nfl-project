@@ -82,6 +82,7 @@ TABLES: tuple[Table, ...] = (
     Table("candidates", "mart", "the candidates ledger: every second-level candidate's gates and verdict (append-only)"),
     Table("team_week", "derived", "SQL model: plays aggregated per season, week, game, team and side (off/def)"),
     Table("team_split_week", "derived", "SQL model: team_week split by situation (blitz, box, play action, down, field zone, opponent tier ...), with and without, per unit"),
+    Table("team_phase_week", "derived", "SQL model: one row per team-game by phase (scrimmage, passing, rushing, sacks, turnovers, special teams, the starting QB), both sides; recent form (M34)"),
     Table("upset_conditions", "derived", "SQL model: per game and team, the role (dog/fav), size bucket and the five upset conditions met"),
 )  # fmt: skip
 
