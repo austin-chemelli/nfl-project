@@ -785,6 +785,7 @@ def write_team_files(
     injuries: list[dict] | None = None,
     health: dict | None = None,
     analysis: dict | None = None,
+    form: dict | None = None,
 ) -> None:
     """ADR 0021: staff and tendency files for the team pages, one per team, for the current season
     only. Like the league's, a failure here never stops a site build; the last files stay.
@@ -813,9 +814,40 @@ def write_team_files(
             body["health"] = (health or {}).get(team)  # M24.7: how far from full strength
             body["leaders"] = lead.get(_canon_code(team))  # M31.7, ADR 0036: games played
             body["analysis"] = (analysis or {}).get(team)  # M32: lately, who steps in
+            body["form"] = (form or {}).get(_canon_code(team))  # M34: recent form, None = quiet
             _write(paths.site / "team" / f"{team}.json", body, compact=True)
     except (Exception, pl.exceptions.PanicException) as e:  # noqa: BLE001
         print(f"site: team files failed, continuing: {e!r}")
+
+
+def _coming_week(games: pl.DataFrame, now: datetime) -> int:
+    """The week of the next game not yet kicked off (the season's last week when none is left)."""
+    up = games.filter(pl.col("kickoff_utc") > now)
+    return int(up["week"].min()) if not up.is_empty() else int(games["week"].max())
+
+
+def _form(paths: Paths, season: int, week: int, now: datetime, games: pl.DataFrame) -> dict | None:
+    from nfl import trends
+
+    try:  # a polars panic is a BaseException, which _safe doesn't catch
+        return trends.site_file(paths, season, week, now, games)
+    except pl.exceptions.PanicException as e:
+        print(f"site: recent form failed, continuing: {e!r}")
+        return None
+
+
+def _game_form(form: dict | None, teams: dict, g: dict, now: datetime) -> dict | None:
+    """Both teams' recent form on a game not yet kicked off in the week the file describes."""
+    if form is None or g["week"] != form["as_of_week"] or g["kickoff_utc"] is None:
+        return None
+    if g["kickoff_utc"] <= now:
+        return None
+    side = lambda t: (teams.get(_canon_code(t)) or {}).get("stories", [])
+    return {
+        "as_of_week": form["as_of_week"],
+        "home": side(g["home_team"]),
+        "away": side(g["away_team"]),
+    }
 
 
 def _season_leaders(paths: Paths, season: int, games: pl.DataFrame) -> dict:
@@ -901,6 +933,10 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
         "weather": feats.filter(pl.col("feature") == WEATHER_FEATURE) if not feats.is_empty() else feats,
     }  # fmt: skip
 
+    # recent form (M34): context only, computed once as of the coming week; a failure costs it alone
+    form = _safe(_form, None, paths, season, _coming_week(games, now), now, games)
+    form_teams = (form or {}).get("teams", {})
+
     n_weeks = 0
     for (week,), wk in games.group_by(["week"], maintain_order=True):
         wk = wk.sort("kickoff_utc", "game_id")
@@ -926,6 +962,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
             for c in lineup_conflicts(detail):  # the field and the report must agree
                 print(f"site: {g['game_id']}: lineup disagrees with the injury report: {c}")
             detail["today"] = today.get(g["game_id"])
+            detail["form"] = _game_form(form, form_teams, g, now)  # M34: upcoming games only
             detail["matchups"] = _safe(game_matchups, None, matchup_ctx, g, conditions)
             detail["paths"] = _safe(game_paths, None, conditions, g)
             detail["paths_outcome"] = _safe(game_paths_outcome, None, conditions, g)
@@ -952,11 +989,9 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
         )  # fmt: skip
         n_weeks += 1
 
-    current_week = (
-        int(games.filter(pl.col("kickoff_utc") > now)["week"].min())
-        if not games.filter(pl.col("kickoff_utc") > now).is_empty()
-        else int(games["week"].max())
-    )
+    current_week = _coming_week(games, now)
+    if form is not None:
+        _write(site / "trends.json", form, compact=True)
     _write(
         site / "meta.json",
         {
@@ -1006,7 +1041,10 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
             _write(site / "teams.json", teams, compact=True)  # 236 KB at indent=1, 178 KB compact
     except Exception as e:  # noqa: BLE001
         print(f"site: teams.json failed, continuing: {e!r}")
-    write_team_files(paths, season, current_week, games, claims, injuries, health, pa_teams)
+    write_team_files(
+        paths, season, current_week, games, claims, injuries, health,
+        analysis=pa_teams, form=form_teams,
+    )  # fmt: skip
     try:
         write_retro(paths, season)
     except Exception as e:  # noqa: BLE001  retros must never break the site build

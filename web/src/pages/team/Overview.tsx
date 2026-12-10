@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Help } from '../../components/Help'
 import { teamDotVars } from '../../lib/teamColors'
-import type { LeagueFile, SimilarFile, TeamsFile } from '../../data/contract'
+import type { LeagueFile, SimilarFile, TeamForm, TeamsFile } from '../../data/contract'
 import { ordinal, fmtValue } from '../league/helpers'
 import { FlagCards, HistoryLede } from '../league/FlagCards'
 import { fmtProb, winsRange } from '../league/playoffs'
 import { Spark } from '../league/Spark'
 import { hasSpark } from '../league/context'
+import { TeamLately } from './Lately'
 import { extremes, pctOf, standing, type Extreme, type Standing } from './overview'
 
 function Section({ title, lede, help, children }: { title: string; lede?: ReactNode; help?: string; children: ReactNode }) {
@@ -114,7 +115,7 @@ function Group({ title, rows, team }: { title: string; rows: Extreme[]; team: Te
 }
 
 /** M18.3. `league` and `similar` are undefined when those files are missing: their sections drop. */
-export function Overview({ code, teams, league, similar }: { code: string; teams?: TeamsFile; league?: LeagueFile; similar?: SimilarFile }) {
+export function Overview({ code, teams, league, similar, form }: { code: string; teams?: TeamsFile; league?: LeagueFile; similar?: SimilarFile; form?: TeamForm | null }) {
   const stand = league ? standing(league, code) : null
   const team = teams && Object.hasOwn(teams.teams, code) ? teams.teams[code] : undefined
   const ex = teams ? extremes(teams, code) : null
@@ -126,6 +127,7 @@ export function Overview({ code, teams, league, similar }: { code: string; teams
           <Stand s={stand} />
         </Section>
       )}
+      <TeamLately form={form} />
       {team && ex && (ex.best.length > 0 || ex.worst.length > 0) && (
         <Section
           title="Best and worst"

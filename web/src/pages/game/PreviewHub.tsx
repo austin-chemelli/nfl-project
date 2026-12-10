@@ -17,6 +17,7 @@ import { dayOf, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } fro
 import { hasLine } from './TheLine'
 import { disagrees } from './books'
 import { Preview } from './Preview'
+import { Lately } from './Lately'
 
 function More({ tab, children }: { tab: string; children: ReactNode }) {
   const setTab = useSetTab()
@@ -350,6 +351,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
   return (
     <div className="flex flex-col gap-10" data-testid="preview-hub">
       <Preview g={g} meta={meta} />
+      <Lately g={g} />
       <EdgeCardsSection g={g} />
       <PlayersSection g={g} />
       <KeyAbsences g={g} />

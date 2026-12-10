@@ -28,10 +28,10 @@ function withoutLeague(): string {
 }
 
 describe('League page, playoff tabs', () => {
-  it('shows the five tabs in order, Playoff odds first and selected, and a summary strip', async () => {
+  it('shows the six tabs in order, Playoff odds first and selected, and a summary strip', async () => {
     renderRoute('/league')
     const tabs = await screen.findAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Playoff odds', 'Team charts', 'Standings', 'Games that matter', 'Similar seasons'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Playoff odds', 'Team charts', 'Who has changed', 'Standings', 'Games that matter', 'Similar seasons'])
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     const strip = await screen.findByRole('group', { name: 'League summary' })
     expect(within(strip).getAllByRole('button')).toHaveLength(4)
