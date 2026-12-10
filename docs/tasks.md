@@ -685,7 +685,7 @@ Plan: `.notes/hub/plans/player-analysis.md`. Analysis instead of lists: who migh
 - **M32.4 Preview.** *Built 2026-12-10 (Austin: decision 1 (a)).* "Players in this matchup": claims per team, one per kind, skill positions first; then "Key absences" (Austin's look, 2026-12-10); the game Health tab lists every replacement.
 - **M32.7 How they'll attack.** *Built 2026-12-10 (Austin: show interesting insights even when they barely move outcomes; ADR 0037 amendment).* `players/styles.py`: defense habits in the top or bottom five (target funnels opponent-adjusted, blitz, pressure, contested, yards after the catch) paired with receivers' target maps; Preview section and team Players tab; `curate` keeps `pass_location`, `run_location`, `run_gap`.
 - **M32.5 Team page.** *Built 2026-12-10 (decision 2 (a)).* One Players tab: lately, this week's claims, who steps in, then Health and the season leaders; `?tab=health` opens it.
-- **M32.6 Close.** Guide page (`docs/guide/team-health.md` or a new player-analysis page), journal, state.
+- **M32.6 Close.** *Done 2026-12-10:* Guide page `docs/guide/player-analysis.md` (with how they'll attack), journal, state; #82 and #83 merged.
 
 ## M34: Recent form (Austin, 2026-12-10; track `recent-form`)
 

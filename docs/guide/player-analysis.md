@@ -39,10 +39,12 @@ move too little, and which receivers line up in the slot is only published after
 Some things about a defense repeat from week to week: where offenses throw on it compared with
 their own habits (short over the middle, behind the line, deep, to running backs), how often it
 blitzes or gets pressure, how many throws it contests. Each receiver has a style too: where his
-targets come from. The Preview pairs the defense's standouts with the receiver they meet, e.g.
-"Offenses throw to running backs against MIA 4 points more often than they usually do (the most
-in the league). D'Andre Swift sees 3.3 targets a game" (as of Week 14), and draws each top
-receiver's target map. In 2016-2025 these pairings didn't change a receiver's targets or yards,
+targets come from. The Preview shows each defense's standouts as short rows (the value and a dot
+for where it ranks in the league; e.g. MIA, Week 14: throws to running backs +4 points over what
+offenses usually do, the most in the league), and under them a grid of each top receiver's share
+of targets by area. A ▲ or ▼ marks the areas the defense gives up more or less, and the receiver
+who lives there is outlined; the full sentence is in the tooltip. Players ruled out are left off.
+In 2016-2025 these pairings didn't change a receiver's targets or yards,
 so the section reads as style, not a forecast.
 
 ## Key absences and who steps in
