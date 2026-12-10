@@ -1190,3 +1190,4 @@ Same day, Austin's calls on the plan (2026-12-02): browser login only, with the 
 - The offense picks who gets the ball. One game's target share swings ±7.6 points by chance against 1-2 points of habit.
 - Week 14: 2-4 habits named per side, e.g. "Offenses throw to running backs against MIA 4 points more often than they usually do (the most in the league). D'Andre Swift sees 3.3 targets a game."
 **Lesson.** When a matchup doesn't predict, it can still be worth reading as style. The page has to say which it is, in the lede and not only in the help.
+**Austin's look (same day): too wordy.** Each habit is now one row (label, value, a dot on a league rank track, badge) with the sentence in the tooltip, and the receivers are a heat grid of target shares whose columns the habits mark (▲ gives up more, ▼ less) with the paired receiver's cell ringed. The key line and the long ledes are gone.
