@@ -2,13 +2,13 @@
  * How they'll attack (M32.7, Austin 2026-12-10): each defense's habits that stand out (where
  * opponents throw on it, blitz, pressure, contested throws, yards after the catch) and every top
  * receiver's target map. Austin (2026-12-10, second look): too wordy, lean on visuals. So each
- * habit is one compact row (label, value, where it ranks), the template sentence moves to the
+ * habit is one compact row (label, value, where it ranks; no repeat badge, Austin 2026-12-10), the
+ * template sentence moves to the
  * tooltip, and the receivers are a heat grid whose columns the defense's area habits mark: the
  * pairing reads off the grid. Style, not a forecast. Numbers from the JSON.
  */
 import type { AttackLine, AttackReceiver, AttackSide } from '../data/contract'
 import { AREA_ORDER } from '../lib/playerAnalysis'
-import { Badge } from './PlayerAnalysis'
 
 const HEAD: Record<string, string> = { behind: 'Screens', outside_short: 'Short out', middle_short: 'Short mid', deep: 'Deep' }
 const HEAD_TIP: Record<string, string> = {
@@ -71,7 +71,6 @@ function HabitRow({ l, color }: { l: AttackLine; color: string }) {
       </span>
       <span className="flex items-center gap-2">
         <RankTrack l={l} color={color} />
-        <span className="w-12 text-right"><Badge badge={l.badge} r={l.repeat_r} /></span>
       </span>
     </li>
   )
@@ -156,7 +155,7 @@ export function AttackColumn({ side, color }: { side: AttackSide; color: string 
         <ul className="m-0 list-none divide-y divide-line p-0">
           <li className="grid grid-cols-[minmax(0,1fr)_auto] pb-0.5 text-[10.5px] text-ink-3" aria-hidden>
             <span>Stands out about {side.defense}&apos;s defense</span>
-            <span className="pr-14">less · rank · more</span>
+            <span>less · rank · more</span>
           </li>
           {side.lines.map((l) => (
             <HabitRow key={l.habit} l={l} color={color} />

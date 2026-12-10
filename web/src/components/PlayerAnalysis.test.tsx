@@ -93,7 +93,7 @@ describe('Key absences', () => {
 })
 
 describe("How they'll attack", () => {
-  it('shows each habit as a short row with its badge, marks the area column and rings the receiver who lives there', async () => {
+  it('shows each habit as a short row without a badge, marks the area column and rings the receiver who lives there', async () => {
     const { AttackColumn } = await import('./HowTheyAttack')
     const side = {
       offense: 'CHI', defense: 'MIA',
@@ -109,7 +109,7 @@ describe("How they'll attack", () => {
     expect(within(short).getByRole('img', { name: '4th most of 32' })).toBeInTheDocument()
     const blitz = screen.getByTestId('habit-blitz')
     expect(blitz).toHaveTextContent('22%lg 31%')
-    expect(within(blitz).getByText('stable')).toBeInTheDocument()
+    expect(within(blitz).queryByText('stable')).toBeNull()
     expect(within(blitz).getByRole('img', { name: '3rd least of 32' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Short out' })).toHaveTextContent('▲ Short out')
     const row = screen.getByRole('img', { name: /Colston Loveland's targets: behind the line 16%, short throws to the outside 39%, short throws over the middle 28%, deep 16%/ })

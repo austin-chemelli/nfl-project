@@ -123,7 +123,7 @@ export function HowTheyAttack({ g }: { g: Game }) {
   return (
     <Section
       title="How they'll attack"
-      help="What stands out about each defense this season (top or bottom five in the league): where opponents throw on it compared with what those offenses usually do, how often it blitzes or gets pressure, how many throws it contests, how much it gives up after the catch. Below it, where each top receiver's targets come from (share of his targets by area; ▲ marks an area the defense gives up more than usual, ▼ less, and the ringed cell is the receiver who lives there). Hover any row for the full sentence. These habits repeat from week to week (the badge says how well), but in 2016-2025 pairing them with a receiver's style didn't change his targets or yards: this is how the game may look, not a forecast."
+      help="What stands out about each defense this season (top or bottom five in the league): where opponents throw on it compared with what those offenses usually do, how often it blitzes or gets pressure, how many throws it contests, how much it gives up after the catch. Below it, where each top receiver's targets come from (share of his targets by area; ▲ marks an area the defense gives up more than usual, ▼ less, and the ringed cell is the receiver who lives there). Hover any row for the full sentence. These habits repeat from week to week, but in 2016-2025 pairing them with a receiver's style didn't change his targets or yards: this is how the game may look, not a forecast."
     >
       <p className="mb-3 mt-0 max-w-3xl text-[13px] text-ink-2">What each defense invites, and where each receiver gets the ball. Style, not a forecast.</p>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2" data-testid="how-they-attack">
