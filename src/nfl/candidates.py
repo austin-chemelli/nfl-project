@@ -314,6 +314,29 @@ FEATURE_CANDIDATES: tuple[Candidate, ...] = (
         "Points per game the offense's strengths gain against this defense's weaknesses, summed over situations.",
         "plays + FTN charting", 2022, "M25.8: the matchups' own test for joining a group.",
     ),
+    # M33, the market-gap study (ADR 0038): quarterback changes and recent form
+    _feature_candidate(
+        "qb_delta", "strength.qb_delta", "quarterback", 1, "Starter against the season's quarterbacks",
+        "The projected starter's rating minus the dropback-weighted rating of the starters behind the team's season numbers.",
+        "plays (passers, qb_epa) + depth chart", 2006,
+        "M33: team numbers carry whoever threw for the team; the market re-bases them when a backup takes over.",
+    ),
+    _feature_candidate(
+        "net_epa_l4", "strength.net_epa_l4", "form", 1, "Last four games, opponent-adjusted",
+        "Net EPA per play over the team's last four games, each adjusted for the opponent's season to date.",
+        "plays", 2006, "M33: does recent play predict better than the season?",
+    ),
+    _feature_candidate(
+        "net_epa_l4_gap", "strength.net_epa_l4_gap", "form", 1, "Last four games against the season",
+        "Opponent-adjusted net EPA per play over the last four games minus the season's.",
+        "plays", 2006, "M33: recent form as a departure from the season.",
+    ),
+    _feature_candidate(
+        "qb_form_gap", "strength.qb_form_gap", "form", 1, "Form since a quarterback change",
+        "The last four games against the season, counted only when the starter isn't the season's main passer.",
+        "plays + depth chart", 2006,
+        "M33: Austin's Minnesota case (Kirk Cousins). Found by looking at a subset; a decision in plans/market-gap.",
+    ),
     *(
         _feature_candidate(
             f"edge_{sp}", f"matchup.edge_{sp}", "offense", 1, f"Matchup edge: {sp.replace('_', ' ')}",

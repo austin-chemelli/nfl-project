@@ -4,7 +4,8 @@
 for an upcoming game that's the depth chart's QB1. When the starter is in doubt (on the injury report
 with a game status), or the team's usual starter is listed but not charted first, we rescore the game
 with the other quarterback: his `strength.qb_epa` and `qb_cpoe` computed exactly as the features
-compute them (`qb.compute` with him named as the starter), `availability.qb1_out` set to whether the
+compute them (`qb.compute` with him named as the starter, which also moves `strength.qb_delta`, the
+starter against the quarterbacks behind the team's numbers), `availability.qb1_out` set to whether the
 charted QB1 sits, and `availability.qb_change` to whether he differs from last game's starter. Every
 approach is rescored with its locked artifact. This is our model's sensitivity, not the market's, and
 it never changes a locked row.
