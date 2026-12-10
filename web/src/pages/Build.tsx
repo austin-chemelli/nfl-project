@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { FinePrint } from '../components/FinePrint'
 import { Card, Loaded, Page, Section } from '../components/ui'
-import { useDiyMatrix, useMeta } from '../data/api'
+import { useDiyMatrix, useMeta, useTracker } from '../data/api'
 import type { DiyMatrix, Meta } from '../data/contract'
 import { decodeWeights, encodeWeights, evaluate, normalize, personaWeights, pointsFromWeights, weightsFor, type GroupWeights } from '../diy'
 import { BudgetDonut } from './build/charts'
@@ -11,11 +11,14 @@ import { blankPoints, headingShares, rampColor } from './build/points'
 import { Aging, Bets, ByContext, Calibration, Divergence, FitTowardYou, Headline, SeasonByseason, type Baseline } from './build/Results'
 import { HeldOut } from './build/HeldOut'
 import { SavePanel } from './build/SavePanel'
+import { PersonaHistory } from './build/PersonaHistory'
+import { SplitThisWeek } from './build/SplitThisWeek'
+import { StartingPoints } from './build/StartingPoints'
 import { migrate, useSaved } from '../you/store'
+import { PERSONAS } from '../lib/models'
 
 const HIDDEN_SEASONS = 3
 const SETTLE_MS = 250
-const PERSONAS = ['traditionalist', 'analyst', 'sharp'] as const
 
 const personaName = (meta: Meta, matrix: DiyMatrix, id: string) => meta.approaches.find((a) => a.id === id)?.name ?? matrix.personas[id]?.name ?? id
 
@@ -25,7 +28,7 @@ export default function BuildPage() {
   return (
     <Page
       title="Build your own approach"
-      lede="Spend attention points on what you think wins games, see how those beliefs would have done in every game since 2005, and save them as your own line beside the approaches."
+      lede="Spend attention points on what you think wins games, or start from one of three kinds of fan, see how those beliefs would have done in every game since 2005, and save them as your own line beside the model and the market."
     >
       <Loaded q={meta} what="the groups">
         {(m) => <Loaded q={matrix} what="the game matrix">{(mx) => <Builder meta={m} matrix={mx} />}</Loaded>}
@@ -36,6 +39,7 @@ export default function BuildPage() {
 
 function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
   const [sp, setSp] = useSearchParams()
+  const tracker = useTracker()
   const active = useMemo(() => matrix.groups.filter((g) => !matrix.inactive.includes(g)), [matrix])
   const groups = meta.groups.groups.filter((g) => matrix.groups.includes(g.id))
   const context = meta.groups.groups.filter((g) => g.context_only)
@@ -130,6 +134,7 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
 
   return (
     <>
+      <div id="build-top" className="scroll-mt-20" />
       <Section title="Start from">
         <div className="flex flex-wrap gap-2">
           {presets.map((p) => (
@@ -222,15 +227,26 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
         </div>
       )}
 
+      <StartingPoints
+        meta={meta}
+        tracker={tracker.data}
+        onStart={(id) => {
+          update(pointsFromWeights(personaWeights(id, matrix), matrix.groups))
+          document.getElementById('build-top')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) // absent in jsdom
+        }}
+      />
+      <PersonaHistory meta={meta} />
+      <SplitThisWeek meta={meta} />
+
       <FinePrint label="How your line is scored">
         <p>
           Your points become weights that add up to 1 (Market behavior is held to 20%). Each game's groups are the same numbers every approach is built from: each group's parts are weighed by a fit on past seasons only, the same for everyone. Your weights times those numbers give a lean, and a calibration fitted on every earlier season turns the lean into a win chance, so loud or quiet weights don't change how confident the line is, only what it leans on.
         </p>
         <p>
-          Home field counts only at a real home game: at a neutral site it is zero, and so are the venue parts, as for every approach. Market behavior is line movement only (the Sharp's own reading also fades the public's side).
+          Home field counts only at a real home game: at a neutral site it is zero, and so are the venue parts, as for the model and every starting point. Market behavior is line movement only (the Sharp's own reading also fades the public's side).
         </p>
         <p>
-          The backtest runs 2005 to {lastSeason}, every season scored with what was known before it. Your saved line is scored on this season's games in your browser from the same inputs the approaches read at each lock. It is never locked, graded on the public tracker, or bet in the paper ledger, and nothing leaves this browser. A link shares the weights, not the line.
+          The backtest runs 2005 to {lastSeason}, every season scored with what was known before it. Your saved line is scored on this season's games in your browser from the same inputs the model read at each lock. It is never locked, graded on the public tracker, or bet in the paper ledger, and nothing leaves this browser. A link shares the weights, not the line.
         </p>
       </FinePrint>
     </>

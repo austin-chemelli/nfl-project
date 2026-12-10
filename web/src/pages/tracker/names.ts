@@ -14,5 +14,6 @@ export function sentenceName(meta: Meta, id: string): string {
   return `the ${label(id)} line`
 }
 
-export const KEY_LINES = ['traditionalist', 'analyst', 'sharp', 'student', 'market_baseline'] as const
+/** The lines the tracker leads with (M35): the model and the market; the personas' records are on Build. */
+export const KEY_LINES = ['student', 'market_baseline'] as const
 export const REF_LINES = ['elo_v0', 'home_naive'] as const

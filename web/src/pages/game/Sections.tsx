@@ -13,30 +13,32 @@ import { fmtUnit, pct, pts, ptsFor, ptsSide, ptsToward, spreadLabel } from '../.
 import { approachOf, groupOf } from '../../lib/meta'
 import { isScored, splitFeature } from '../../lib/scored'
 import { ScoredTag } from '../../components/ScoredTag'
-import { isReference, SHORT } from '../../lib/models'
+import { isReference, SHORT, theName, theNameLower } from '../../lib/models'
+import { Link } from 'react-router'
 import { Unofficial } from '../../you/YouBar'
 import { useHeadline } from '../../you/current'
 import {
-  byUnit, contribOrder, contributionItems, dotModels, edgeRows, featureContribRows, lineMoveChip, marketSource, previewRows, tape, tendencyBlocks,
+  byUnit, contribOrder, contributionItems, dotModels, edgeRows, featureContribRows, marketSource, previewRows, tape, tendencyBlocks,
 } from './helpers'
 
-// ----------------------------------------------------------------------- approaches vs market
+// ----------------------------------------------------------------- the model and you vs market (M35)
 
 export function ApproachesVsMarket({ g, meta }: { g: Game; meta: Meta }) {
   const rows = dotModels(g.models)
   const mkt = g.market?.p_home ?? g.models.market_baseline?.p_home ?? null
   const label = (m: string) => SHORT[m] ?? m
   const source = marketSource(g.market)
+  const title = rows.includes('you') ? 'The market, the model and you' : 'The market and the model'
   if (rows.length === 0)
     return (
-      <Section title="What each approach thinks">
+      <Section title={title}>
         <p className="text-ink-2">
-          No approach forecasts for this game yet: it hasn't been locked or scored. The market{mkt != null ? ` gives ${g.home} ${pct(mkt)}` : ' has no line yet'}.
+          No forecast for this game yet: it hasn't been locked or scored. The market{mkt != null ? ` gives ${g.home} ${pct(mkt)}` : ' has no line yet'}.
         </p>
       </Section>
     )
   return (
-    <Section title="What each approach thinks" help="Each dot is one forecast of the home team's chance of winning. The gray line is the betting market, the benchmark everything is compared with.">
+    <Section title={title} help="Each dot is one forecast of the home team's chance of winning. The gray line is the betting market, the benchmark everything is compared with. Elo, a simple rating, is a reference.">
       <ProbStrip
         home={g.home}
         market={mkt}
@@ -46,7 +48,7 @@ export function ApproachesVsMarket({ g, meta }: { g: Game; meta: Meta }) {
         <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr>
-              <th className={th}>Model</th>
+              <th className={th}>Line</th>
               <th className={th}>{g.home} win</th>
               <th className={th}>Spread</th>
               <th className={th}>vs market</th>
@@ -94,7 +96,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
   const [picked, setSel] = useState<string | null>(null)
   const sel = picked ?? ((opts as readonly string[]).includes(headline) ? headline : opts[0] ?? '')
   if (opts.length === 0) {
-    return <Section title="Why they lean the way they do"><p className="text-ink-2">No contribution breakdown for this game.</p></Section>
+    return <Section title="Why it leans the way it does"><p className="text-ink-2">No contribution breakdown for this game.</p></Section>
   }
   const cur = contrib[sel] ? sel : opts[0]
   const cm = contrib[cur]
@@ -106,22 +108,20 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
   // field; read the approach the same way so its bars line up with the outline
   const moved = g.neutral_site ? new Map(previewRows(g, meta, cur).map((r) => [r.id, r.overlay])) : null
   const value = (id: string, pp: number) => (moved && (id === 'home_field' || id === 'venue_weather') ? moved.get(id) ?? pp : pp)
-  const chip = cur === 'sharp' ? lineMoveChip(g) : null
-  // One scale for every approach so switching tabs doesn't rescale the bars.
+  // One scale for both lines so switching doesn't rescale the bars.
   const domain = Math.max(1, ...opts.flatMap((o) => contributionItems(contrib[o], meta).map((i) => Math.abs(i.pp))), ...[...history.values()].map((v) => Math.abs(v ?? 0))) * 1.25
   const groups = Object.keys(cm.groups).sort((a, b) => Math.abs(cm.groups[b].pp ?? 0) - Math.abs(cm.groups[a].pp ?? 0))
   return (
-    <Section title="Why they lean the way they do" help="How much each piece of the picture moves the pick, in points of the home team's win chance. Live-only parts have no history to outline.">
-      <p className="mb-3 max-w-3xl text-[13px] text-ink-2">What pushes this approach&apos;s pick, in points of win chance.</p>
+    <Section title="Why it leans the way it does" help="How much each piece of the picture moves the pick, in points of the home team's win chance. Live-only parts have no history to outline.">
+      <p className="mb-3 max-w-3xl text-[13px] text-ink-2">What pushes {opts.length > 1 ? 'each' : `${theNameLower(cur)}'s`} pick, in points of win chance.</p>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Segmented label="Approach" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />
+        {opts.length > 1 && <Segmented label="Line" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />}
         <span className="text-[13px] text-ink-2">
           {SHORT[cur]} says: {g.home} win chance {pct(cm.p_home, 1)}.
         </span>
         <Help text={approachOf(meta, cur)?.blurb} />
       </div>
       {cur === 'you' && <p className="mb-2 text-[13px] text-ink-3">Your line&apos;s breakdown is by group; it has no per-feature detail.</p>}
-      {chip && <p className="mb-2 inline-block rounded border border-line bg-surface-2 px-2 py-0.5 text-[13px]">{chip}</p>}
       {history.size > 0 && (
         <p className="mb-1 flex items-center gap-1.5 text-[12px] text-ink-3">
           <span aria-hidden className="inline-block h-2.5 w-5 rounded-sm border border-[var(--text-muted)]" /> what history says, as on the Preview
@@ -181,7 +181,8 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
           )
         })}
       </div>
-      <DataTable summary={`All ${opts.length} approaches, side by side`}>
+      {opts.length > 1 && (
+      <DataTable summary={`${theName(opts[0])} and ${theNameLower(opts[1])}, side by side`}>
         <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr>
@@ -202,6 +203,10 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
           </tbody>
         </table>
       </DataTable>
+      )}
+      <p className="mt-3 text-[13px] text-ink-2">
+        How the Traditionalist, the Analyst and the Sharp read the game: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
+      </p>
     </Section>
   )
 }

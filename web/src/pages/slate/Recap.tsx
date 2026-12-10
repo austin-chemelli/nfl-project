@@ -6,6 +6,7 @@ import { Card, ErrorBox, ModelBadge, TableScroll, td, th } from '../../component
 import { isNotFound, useCustomSeason, useRecap } from '../../data/api'
 import type { WeekRecap } from '../../data/contract'
 import { dash } from '../../lib/format'
+import { isPublicLine } from '../../lib/models'
 import { useHeadline, useLines } from '../../you/current'
 import { Unofficial } from '../../you/YouBar'
 import { youWeek, type YouWeek } from './helpers'
@@ -32,7 +33,8 @@ function vsMarket(v: number | null | undefined): string {
 }
 
 function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number; mine: YouWeek | null; headline: string }) {
-  const models = r.models.filter((m) => m.kind !== 'global').sort((a, b) => (a.rank || 99) - (b.rank || 99))
+  // the market, the model and the references (M35); the personas' weeks stay in the file
+  const models = r.models.filter((m) => m.kind !== 'global' && isPublicLine(m.model_id)).sort((a, b) => (a.rank || 99) - (b.rank || 99))
   const { tiles, caption } = recapTiles(r, total, { headline, week: mine })
   return (
     <div role="region" aria-label={`Week ${r.week} recap`} className="flex flex-col gap-3">
@@ -48,7 +50,6 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
             <table className="w-full border-collapse text-[14px]">
               <thead>
                 <tr>
-                  <th className={th}>Rank</th>
                   <th className={th}>Model</th>
                   <th className={th}>Picks right</th>
                   <th className={th}>
@@ -61,9 +62,8 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
                 {models.map((m) => {
                   const ref = m.kind !== 'approach'
                   return (
-                    <tr key={m.model_id} className={ref ? 'text-ink-3' : m.model_id === r.best_model ? 'bg-surface-2' : undefined}>
-                      <td className={`${td} tabular`}>{m.rank || dash}</td>
-                      <td className={td}>{ref ? m.label : <ModelBadge modelId={m.model_id} label={m.label} />}</td>
+                    <tr key={m.model_id} className={ref ? 'text-ink-3' : undefined}>
+                      <td className={td}>{ref ? m.label : <ModelBadge modelId={m.model_id} />}</td>
                       <td className={`${td} tabular whitespace-nowrap`}>{m.right} of {m.n}</td>
                       <td className={`${td} tabular`}>{m.log_loss.toFixed(3)}</td>
                       <td className={`${td} tabular whitespace-nowrap`}>{m.rank === 0 ? 'reference' : vsMarket(m.vs_market)}</td>
@@ -72,7 +72,6 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
                 })}
                 {mine && (
                   <tr>
-                    <td className={`${td} tabular`}>{dash}</td>
                     <td className={td}><ModelBadge modelId="you" /><Unofficial /></td>
                     <td className={`${td} tabular whitespace-nowrap`}>{mine.right} of {mine.n}</td>
                     <td className={`${td} tabular`}>{mine.logLoss.toFixed(3)}</td>
@@ -97,12 +96,12 @@ function RecapBlock({ r, total, mine, headline }: { r: WeekRecap; total?: number
   )
 }
 
-/** The week's best right call and costliest wrong call, one each across the approaches. */
+/** The week's best right call and costliest wrong call, when they are the model's (the file picks them across every line; M35). */
 function BoldCalls({ r }: { r: WeekRecap }) {
   const rows = [
     { title: 'Best call', c: r.best_call },
     { title: 'Costliest call', c: r.costliest_call },
-  ].flatMap((x) => (x.c ? [{ ...x, c: x.c }] : []))
+  ].flatMap((x) => (x.c && isPublicLine(x.c.model_id) ? [{ ...x, c: x.c }] : []))
   if (rows.length === 0) return null
   return (
     <div className="mt-4 border-t border-line pt-3">

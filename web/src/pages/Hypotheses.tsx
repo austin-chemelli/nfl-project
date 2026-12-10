@@ -17,7 +17,7 @@ export default function HypothesesPage() {
   return (
     <Page
       title="What history says"
-      lede="What history says about each belief the approaches hold, one feature at a time."
+      lede="What history says about each part of the game the model weighs, one feature at a time."
     >
       <Loaded q={q} what="hypotheses">
         {(h) => (

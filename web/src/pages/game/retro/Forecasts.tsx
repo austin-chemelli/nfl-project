@@ -4,20 +4,21 @@ import { Card, ModelBadge, Section, Segmented, TableScroll, td, th } from '../..
 import type { GradedPick, RetroGame } from '../../../data/contract'
 import { DivergingBars } from '../../../charts'
 import { dash, pct } from '../../../lib/format'
+import { HEADLINE, isPublicLine, SHORT, theNameLower } from '../../../lib/models'
 import { Unofficial } from '../../../you/YouBar'
 import { youRow, type YouPick } from '../helpers'
 
 // ------------------------------------------------------------------------------------ forecasts
 
 const isRef = (p: GradedPick) => p.kind !== 'approach'
-/** Global is a diagnostic, not a line anyone follows, so it isn't on the game page. */
-const shown = (p: GradedPick) => p.kind !== 'global'
+/** The market, the model and the references (M35): Global is a diagnostic, and the personas are shown on Build. */
+const shown = (p: GradedPick) => p.kind !== 'global' && isPublicLine(p.model_id)
 
 export function Forecasts({ r, you }: { r: RetroGame; you?: YouPick }) {
   return (
     <Section
       title="How the forecasts did"
-      help="Each forecast's pregame pick, scored after the game. Market at lock is the line the approaches are scored against; the header shows the last line before kickoff."
+      help="Each forecast's pregame pick, scored after the game. Market at lock is the line the model is scored against; the header shows the last line before kickoff."
     >
       <TableScroll>
         <table className="w-full border-collapse text-[14px]">
@@ -53,7 +54,7 @@ function PickRow({ p }: { p: GradedPick }) {
     <tr className={p.best ? 'bg-surface-2' : undefined} data-best={p.best || undefined}>
       <td className={`${td} ${cls}`}>
         <span className={p.best ? 'font-semibold' : ''}>
-          {ref ? (p.model_id === 'market_baseline' ? `${p.label} at lock` : p.label) : <ModelBadge modelId={p.model_id} label={p.label} />}
+          {ref ? (p.model_id === 'market_baseline' ? `${p.label} at lock` : p.label) : <ModelBadge modelId={p.model_id} />}
         </span>
         {p.best && (
           <span className="ml-2 rounded border border-[var(--good)] px-1.5 py-px text-[11px] font-medium uppercase tracking-wide text-[var(--good)]">Best</span>
@@ -76,9 +77,11 @@ function PickRow({ p }: { p: GradedPick }) {
 // ------------------------------------------------------------------------------------ groups
 
 export function Groups({ r }: { r: RetroGame }) {
-  const ids = r.attribution.map((a) => a.model_id)
-  const [sel, setSel] = useState(r.best_model && ids.includes(r.best_model) ? r.best_model : (ids[0] ?? ''))
-  const a = r.attribution.find((x) => x.model_id === sel)
+  // the model's attribution (M35); the personas' are kept in the file for Build
+  const lines = r.attribution.filter((x) => isPublicLine(x.model_id))
+  const ids = lines.map((a) => a.model_id)
+  const [sel, setSel] = useState(ids.includes(HEADLINE) ? HEADLINE : (ids[0] ?? ''))
+  const a = lines.find((x) => x.model_id === sel)
   if (!a) return null
   const rows = [...a.groups].sort((x, y) => y.value - x.value).map((g) => {
     const top = g.group === a.most_valuable
@@ -95,18 +98,15 @@ export function Groups({ r }: { r: RetroGame }) {
       title="Which groups mattered"
       help="How much worse this forecast would have scored without each group. Positive means the group helped."
     >
-      <div className="mb-3 overflow-x-auto">
-        <Segmented
-          label="Approach"
-          value={sel}
-          onChange={setSel}
-          options={r.attribution.map((x) => ({ value: x.model_id, label: x.label.replace(/^The /, '') }))}
-        />
-      </div>
+      {lines.length > 1 && (
+        <div className="mb-3 overflow-x-auto">
+          <Segmented label="Line" value={sel} onChange={setSel} options={lines.map((x) => ({ value: x.model_id, label: SHORT[x.model_id] ?? x.label }))} />
+        </div>
+      )}
       <Card>
         {topLabel && (
           <p className="mb-2 text-[14px]">
-            Most valuable for {a.label}: <b>{topLabel}</b>
+            Most valuable for {theNameLower(a.model_id)}: <b>{topLabel}</b>
           </p>
         )}
         <DivergingBars rows={rows} leftLabel="hurt the forecast" rightLabel="helped the forecast" format={(v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(3)}`} labelWidth={150} />

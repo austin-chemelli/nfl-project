@@ -1,6 +1,6 @@
 /** Pure helpers for the Paper bets tab. */
 import type { Tracker } from '../../data/contract'
-import { APPROACHES } from '../../lib/models'
+import { LINES } from '../../lib/models'
 
 type LedgerRow = Tracker['ledger'][number]
 type SeasonRow = NonNullable<Tracker['ledger_seasons']>[number]
@@ -23,13 +23,13 @@ export function signedUnits(v: number): string {
 
 /**
  * Running units per line, season by season. `no_edge` is the running cost of the same bets with no
- * edge, averaged over the approaches so the reference line doesn't move as lines are toggled.
+ * edge, averaged over the model's lines (M35) so the reference line doesn't move as lines are toggled.
  * The first row is the start, one season before the first bets, with everything at zero.
  */
 export function bankrollRows(rows: SeasonRow[]): BankrollRow[] {
   const seasons = [...new Set(rows.map((r) => r.season))].sort((a, b) => a - b)
   const ids = [...new Set(rows.map((r) => r.model_id))]
-  const approaches = new Set<string>(APPROACHES)
+  const approaches = new Set<string>(LINES)
   if (!seasons.length) return []
   const run: Record<string, number> = {}
   let noEdge = 0
@@ -54,32 +54,27 @@ export function returnRows(ledger: LedgerRow[]): (LedgerRow & { roi: number; roi
     .sort((a, b) => b.roi - a.roi)
 }
 
-/** The average return of the approaches' bets with no edge. */
+/** The average return of the model's bets with no edge. */
 export function noEdgeReturn(rows: LedgerRow[]): number | null {
-  const v = rows.filter((r) => (APPROACHES as readonly string[]).includes(r.model_id) && r.no_edge_roi != null).map((r) => r.no_edge_roi!)
+  const v = rows.filter((r) => (LINES as readonly string[]).includes(r.model_id) && r.no_edge_roi != null).map((r) => r.no_edge_roi!)
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
 }
 
-const COUNT = ['None', 'One', 'Two', 'Three', 'Four']
 
-/** The tab's headline: did any approach make money, and did any do better than paying the cut? */
+/** The tab's headline: did the model make money, and did it do better than paying the cut? */
 export function betsVerdict(rows: LedgerRow[], nameOf: (id: string) => string): string | null {
-  const lines = returnRows(rows).filter((r) => (APPROACHES as readonly string[]).includes(r.model_id))
+  const lines = returnRows(rows).filter((r) => (LINES as readonly string[]).includes(r.model_id))
   const noEdge = noEdgeReturn(lines)
   if (!lines.length || noEdge == null) return null
-  const best = lines[0]
-  const name = nameOf(best.model_id)
+  const m = lines[0]
+  const name = nameOf(m.model_id)
   const first =
-    best.roi < 0
-      ? `Every approach lost money in the backtest; ${name} lost least, ${signedPct(best.roi).replace('−', '')} a bet.`
-      : best.roi_lo > 0
-        ? `In the backtest, ${name} is up ${signedPct(best.roi)} a bet, and its whole range clears break-even.`
-        : `In the backtest, ${name} is up ${signedPct(best.roi)} a bet, but its range still reaches below break-even.`
-  const beat = lines.filter((r) => r.roi > noEdge).length
-  const clear = lines.filter((r) => r.roi_lo > noEdge).length
-  const word = (n: number) => (COUNT[n] ?? String(n)).toLowerCase()
-  const total = word(lines.length)
-  const rest = beat === 0 ? `none of the ${total} beat that` : `${word(beat)} of the ${total} beat that, ${clear === 0 ? 'none by more than the noise' : `${word(clear)} clearly`}`
+    m.roi < 0
+      ? `In the backtest, ${name} lost ${signedPct(m.roi).replace('−', '')} a bet.`
+      : m.roi_lo > 0
+        ? `In the backtest, ${name} is up ${signedPct(m.roi)} a bet, and its whole range clears break-even.`
+        : `In the backtest, ${name} is up ${signedPct(m.roi)} a bet, but its range still reaches below break-even.`
+  const rest = m.roi <= noEdge ? 'it did not beat that' : m.roi_lo > noEdge ? 'it beat that by more than the noise' : 'it beat that, but not by more than the noise'
   return `${first} Betting with no edge loses ${signedPct(noEdge).replace('−', '')} a bet; ${rest}.`
 }
 

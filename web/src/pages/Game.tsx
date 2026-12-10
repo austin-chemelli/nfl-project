@@ -27,7 +27,7 @@ const STATUS_TEXT: Record<string, string> = {
   locked: 'Locked: recorded before kickoff.',
   backfill: 'Backfill: finished game scored after the fact by frozen models.',
   pregame: 'Not locked: no lock was recorded before kickoff, so this is what the models said an hour before kickoff, using only data known then. Not part of the live record.',
-  none: 'No approach forecasts for this game yet: it has not been locked or scored.',
+  none: 'No forecast for this game yet: it has not been locked or scored.',
 }
 
 /** "2026_08_CAR_GB" -> CAR @ GB so the title shows before the data arrives. */
@@ -87,7 +87,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
           <PreviewHub g={g} meta={meta} />
           <FinePrint>
             {g.edge_cards && <p>{EDGE_NOTE}</p>}
-            <p>"Who has the edge" bars come from a fit on past seasons, not from any approach, so they are context rather than a forecast. They add up only approximately: the effects overlap.</p>
+            <p>"Who has the edge" bars come from a fit on past seasons, not from the model, so they are context rather than a forecast. They add up only approximately: the effects overlap.</p>
             <p>Probabilities are the models' estimates, not advice.</p>
           </FinePrint>
         </TabBody>
@@ -131,8 +131,8 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
           <Why g={g} meta={meta} />
           <FinePrint>
             <p>{STATUS_TEXT[status] ?? status}</p>
-            <p>Probabilities are the models' estimates, not advice. The market is the reference every approach is compared with, never an input.</p>
-            <p>The pieces in "why they lean" add up only approximately to the total: the effects overlap and the final probability is also calibrated.</p>
+            <p>Probabilities are the models' estimates, not advice. The market is the reference the model is compared with, never an input.</p>
+            <p>The pieces in "why it leans" add up only approximately to the total: the effects overlap and the final probability is also calibrated.</p>
           </FinePrint>
         </TabBody>
       ),

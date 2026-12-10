@@ -1,6 +1,6 @@
 /** Pure helpers for the Slate page (port of nfl.ui.slate_helpers). */
 import type { CardData, GameRow, LeagueFile, Meta } from '../../data/contract'
-import { APPROACHES, HEADLINE, REFERENCES, SHORT } from '../../lib/models'
+import { APPROACHES, HEADLINE, PERSONAS, REFERENCES, SHORT } from '../../lib/models'
 import type { CustomGame } from '../../data/contract'
 import { scoreLine, type LineParams } from '../../you/line'
 import { pct } from '../../lib/format'
@@ -57,12 +57,12 @@ export function divergenceText(div: number, game: GameRow): string {
 
 export type Disagreement = { game: GameRow; spread: number; hi: string; lo: string; ps: Record<string, number> }
 
-/** Top-n games by the gap between the four approaches' home win chance (max − min). */
-export function disagreements(games: GameRow[], n = 3): Disagreement[] {
+/** Top-n games by the gap between the given lines' home win chance (max − min); Build reads it for the personas (M35). */
+export function disagreements(games: GameRow[], n = 3, lines: readonly string[] = PERSONAS): Disagreement[] {
   const out: Disagreement[] = []
   for (const g of games) {
     const ps: Record<string, number> = {}
-    for (const a of APPROACHES) {
+    for (const a of lines) {
       const p = g.models[a]?.p_home
       if (p != null && a !== 'you') ps[a] = p
     }
@@ -105,13 +105,6 @@ export const parseSort = (s: string | null): SortKey => (SORTS.some((o) => o.val
 /** Within 5 points of 50% is a toss-up, not an upset or a clear favorite. */
 const TOSS_UP = 0.05
 
-/** The published approaches' picks: the reader's own line is shown beside them, never counted among them. */
-const approachPs = (g: GameRow): { id: string; p: number }[] =>
-  APPROACHES.filter((a) => a !== 'you').flatMap((a) => {
-    const p = g.models[a]?.p_home
-    return p == null ? [] : [{ id: a, p }]
-  })
-
 /** |headline approach − market| in home win chance; null if either is missing. */
 export function gapToMarket(g: GameRow, headline: string = HEADLINE): number | null {
   const m = g.models[headline]?.p_home
@@ -138,46 +131,33 @@ export function sortGames(games: GameRow[], sort: SortKey, headline: string = HE
 }
 
 const short = (id: string) => SHORT[id] ?? id
-/** "You take" / "the Student takes": the reader's own line is addressed as "you". */
-const takes = (ids: string[]) => (ids.length === 1 && ids[0] !== 'you' ? 'takes' : 'take')
-const names = (ids: string[]) => (ids.length <= 1 ? ids.map(short).join('') : `${ids.slice(0, -1).map(short).join(', ')} and ${short(ids[ids.length - 1])}`)
 
-/** One plain line for a matchup card, computed from the row. */
-export function cardSentence(g: GameRow): string {
-  const ps = approachPs(g)
-  if (ps.length === 0) return 'Not scored yet'
+/**
+ * One plain line for a matchup card: the model against the market (M35, three lines). The model's
+ * pick is on the line above, so this says how it sits against the market, or how it did.
+ */
+export function cardSentence(g: GameRow, model: string = HEADLINE): string {
+  const p = g.models[model]?.p_home
+  if (p == null) return 'Not scored yet'
+  const who = model === 'you' ? 'Your line' : short(model)
   const won = homeWon(g)
-  if (g.result != null) return finishedSentence(g, ps, won)
-  const onHome = ps.filter((x) => x.p >= 0.5)
-  const onAway = ps.filter((x) => x.p < 0.5)
-  if (onHome.length > 0 && onAway.length > 0) {
-    if (onHome.length === onAway.length) return `Approaches split ${onHome.length}–${onAway.length}`
-    const [major, minor, side, other] = onHome.length > onAway.length ? [onHome, onAway, g.home, g.away] : [onAway, onHome, g.away, g.home]
-    return `Split ${major.length}–${minor.length} ${side}; ${names(minor.map((x) => x.id))} ${takes(minor.map((x) => x.id))} ${other}`
-  }
-  const side = onHome.length ? g.home : g.away
-  const n = ps.length === 4 ? 'All four' : `All ${ps.length}`
+  if (g.result != null) return finishedSentence(g, who, p, won)
+  const side = p >= 0.5 ? g.home : g.away
   const mk = g.market?.p_home
-  if (mk == null) return `${n} pick ${side}`
-  if ((mk >= 0.5) !== (side === g.home)) return `${n} pick ${side}; the market leans ${mk >= 0.5 ? g.home : g.away}`
-  const far = ps.reduce((a, b) => (Math.abs(b.p - mk) > Math.abs(a.p - mk) ? b : a))
-  const gap = Math.round(100 * Math.abs(far.p - mk))
-  if (Math.abs(far.p - mk) >= DIVERGE) return `${short(far.id)} ${far.id === 'you' ? 'are' : 'is'} ${gap} pts from the market on ${far.p > mk ? g.home : g.away}`
-  return `${n} agree with the market`
+  if (mk == null) return `${who} picks ${side}`
+  if ((mk >= 0.5) !== (p >= 0.5)) return `${who} picks ${side}; the market leans ${mk >= 0.5 ? g.home : g.away}`
+  const gap = Math.round(100 * Math.abs(p - mk))
+  if (Math.abs(p - mk) >= DIVERGE) return `${who} is ${gap} pts more on ${p > mk ? g.home : g.away} than the market`
+  return `${who} agrees with the market`
 }
 
-function finishedSentence(g: GameRow, ps: { id: string; p: number }[], won: boolean | null): string {
+function finishedSentence(g: GameRow, who: string, p: number, won: boolean | null): string {
   if (won == null) return 'Ended in a tie'
   const winner = won ? g.home : g.away
   const loser = won ? g.away : g.home
   const pW = winnerMarketP(g)
   if (pW != null && pW < 0.5 - TOSS_UP) return `Upset: ${winner} won as a ${pct(pW)} underdog`
-  const right = ps.filter((x) => (x.p >= 0.5) === won).map((x) => x.id)
-  const n = ps.length === 4 ? 'All four' : `All ${ps.length}`
-  if (right.length === ps.length) return `${n} picked ${winner}`
-  if (right.length === 0) return `${n} picked ${loser}; ${winner} won`
-  if (right.length <= ps.length / 2) return `${names(right)} called it`
-  return `${names(ps.filter((x) => !right.includes(x.id)).map((x) => x.id))} missed it`
+  return (p >= 0.5) === won ? `${who} called it` : `${who} picked ${loser}; ${winner} won`
 }
 
 // ------------------------------------------------------------------- why this game (U4)

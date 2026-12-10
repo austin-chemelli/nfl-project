@@ -11,14 +11,14 @@ const PC = (v: number) => `${Math.round(100 * v)}%`
 
 export function Calibration({ t }: { t: Tracker; meta: Meta }) {
   const avail = useMemo(() => KEY_LINES.filter((m) => t.reliability.some((r) => r.model_id === m)), [t.reliability])
-  const [sel, setSel] = useState<string[]>(() => ['market_baseline', 'traditionalist', 'sharp'].filter((m) => avail.includes(m as never)))
+  const [sel, setSel] = useState<string[]>(() => ['market_baseline', 'student'].filter((m) => avail.includes(m as never)))
   if (!avail.length) return null
   const folded = (m: string) => foldReliability(t.reliability.filter((r) => r.model_id === m))
   const toggle = (m: string) => setSel((s) => (s.includes(m) ? s.filter((x) => x !== m) : s.length >= 3 ? s : [...s, m]))
   return (
     <Section
-      title="Calibration: when an approach says 70%, how often does that team win?"
-      help="A calibrated forecaster's 70% calls win about 70% of the time. Points below the diagonal mean the approach was overconfident; above it, underconfident."
+      title="Calibration: when a line says 70%, how often does that team win?"
+      help="A calibrated forecaster's 70% calls win about 70% of the time. Points below the diagonal mean the line was overconfident; above it, underconfident."
     >
       <TableScroll>
         <table className="mb-4 w-full border-collapse text-[14px]">
@@ -66,7 +66,7 @@ export function Calibration({ t }: { t: Tracker; meta: Meta }) {
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height: 384 }}>
           <ScatterChart margin={{ top: 8, right: 16, bottom: 24, left: 4 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 3" />
-            <XAxis type="number" dataKey="mean_p" name="Chance given" domain={[0.5, 1]} tickFormatter={PC} stroke="var(--text-muted)" tick={{ fontSize: 12 }} label={{ value: 'Chance the approach gave the favored team', position: 'insideBottom', offset: -14, fill: 'var(--text-muted)', fontSize: 12 }} />
+            <XAxis type="number" dataKey="mean_p" name="Chance given" domain={[0.5, 1]} tickFormatter={PC} stroke="var(--text-muted)" tick={{ fontSize: 12 }} label={{ value: 'Chance the line gave the favored team', position: 'insideBottom', offset: -14, fill: 'var(--text-muted)', fontSize: 12 }} />
             <YAxis type="number" dataKey="hit_rate" name="Won" domain={[0.4, 1]} tickFormatter={PC} stroke="var(--text-muted)" tick={{ fontSize: 12 }} width={44} />
             <Tooltip
               cursor={false}

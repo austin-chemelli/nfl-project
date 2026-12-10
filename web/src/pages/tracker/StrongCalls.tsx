@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { DataTable, ModelBadge, Section, TableScroll, td, th } from '../../components/ui'
 import type { Tracker } from '../../data/contract'
-import { APPROACHES } from '../../lib/models'
+import { isLine, LINES } from '../../lib/models'
 import { outcome } from '../game/differ'
 import { divergenceSentence } from './helpers'
 import { label } from './names'
@@ -10,15 +10,17 @@ const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-
 const PC = (v: number | null) => (v == null ? '–' : `${Math.round(100 * v)}%`)
 const gameLabel = (id: string) => id.split('_').slice(2).join(' @ ')
 
-/** Every approach-game 10+ points from the market at a lock, with its reasons and how it went (ADR 0024). */
+/** Every game where the model was 10+ points from the market at a lock, with its reasons and how it went (ADR 0024). The personas' calls are on Build (M35). */
 export function StrongCalls({ t }: { t: Tracker }) {
   const sc = t.strong_calls
   const since = day(sc?.first_lock ?? null)
-  const context = APPROACHES.map((m) => t.divergence.find((r) => r.model_id === m && r.bucket === '10+')).filter((r) => r != null)
+  const context = LINES.map((m) => t.divergence.find((r) => r.model_id === m && r.bucket === '10+')).filter((r) => r != null)
+  const calls = (sc?.calls ?? []).filter((c) => isLine(c.model_id))
+  const record = (sc?.record ?? []).filter((r) => isLine(r.model_id) && r.n > 0)
   return (
     <>
-      <Section title="Strong calls" help="An approach 10+ points of win chance from the market at the lock. Recorded then with the groups pulling its way and the quarterback it assumed; graded after the game.">
-        {!sc || sc.calls.length === 0 ? (
+      <Section title="Strong calls" help="The model 10+ points of win chance from the market at the lock. Recorded then with the groups pulling its way and the quarterback it assumed; graded after the game.">
+        {!sc || calls.length === 0 ? (
           <p className="text-ink-2">No strong calls recorded yet. The next lock records any it makes.</p>
         ) : (
           <>
@@ -27,7 +29,7 @@ export function StrongCalls({ t }: { t: Tracker }) {
               <table className="w-full border-collapse text-[14px]">
                 <thead>
                   <tr>
-                    <th className={th}>Approach</th>
+                    <th className={th}>Line</th>
                     <th className={th}>Calls</th>
                     <th className={th}>Right</th>
                     <th className={th}>Score, market&apos;s</th>
@@ -35,7 +37,7 @@ export function StrongCalls({ t }: { t: Tracker }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {sc.record.filter((r) => r.n > 0).map((r) => (
+                  {record.map((r) => (
                     <tr key={r.model_id}>
                       <td className={td}><ModelBadge modelId={r.model_id} /></td>
                       <td className={`${td} tabular`}>{r.n}</td>
@@ -48,7 +50,7 @@ export function StrongCalls({ t }: { t: Tracker }) {
               </table>
             </TableScroll>
             <ul className="mt-4 flex list-none flex-col gap-2 p-0">
-              {sc.calls.map((c) => (
+              {calls.map((c) => (
                 <li key={`${c.game_id}-${c.model_id}-${c.lock_ts}`} className="border-b border-line pb-2">
                   <div className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink-3">
                     <span>Week {c.week}</span>
@@ -64,12 +66,12 @@ export function StrongCalls({ t }: { t: Tracker }) {
         )}
       </Section>
       {context.length > 0 && (
-        <Section title="The same gap in the backtest" help="Every game since 2005 where an approach was 10+ points from the closing market, scored as if locked.">
+        <Section title="The same gap in the backtest" help="Every game since 2005 where the model was 10+ points from the closing market, scored as if locked.">
           <TableScroll>
             <table className="w-full border-collapse text-[14px]">
               <thead>
                 <tr>
-                  <th className={th}>Approach</th>
+                  <th className={th}>Line</th>
                   <th className={th}>Games 10+ pts off</th>
                   <th className={th}>Its side won</th>
                   <th className={th}>Market expected</th>
@@ -90,7 +92,7 @@ export function StrongCalls({ t }: { t: Tracker }) {
         </Section>
       )}
       <DataTable summary="What the score means">
-        <p className="text-[13px] text-ink-2">The score is log loss on those games; lower is better, and the market&apos;s is beside it. Line moved toward counts calls where the spread moved toward the approach&apos;s side between the lock and kickoff.</p>
+        <p className="text-[13px] text-ink-2">The score is log loss on those games; lower is better, and the market&apos;s is beside it. Line moved toward counts calls where the spread moved toward the model&apos;s side between the lock and kickoff.</p>
       </DataTable>
     </>
   )

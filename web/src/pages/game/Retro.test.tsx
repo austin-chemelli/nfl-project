@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { RetroGame } from '../../data/contract'
 import { youRow } from './helpers'
 import { Retro } from './Retro'
@@ -23,14 +22,14 @@ describe('Retro', () => {
     expect(within(tr).getByText('✓ right')).toBeInTheDocument()
   })
 
-  it('renders headlines and the forecast table with the best model highlighted', () => {
+  it('renders headlines and the forecast table: the market, the model and the references, never a persona (M35)', () => {
     const { container } = render(<Retro r={r} />)
     expect(screen.getAllByText(/Green Bay lost 3 of its 3 fumbles/, { selector: 'li' }).length).toBeGreaterThan(0)
     expect(screen.queryByText(/came closest/)).toBeNull()
-    const best = container.querySelectorAll('tr[data-best]')
-    expect(best).toHaveLength(1)
-    expect(within(best[0] as HTMLElement).getByText('The Traditionalist')).toBeInTheDocument()
-    expect(within(best[0] as HTMLElement).getByText('Best')).toBeInTheDocument()
+    // the best read was the Traditionalist's, which is on Build now: no row is marked best here
+    expect(container.querySelectorAll('tr[data-best]')).toHaveLength(0)
+    expect(screen.queryByText('The Traditionalist')).toBeNull()
+    expect(screen.getByText('Student').closest('tr')).not.toBeNull()
     const market = screen.getByText('Market at lock').closest('tr') as HTMLElement
     expect(within(market).getByText('reference')).toBeInTheDocument()
   })
@@ -98,18 +97,12 @@ describe('Retro', () => {
     expect(screen.queryByRole('heading', { name: /^Phase by phase/ })).toBeNull()
   })
 
-  it('names the most valuable group', () => {
+  it('names the model\'s most valuable group, with no switch to a persona', () => {
     render(<Retro r={r} />)
-    // defaults to the best model (Traditionalist); its most valuable group is labeled
-    expect(screen.getByText(/Most valuable for The Traditionalist/)).toBeInTheDocument()
+    expect(screen.getByText(/Most valuable for the Student/)).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Approach' })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Line' })).toBeNull()
     expect(screen.getByText(/read their order, not their size/)).toBeInTheDocument()
-  })
-
-  it('switches approach in the groups section', async () => {
-    render(<Retro r={r} />)
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Approach' })).getByRole('radio', { name: 'Analyst' }))
-    expect(screen.getByText(/Most valuable for The Analyst/)).toBeInTheDocument()
-    expect(screen.getByText('Offensive scheme', { selector: 'b' })).toBeInTheDocument()
   })
 
   it('renders a week-1 retro with no season-to-date or league values', () => {

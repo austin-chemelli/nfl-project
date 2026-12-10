@@ -88,7 +88,7 @@ export function Headline({ mine, baselines }: { mine: Evaluation; baselines: Bas
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[13px] text-ink-3">The approaches here use their stated weights, so their numbers differ slightly from the tracker, where the public lines are lightly fitted to history.</p>
+      <p className="mt-2 text-[13px] text-ink-3">The starting points here use their stated weights, so their numbers differ slightly from their cards below and the tracker, where the locked lines are lightly fitted to history.</p>
     </>
   )
 }

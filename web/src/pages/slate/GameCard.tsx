@@ -1,4 +1,4 @@
-/** One matchup on the slate (ADR 0017), game first: teams, kickoff or score, the line, why this game, a stark tendencies contrast, then the approaches. */
+/** One matchup on the slate (ADR 0017), game first: teams, kickoff or score, the line, why this game, a stark tendencies contrast, then the model (and your line) against the market (M35). */
 import { cardMove } from '../game/line'
 import { useId } from 'react'
 import { Link } from 'react-router'
@@ -7,10 +7,10 @@ import { StatusBadge } from '../../components/ui'
 import { TeamAccent } from '../../components/TeamAccent'
 import type { GameRow, LeagueFile, Meta } from '../../data/contract'
 import { kickoffEt, pct, spreadLabel } from '../../lib/format'
-import { APPROACHES, SHORT } from '../../lib/models'
+import { SHORT } from '../../lib/models'
 import { matchupVars } from '../../lib/teamColors'
 import { teamInfo } from '../../lib/teams'
-import { useHeadline } from '../../you/current'
+import { useHeadline, useLines } from '../../you/current'
 import { Unofficial } from '../../you/YouBar'
 import { YourPick } from '../../components/YourPick'
 import { cardSentence, contrastLine, gameStatus, pickOf, stakesLine, whyLine } from './helpers'
@@ -42,9 +42,10 @@ function FinalScore({ g }: { g: GameRow }) {
 /** `showStatus` is false when this card's status is the usual one for the week (said once above the grid). */
 export function GameCard({ g, meta, showStatus, league }: { g: GameRow; meta: Meta; showStatus: boolean; league?: LeagueFile }) {
   const headline = useHeadline()
+  const { approaches } = useLines()
   const { status } = gameStatus(g, headline)
   const mk = g.market?.p_home ?? null
-  const models = APPROACHES.flatMap((id) => {
+  const models = approaches.flatMap((id) => {
     const p = g.models[id]?.p_home
     return p == null ? [] : [{ id, label: SHORT[id], p }]
   })
@@ -99,7 +100,7 @@ export function GameCard({ g, meta, showStatus, league }: { g: GameRow; meta: Me
           </div>
           <span>{g.home}</span>
         </div>
-        <div className={pregame ? 'text-[12px] text-ink-3' : 'text-[14px] text-ink'}>{cardSentence(g)}</div>
+        <div className={pregame ? 'text-[12px] text-ink-3' : 'text-[14px] text-ink'}>{cardSentence(g, headline)}</div>
       </Link>
       <YourPick g={g} />
     </div>

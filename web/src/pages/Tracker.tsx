@@ -16,7 +16,6 @@ import { StrongCalls } from './tracker/StrongCalls'
 import { Totals } from './tracker/Totals'
 import { Divergence } from './tracker/Divergence'
 import { Ledger } from './tracker/Ledger'
-import { PersonaHistory } from './tracker/PersonaHistory'
 import { SeasonTable } from './tracker/SeasonTable'
 import { summaryTiles } from './tracker/summary'
 import { YourLine } from './tracker/YourLine'
@@ -87,17 +86,15 @@ export default function TrackerPage() {
                       content: (
                         <TabBody>
                           <Backtest t={t} meta={m} />
-                          <PersonaHistory meta={m} />
                           <Section title="Log loss by season" help="Seasons are noisy (about 285 games each); the gaps between lines matter more than the wiggle.">
                             <SeasonTable t={t} />
                           </Section>
                           <Divergence t={t} meta={m} />
                           <FinePrint>
                             <p>Elo updates game by game, and a few model settings were chosen later and apply to all seasons.</p>
-                            <p>Whiskers are a 90% range from resampling whole seasons. The zero line is the market; an approach only beats it if its whole whisker sits right of the line.</p>
-                            <p>For each group of evidence: what the persona believes, the public line (the persona after light fitting and calibration, which is what is scored above), and what history alone would choose. Bars are shares of the 100-point attention budget; a negative bar means history says the group points the other way.</p>
+                            <p>Whiskers are a 90% range from resampling whole seasons. The zero line is the market; a line only beats it if its whole whisker sits right of the line.</p>
                             <p>The season table shows mean log loss per season (0.693 is a coin flip); read each cell against the Market column.</p>
-                            <p>Disagreement is in points of win probability. If an approach saw something the market missed, its side would win more often than the market expected, so compare those two columns. An approach can lean the right way and still lose on log loss by moving too far: the columns test the direction, log loss tests the size.</p>
+                            <p>Disagreement is in points of win probability. If the model saw something the market missed, its side would win more often than the market expected, so compare those two columns. A line can lean the right way and still lose on log loss by moving too far: the columns test the direction, log loss tests the size.</p>
                           </FinePrint>
                         </TabBody>
                       ),
@@ -109,7 +106,7 @@ export default function TrackerPage() {
                         <TabBody>
                           <Calibration t={t} meta={m} />
                           <FinePrint>
-                            <p>The dotted diagonal is perfect calibration. Each game counts toward the team the approach favored (so a 25% home team is a 75% away team). The highest bins hold few games, so their wobble is mostly noise.</p>
+                            <p>The dotted diagonal is perfect calibration. Each game counts toward the team the line favored (so a 25% home team is a 75% away team). The highest bins hold few games, so their wobble is mostly noise.</p>
                           </FinePrint>
                         </TabBody>
                       ),
@@ -123,7 +120,7 @@ export default function TrackerPage() {
                           <Totals t={t} />
                           <PlayerClaims t={t} />
                           <FinePrint>
-                            <p>Strong calls are recorded at each live lock since this record started (the date above); earlier locks have none. The sentence is built from the stored numbers: the chances, the groups that pulled the approach&apos;s way, and the quarterback its line assumed.</p>
+                            <p>Strong calls are recorded at each live lock since this record started (the date above); earlier locks have none. The sentence is built from the stored numbers: the chances, the groups that pulled the model&apos;s way, and the quarterback its line assumed.</p>
                             {t.player_claims && <p>One line move is noisy and has many causes; the average over many claims is what counts.</p>}
                             <p>The what-if in a sentence is our own model rescored with the other quarterback, not the market&apos;s view.</p>
                             <p>The total learned from the weather recorded at kickoff in past seasons, while a lock only has the forecast, so its weather reads a little sharper in the backtest than it can live.</p>

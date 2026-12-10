@@ -3,7 +3,8 @@ import path from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Game, Meta } from '../../data/contract'
-import { APPROACHES } from '../../lib/models'
+import { MemoryRouter } from 'react-router'
+import { LINES } from '../../lib/models'
 import { LinesContext, NO_LINES, type Lines } from '../../you/current'
 import { Differ } from './Differ'
 import { ApproachesVsMarket, Why } from './Sections'
@@ -17,8 +18,8 @@ const g: Game = {
   models: { ...base.models, you: { ...base.models.student, p_home: 0.2, spread_home: 6, status: 'preview' as const, divergence: -0.3 } },
   contributions: { ...base.contributions, you: base.contributions.student },
 }
-const lines = (headline: string): Lines => ({ ...NO_LINES, headline, approaches: APPROACHES })
-const wrap = (headline: string, ui: React.ReactNode) => render(<LinesContext.Provider value={lines(headline)}>{ui}</LinesContext.Provider>)
+const lines = (headline: string): Lines => ({ ...NO_LINES, headline, approaches: LINES })
+const wrap = (headline: string, ui: React.ReactNode) => render(<MemoryRouter><LinesContext.Provider value={lines(headline)}>{ui}</LinesContext.Provider></MemoryRouter>)
 
 describe('the game page with your line', () => {
   it('Why starts on your line when it is the headline, and notes the missing detail', () => {
@@ -26,9 +27,10 @@ describe('the game page with your line', () => {
     expect(screen.getByRole('radio', { name: 'You' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText(/has no per-feature detail/)).toBeInTheDocument()
   })
-  it('Why starts on the first option otherwise, with no note', () => {
+  it('Why starts on the model otherwise, with no note, and switches only between the model and you', () => {
     wrap('student', <Why g={g} meta={meta} />)
     expect(screen.getByRole('radio', { name: 'You' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Student', 'You'])
     expect(screen.queryByText(/has no per-feature detail/)).toBeNull()
   })
   it('the approaches table tags your row unofficial', () => {

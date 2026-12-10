@@ -1,7 +1,7 @@
 /** Words for where an approach differs from the market, and for the quarterback what-if (ADR 0024). */
 import type { Game, StrongCall, Swing } from '../../data/contract'
 import { pct } from '../../lib/format'
-import { APPROACHES, HEADLINE, theNameLower } from '../../lib/models'
+import { HEADLINE, LINES, theNameLower } from '../../lib/models'
 
 /** "Lamar Jackson questionable" / "Lamar Jackson" when he's not on the report. */
 export function whoText(s: { name: string | null; status: string | null } | null): string {
@@ -47,15 +47,16 @@ export const STRONG_GAP = 0.1
 
 export type Gap = { model: string; team: string; p: number; market: number; gap: number; groups: string[]; locked: boolean }
 
-/** Every approach's gap to the market on this game right now, largest first, with the groups pulling
- * its way (from the same contributions the "why" chart draws). An approach whose call the lock
- * already recorded is left out: its recorded sentence is shown instead. */
+/** The model's and the reader's gap to the market on this game right now, largest first, with the
+ * groups pulling its way (from the same contributions the "why" chart draws). A line whose call the
+ * lock already recorded is left out: its recorded sentence is shown instead. The personas' calls are
+ * on Build (M35). */
 export function liveGaps(g: Game, groupName: (id: string) => string): Gap[] {
   const mk = g.market?.p_home ?? g.models.market_baseline?.p_home ?? null
   if (mk == null) return []
   const recorded = new Set(g.strong_calls.map((c) => c.model_id))
   const out: Gap[] = []
-  for (const m of APPROACHES) {
+  for (const m of LINES) {
     const p = g.models[m]?.p_home
     if (p == null || recorded.has(m)) continue
     const gap = p - mk

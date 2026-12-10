@@ -1,15 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Help } from '../components/Help'
 import { Tabs } from '../components/Tabs'
-import { Card, Loaded, Page, Section, DataTable, td, th } from '../components/ui'
+import { Loaded, Page, Section, DataTable, td, th } from '../components/ui'
 import { useAudit, useMeta } from '../data/api'
 import type { Audit, Meta } from '../data/contract'
-import { groupName, helpFor } from '../lib/meta'
-import { colorVar, HEADLINE } from '../lib/models'
+import { HEADLINE, theName, theNameLower } from '../lib/models'
 import { BETTING_VISIBILITY, listed } from '../lib/bettingVisibility'
 import { BettingMathTab } from './betting/BettingMathTab'
-import { snapshotAgo, snapshotLabel, sortedShares, topNullRates } from './method/helpers'
+import { snapshotAgo, snapshotLabel, topNullRates } from './method/helpers'
 
 const REPO = 'https://github.com/austin-chemelli/nfl-project'
 const LOCKS = `${REPO}/tree/main/public/predictions`
@@ -36,7 +34,7 @@ export default function MethodPage() {
           <Tabs
             label="Method sections"
             tabs={[
-              { id: 'how', label: 'How it works', content: <Stack><HowItWorks meta={m} /><Approaches meta={m} /><YourOwn /><Locks /><Retrospective /><TeamPages /><PlayerValue /></Stack> },
+              { id: 'how', label: 'How it works', content: <Stack><HowItWorks /><StartingPointsNote /><YourOwn /><Locks /><Retrospective /><TeamPages /><PlayerValue /></Stack> },
               ...(listed(BETTING_VISIBILITY.math) ? [{ id: 'betting', label: 'Betting math', content: <BettingMathTab /> }] : []),
               { id: 'limits', label: 'Limits and mistakes', content: <Stack><Limits /><Leaks /></Stack> },
               {
@@ -62,24 +60,24 @@ function Stack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-8">{children}</div>
 }
 
-function HowItWorks({ meta }: { meta: Meta }) {
+function HowItWorks() {
   return (
     <Section title="How it works">
       <div className="max-w-3xl space-y-3 text-[15px] leading-relaxed">
         <p>
-          Several <strong>approaches</strong> ({meta.approaches.map((a) => a.name.replace(/^The /, '')).join(', ')}) weigh the same shared evidence differently, like different kinds of fans. Each is <strong>one public line</strong>: the persona&apos;s own weights, lightly fitted to history and calibrated, so its biases survive. Models produce every number; an LLM only explains and never introduces a statistic.
+          Every game has <strong>three lines</strong>: the betting market, {theNameLower(HEADLINE)}, and, once you build one, your own. {theName(HEADLINE)} weighs groups of evidence (quarterback, offense, defense, form, health, rest and more) by how much each mattered in past seasons, refits every season, and is calibrated so its 70% calls win about 70% of the time. Models produce every number; an LLM only explains and never introduces a statistic.
         </p>
         <p>
-          <strong>The market is the reference, never an input.</strong> Its forecast (the spread and moneyline probability) is the line every approach is compared against, and no approach may read it.
+          <strong>The market is the reference, never an input.</strong> Its forecast (the spread and moneyline probability) is the line the model is compared against, and the model may not read it.
         </p>
         <p>
-          Approaches may read market <em>behavior</em> (line moves, public betting share, disagreement between books) as a capped supplement, the Sharp most of all. Feeding the market to a model and crediting it for matching the market made an early Sharp look as good as the market.
+          The model may read market <em>behavior</em> (how far the line moved during the week) as a capped supplement. Feeding the market to a model and crediting it for matching the market made an early line look as good as the market.
         </p>
         <p>
-          <strong>How it is scored.</strong> Every line is scored in public against the market and a naive baseline on forecast quality (log loss, calibration), odds-weighted paper bets, and how often it was right when it disagreed with the market. Forecast quality comes first; betting is a lens.
+          <strong>How it is scored.</strong> The model is scored in public against the market and naive baselines (Elo and always picking the home team) on forecast quality (log loss, calibration), odds-weighted paper bets, and how often it was right when it disagreed with the market. Forecast quality comes first; betting is a lens.
         </p>
         <p>
-          <strong>How numbers are shown.</strong> Probabilities and rates are percentages, differences are points of win probability, weights are shares of a 100-point attention budget, team gaps are percentile ranks. Home field under each approach and swing plays are in football points; other &quot;pts&quot; are win chance.
+          <strong>How numbers are shown.</strong> Probabilities and rates are percentages, differences are points of win probability, weights are shares of a 100-point attention budget, team gaps are percentile ranks. Home field and swing plays are in football points; other &quot;pts&quot; are win chance.
         </p>
         <p>
           Log loss is the scoring rule: lower is better, 0.693 is a coin flip, and it always appears next to the market&apos;s score. At about 120 games, gaps under about 0.025 can&apos;t be told from noise.
@@ -89,57 +87,18 @@ function HowItWorks({ meta }: { meta: Meta }) {
   )
 }
 
-function Approaches({ meta }: { meta: Meta }) {
+function StartingPointsNote() {
   return (
-    <Section title="The approaches" help="Each approach is a character with its own biases, spreading a 100-point attention budget over the same groups of evidence.">
-      <div className="grid gap-4 md:grid-cols-2">
-        {meta.approaches.map((a) => {
-          const shares = sortedShares(a.public_share)
-          const top = Math.max(...shares.map(([, v]) => Math.abs(v)), 1e-9)
-          const hasNegative = shares.some(([, v]) => v < 0)
-          return (
-            <Card key={a.id}>
-              <h3 className="flex items-center gap-2 text-base font-semibold">
-                <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ background: colorVar(a.id) }} />
-                {a.name}
-              </h3>
-              <p className="mt-1 text-[14px] text-ink-2">{a.blurb}</p>
-              {a.emphasis.length > 0 && (
-                <p className="mt-2 text-[13px] text-ink-3">
-                  Leans on: {a.emphasis.map((g, i) => (
-                    <span key={g}>
-                      {i > 0 && ', '}
-                      <Help text={helpFor(meta, g)}>{groupName(meta, g)}</Help>
-                    </span>
-                  ))}
-                </p>
-              )}
-              <p className="mt-1 text-[13px] text-ink-3">
-                {a.id === HEADLINE ? `Home field: ${a.home_field_why}.` : `Starting view: ${a.home_field_why} (football points). Fitting can move it.`}
-              </p>
-              <div className="mt-3 text-[12px] uppercase tracking-wide text-ink-3">Attention budget (public line, of 100)</div>
-              <ul className="mt-1 space-y-1">
-                {shares.map(([g, v]) => (
-                  <li key={g} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-[13px]">
-                    <span className="truncate"><Help text={helpFor(meta, g)}>{groupName(meta, g)}</Help></span>
-                    <span className="h-2 rounded-sm bg-surface-2" role="img" aria-label={`${groupName(meta, g)} ${v < 0 ? 'minus ' : ''}${Math.abs(v).toFixed(0)} of 100`}>
-                      <span className="block h-2 rounded-sm" style={{ width: `${(100 * Math.abs(v)) / top}%`, background: colorVar(a.id) }} />
-                    </span>
-                    <span className="tabular text-right text-ink-2">{v < 0 ? '−' : ''}{Math.abs(v).toFixed(0)}</span>
-                  </li>
-                ))}
-              </ul>
-              {hasNegative && <p className="mt-2 text-[12px] text-ink-3">Sizes add up to 100, ignoring signs. A minus means it leans against that group.</p>}
-            </Card>
-          )
-        })}
+    <Section title="Starting points (on Build)" help="Three kinds of fan, each weighing the same evidence by belief rather than by history.">
+      <div className="max-w-3xl space-y-3 text-[15px] leading-relaxed">
+        <p>
+          The project began with several characters weighing the same evidence the way different fans do: the Traditionalist (records, momentum, rest and home crowds), the Analyst (efficiency and quarterback play) and the Sharp (who also reads how the betting line moves). They are still locked before kickoff and scored every week, and they are the starting points on <Link className="text-accent underline" to="/build#starting-points">Build</Link>, with what each weighs and why, how each has done, and where they split this week.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-[14px] text-ink-2">
+          <li><strong>The market, Elo and the home-team baseline</strong> are references, marked with a dashed ring in tables: scored alongside the model, never entrants.</li>
+          <li><strong>Global fit</strong> is a diagnostic, the source of the bars in the game page&apos;s Preview. It is not scored.</li>
+        </ul>
       </div>
-      <ul className="mt-4 max-w-3xl list-disc space-y-1 pl-5 text-[14px] text-ink-2">
-        <li><strong>The Student</strong> is built from results, not a persona&apos;s beliefs, and is the line every headline number uses. Its one declared input is the line move, which has no history to learn from.</li>
-        <li><strong>The market, Elo and the home-team baseline</strong> are references, marked with a dashed ring in tables: scored alongside the approaches, never entrants.</li>
-        <li><strong>Global fit</strong> is a diagnostic, the source of the bars in the game page&apos;s Preview. It is not scored.</li>
-      </ul>
-      <p className="mt-3 text-[13px] text-ink-2">Bars are scaled to each approach&apos;s largest group. Hover a group name for what it covers.</p>
     </Section>
   )
 }
@@ -148,7 +107,7 @@ function YourOwn() {
   return (
     <Section title="Your own approach" help="An unofficial line of your own, scored in your browser.">
       <div className="max-w-3xl space-y-3 text-[15px] leading-relaxed">
-        <p>Weight the groups of evidence yourself in <Link className="text-accent underline" to="/build">Build your own</Link>, save it, and it appears as an unofficial line beside the approaches.</p>
+        <p>Weight the groups of evidence yourself in <Link className="text-accent underline" to="/build">Build your own</Link>, save it, and it appears as an unofficial line beside the model and the market.</p>
         <p>It is scored in your browser from the same inputs the Student reads, and is never locked, graded or added to the public record. Your line is the one place a result can be shaped by hindsight, so the tracker also shows how it did since you saved.</p>
       </div>
     </Section>
@@ -162,7 +121,7 @@ function Locks() {
         <p>A <em>lock</em> freezes predictions before kickoff, twice a week (Thursday and Saturday). It:</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Downloads the latest public data and an odds snapshot, then rebuilds every feature, each row stamped with when it became known.</li>
-          <li>Scores the games that have not kicked off, using models fitted only through last season: every approach, and the market, Elo and naive reference lines.</li>
+          <li>Scores the games that have not kicked off, using models fitted only through last season: the model, the starting points, and the market, Elo and naive reference lines.</li>
           <li>Appends the predictions (they are never edited) and opens paper bets at the current odds.</li>
           <li>Writes a file with a checksum and commits it to git before kickoff, so the record can&apos;t be quietly rewritten. A lock refuses games already kicked off, so the live record can&apos;t be backfilled.</li>
         </ol>
@@ -217,7 +176,7 @@ function PlayerValue() {
         <li><strong>Value.</strong> Each regular starter at quarterback, running back, receiver, tight end, offensive line, edge, interior defensive line, linebacker, cornerback and safety gets a value in points on the spread over a typical replacement, from his production, contract or draft slot, and share of snaps in games before the week. A top quarterback is worth about 6 points; a top player elsewhere about 0.4 (linebacker) to 1.2 (receiver).</li>
         <li><strong>At risk.</strong> A player listed Questionable or Doubtful plays as often as players with that status have played since 2016, by position; Out never plays. The value at risk is his value times the chance he sits.</li>
         <li><strong>The map.</strong> The team page&apos;s Health tab draws each team&apos;s starters from its latest depth chart: the ring is his value, the empty part what is at risk. A starter the chart has already moved down is listed under the map. Before the week&apos;s report has game statuses, every ring is full, which means no report, not a healthy team.</li>
-        <li><strong>Graded claims.</strong> Each daily pass records the most valuable listed starters per game. If one is later ruled out before kickoff, we compare the move we said the line should make with how far it did move; the tracker shows both once the first claims are graded. Player value is context: no approach uses it yet.</li>
+        <li><strong>Graded claims.</strong> Each daily pass records the most valuable listed starters per game. If one is later ruled out before kickoff, we compare the move we said the line should make with how far it did move; the tracker shows both once the first claims are graded. Player value is context: no line uses it yet.</li>
       </ul>
     </Section>
   )
@@ -228,9 +187,9 @@ function Limits() {
     <Section title="Honest limits">
       <ul className="max-w-3xl list-disc space-y-1 pl-5 text-[15px] leading-relaxed">
         <li>Football data is observational and samples are small. One season of live games cannot rank models, and one season&apos;s paper profit is mostly noise.</li>
-        <li>Markets are efficient. In the backtest since 2005 every approach trails the market by about 0.015 to 0.02 log loss, and when an approach disagrees with the market by 10+ points the market has been right more often.</li>
+        <li>Markets are efficient. In the backtest since 2005 the model and every starting point trail the market by about 0.015 to 0.02 log loss, and when a line disagrees with the market by 10+ points the market has been right more often.</li>
         <li>Persona weights are opinions. History-fitted weights describe the past, not the future.</li>
-        <li>The Sharp&apos;s market-behavior inputs (line moves, public betting share) exist only for live games. Its backtest covers the same games as the others but mostly tests its football weights.</li>
+        <li>The Sharp&apos;s (a starting point on Build) market-behavior inputs (line moves, public betting share) exist only for live games. Its backtest covers the same games as the others but mostly tests its football weights.</li>
         <li>Narrative (news) features exist only for live games; there is no history to fit.</li>
         <li>Playoff odds are simulations of the Student&apos;s and the market&apos;s game probabilities, so they carry each one&apos;s errors.</li>
         <li>Betting lines reach only about a week ahead, so most of the season the market view is largely estimated from this season&apos;s lines. Tested on lines it hadn&apos;t seen, that estimate was no closer to the market than the Student was.</li>

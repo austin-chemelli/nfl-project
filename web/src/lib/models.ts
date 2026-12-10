@@ -5,13 +5,23 @@
  */
 export const APPROACHES = ['traditionalist', 'analyst', 'sharp', 'student', 'you'] as const
 export type ApproachId = (typeof APPROACHES)[number]
+/**
+ * Three lines (M35): wherever lines are shown or compared, the site lists the market, the model and
+ * the reader's own line. The model is the `student` id; its display name is `SHORT.student`, the one
+ * place to change it. The personas are still locked, graded and published, but only Build shows them
+ * (as starting points).
+ */
+export const LINES = ['student', 'you'] as const
+export const PERSONAS = ['traditionalist', 'analyst', 'sharp'] as const
+export const isPersona = (modelId: string) => (PERSONAS as readonly string[]).includes(modelId)
+export const isLine = (modelId: string) => (LINES as readonly string[]).includes(modelId)
 /** The site's headline line (D5): the server's and the default. Pages read `useHeadline()`, which is the reader's own line when they made it their default. */
 export const HEADLINE = 'student'
 export const REFERENCES = ['market_baseline', 'elo_v0', 'home_naive'] as const
 
 export const isReference = (modelId: string) => (REFERENCES as readonly string[]).includes(modelId)
-/** A line the site shows: the data may carry diagnostics too, and a list built from the file would show them. */
-export const isPublicLine = (modelId: string) => (APPROACHES as readonly string[]).includes(modelId) || isReference(modelId)
+/** A line the site shows outside Build: the model, the reader's own and the references. The data also carries the personas and diagnostics, and a list built from the file would show them. */
+export const isPublicLine = (modelId: string) => isLine(modelId) || isReference(modelId)
 
 export function colorVar(modelId: string): string {
   if ((APPROACHES as readonly string[]).includes(modelId)) return `var(--series-${modelId})`

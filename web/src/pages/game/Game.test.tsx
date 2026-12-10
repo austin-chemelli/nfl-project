@@ -77,12 +77,16 @@ describe('Game page', () => {
     expect(within(nav).queryByRole('link', { name: /^Previous game/ })).toBeNull()
   })
 
-  it('switches approach', async () => {
+  it('the model\'s tab shows the market, the model and Elo; the personas are a link to Build (M35)', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     await screen.findByText(/Lambeau Field/)
     await userEvent.click(screen.getByRole('tab', { name: 'Approaches' }))
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Approach' })).getByRole('radio', { name: 'Analyst' }))
-    expect(screen.getByText(/Analyst says: GB win chance 71.2%/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^The market and the model/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Line' })).toBeNull() // no saved line: nothing to switch
+    expect(screen.getByText(/Student says: GB win chance/)).toBeInTheDocument()
+    expect(screen.queryByText('Analyst')).toBeNull()
+    expect(screen.queryByText('Traditionalist')).toBeNull()
+    expect(screen.getByRole('link', { name: 'on Build →' })).toHaveAttribute('href', '/build#starting-points')
   })
 
   it('labels a game scored without a lock as not locked', async () => {
@@ -123,7 +127,7 @@ describe('Game page', () => {
     expect(within(screen.getByTestId('teaser-tape')).getAllByRole('listitem')).toHaveLength(4)
     expect(within(hub).getByTestId('live-only')).toBeInTheDocument() // the live readings stay with the bars
     for (const [name, tab] of [
-      ["Each approach's reading →", 'Approaches'],
+      ["The Student's reading →", 'Approaches'],
       ['Unit ranks and habits →', 'Matchups'],
       ['Health →', 'Health'],
       ['News and sources →', 'News'],
@@ -161,7 +165,7 @@ describe('Game page', () => {
   it('names each QB under its team, links the Preview to the Approaches tab, and builds the narrative help from the record', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     expect(await screen.findByText(/CAR Bryce Young · GB /)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: "Each approach's reading →" }))
+    await userEvent.click(screen.getByRole('button', { name: "The Student's reading →" }))
     expect(screen.getByRole('tab', { name: 'Approaches' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'News' }))
     expect(screen.getByText(/This week's coverage, as of \w{3}, \w{3} \d+\. It never feeds the probabilities\./)).toBeInTheDocument()
@@ -181,19 +185,16 @@ describe('Game page', () => {
     fs.rmSync(root, { recursive: true, force: true })
   })
 
-  it('the Approaches tab outlines what history says on each approach\'s bars', async () => {
+  it('the model\'s tab outlines what history says on its bars', async () => {
     const { container } = renderRoute('/game/2026_08_CAR_GB?tab=approaches')
-    await screen.findByRole('heading', { name: /^Why they lean/ })
-    expect(container.querySelectorAll('[data-testid="overlay"]').length).toBeGreaterThan(0)
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Approach' })).getByRole('radio', { name: 'Sharp' }))
+    await screen.findByRole('heading', { name: /^Why it leans/ })
     expect(container.querySelectorAll('[data-testid="overlay"]').length).toBeGreaterThan(0)
     expect(container.textContent).not.toMatch(/Global/)
   })
 
   it('never shows a push toward a team as a negative number', async () => {
     const { container } = renderRoute('/game/2026_08_CAR_GB?tab=approaches')
-    await screen.findByRole('heading', { name: /^Why they lean/ })
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Approach' })).getByRole('radio', { name: 'Sharp' }))
+    await screen.findByRole('heading', { name: /^Why it leans/ })
     const chart = [...container.querySelectorAll('section svg[role="img"]')].find((x) => /toward/.test(x.textContent ?? ''))!
     expect(chart.textContent).toMatch(/\+\d+\.\d pts/)
     expect(chart.textContent).not.toMatch(/[−-]\d/)
@@ -262,9 +263,9 @@ describe('Game page', () => {
       expect(screen.getByRole('tab', { name: 'What happened' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByLabelText('Final: CAR 23, GB 20')).toBeInTheDocument()
       const strip = screen.getByRole('group', { name: 'Game summary' })
-      expect(within(strip).getByText('Approaches right')).toBeInTheDocument()
-      expect(within(strip).getByText('0 of 4')).toBeInTheDocument()
-      // what the approaches said is two tabs over
+      expect(within(strip).getByText('The Student called it?')).toBeInTheDocument()
+      expect(within(strip).getByText('Wrong')).toBeInTheDocument()
+      // what the lines said is two tabs over
       expect(screen.queryByRole('img', { name: /Home win chance for GB/ })).toBeNull()
       await userEvent.click(screen.getByRole('tab', { name: 'Approaches' }))
       expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()

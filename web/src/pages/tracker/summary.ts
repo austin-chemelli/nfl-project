@@ -6,9 +6,8 @@
  * same GAP_BAND rule: smaller log-loss gaps are "about the same as the market", never a ranking.
  */
 import type { Tracker } from '../../data/contract'
-import { APPROACHES, HEADLINE, SHORT } from '../../lib/models'
+import { HEADLINE, SHORT } from '../../lib/models'
 import { calibrationVerdict, currentSummary, GAP_BAND, type CurrentRow } from './helpers'
-import { label } from './names'
 import type { YourRecord } from './yourRecord'
 
 export type TabId = 'season' | 'backtest' | 'calibration' | 'bets' | 'you'
@@ -23,14 +22,7 @@ export type TileSpec = {
 }
 
 const NAME = SHORT[HEADLINE]
-const n3 = (x: number) => Math.abs(x).toFixed(3)
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
-/** "0.012 worse than the market" / "about the same as the market" (the noise rule). */
-function gapWords(delta: number): string {
-  if (Math.abs(delta) < GAP_BAND) return 'about the same as the market'
-  return `${n3(delta)} ${delta > 0 ? 'worse' : 'better'} than the market`
-}
 
 /**
  * `headline` is the line the page leads with: 'you' swaps the first tile for the reader's own unofficial
@@ -39,7 +31,7 @@ function gapWords(delta: number): string {
 export function summaryTiles(t: Tracker, headline: string = HEADLINE, yours: YourRecord | null = null): TileSpec[] {
   const cur = currentSummary(t.current_season)
   const first = headline === 'you' ? yourTile(yours) : vsMarketTile(cur.rows, headline)
-  return [first, liveTile(cur), bestTile(cur.rows), calibrationTile(t), betsTile(t)]
+  return [first, liveTile(cur), eloTile(cur.rows), calibrationTile(t), betsTile(t)]
 }
 
 /** "Your line vs the market": the same noise rule, from the browser-scored record (unofficial). */
@@ -70,19 +62,18 @@ function liveTile(cur: ReturnType<typeof currentSummary>): TileSpec {
   return { id: 'live', label: 'Live games graded', value: String(cur.liveGames), sub: `over ${plural(cur.liveWeeks, 'week')}; the rest is backfill`, tab: 'season' }
 }
 
-/** Lowest log loss among the four approaches this season, told against the market. */
-function bestTile(rows: CurrentRow[]): TileSpec {
-  const ps = rows.filter((r) => (APPROACHES as readonly string[]).includes(r.model_id))
-  if (ps.length === 0) return { id: 'best', label: 'Best approach so far', value: '–', sub: 'no graded games yet', tab: 'season' }
-  const sorted = [...ps].sort((a, b) => a.logLoss - b.logLoss)
-  const best = sorted[0]
-  const next = sorted[1]
-  if (next && next.logLoss - best.logLoss < GAP_BAND)
-    return { id: 'best', label: 'Best approach so far', value: 'Too close to call', sub: `${label(best.model_id)} lowest, within noise`, tab: 'season' }
-  return {
-    id: 'best', label: 'Best approach so far', value: label(best.model_id), tab: 'season', modelId: best.model_id,
-    sub: best.delta == null ? `${best.logLoss.toFixed(3)} log loss` : `${best.logLoss.toFixed(3)}, ${gapWords(best.delta)}`,
-  }
+/**
+ * The model against Elo this season, the simple rating every forecast should beat (M35: the tracker
+ * compares the model with the market and the naive baselines; the personas' records are on Build).
+ */
+function eloTile(rows: CurrentRow[]): TileSpec {
+  const base = { id: 'elo', label: `${NAME} vs Elo`, tab: 'season' as const, modelId: HEADLINE }
+  const m = rows.find((r) => r.model_id === HEADLINE)
+  const elo = rows.find((r) => r.model_id === 'elo_v0')
+  if (!m || !elo) return { ...base, value: '–', sub: 'no graded games yet' }
+  const d = m.logLoss - elo.logLoss
+  const value = Math.abs(d) < GAP_BAND ? 'Same as Elo' : d > 0 ? 'Behind Elo' : 'Ahead of Elo'
+  return { ...base, value, sub: `${m.logLoss.toFixed(3)} against Elo's ${elo.logLoss.toFixed(3)}${Math.abs(d) < GAP_BAND ? ', within noise' : ''}` }
 }
 
 function calibrationTile(t: Tracker): TileSpec {

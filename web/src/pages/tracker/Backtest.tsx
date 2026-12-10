@@ -1,7 +1,7 @@
 import { DotWhisker } from '../../charts'
 import { DataTable, ModelBadge, Section, td, th } from '../../components/ui'
 import type { Meta, Tracker } from '../../data/contract'
-import { APPROACHES, colorVar, isPublicLine, isReference } from '../../lib/models'
+import { colorVar, isPublicLine, isReference, LINES } from '../../lib/models'
 import { label } from './names'
 
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(3)}`
@@ -38,7 +38,7 @@ export function Backtest({ t }: { t: Tracker; meta: Meta }) {
         {first} to {last} · {seasons} seasons, up to {games.toLocaleString('en-US')} games a line
       </p>
       <ul className="mt-2 list-none p-0 text-[14px]">
-        {APPROACHES.filter((m) => rows.some((r) => r.model_id === m)).map((m) => {
+        {LINES.filter((m) => rows.some((r) => r.model_id === m)).map((m) => {
           const r = rows.find((x) => x.model_id === m)!
           const d = r.d_vs_market!
           return (

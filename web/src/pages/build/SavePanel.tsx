@@ -52,7 +52,7 @@ export function SavePanel({ points, matrix, custom, onLoad }: {
     <Card>
       <h2 className="text-lg font-semibold">Your approach</h2>
       <p className="text-[13px] text-ink-2">
-        Save these weights and they appear as a line of their own beside the approaches on the slate, every game, the tracker and the recap. Kept in this browser only.
+        Save these weights and they appear as a line of their own beside the model and the market on the slate, every game, the tracker and the recap. Kept in this browser only.
       </p>
       <label className="mt-3 flex flex-col gap-1 text-[13px] text-ink-2">
         Name

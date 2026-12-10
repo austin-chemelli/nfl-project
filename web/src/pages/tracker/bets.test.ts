@@ -21,9 +21,9 @@ describe('bankrollRows', () => {
     expect(rows[2].sharp).toBe(5)
   })
 
-  it('averages the no-edge cost over the approaches, leaving the references out', () => {
+  it('takes the no-edge cost from the model, leaving the personas and references out', () => {
     const rows = bankrollRows([season('sharp', 2006, 0, -2), season('student', 2006, 0, -4), season('home_naive', 2006, 0, -40)])
-    expect(rows[1].no_edge).toBe(-3)
+    expect(rows[1].no_edge).toBe(-4)
   })
 
   it('reports the live bets in a season', () => {
@@ -46,34 +46,34 @@ describe('returnRows', () => {
 })
 
 describe('noEdgeReturn', () => {
-  it('reads the approaches only', () => {
-    expect(noEdgeReturn([{ ...line('sharp', 0, 0, 0), no_edge_roi: -0.02 }, { ...line('elo_v0', 0, 0, 0), no_edge_roi: -0.5 }])).toBe(-0.02)
+  it('reads the model only', () => {
+    expect(noEdgeReturn([{ ...line('student', 0, 0, 0), no_edge_roi: -0.02 }, { ...line('sharp', 0, 0, 0), no_edge_roi: -0.9 }, { ...line('elo_v0', 0, 0, 0), no_edge_roi: -0.5 }])).toBe(-0.02)
     expect(noEdgeReturn([])).toBeNull()
   })
 })
 
-describe('betsVerdict', () => {
-  it('says when every approach lost, and that beating no edge was within the noise', () => {
-    const text = betsVerdict([line('sharp', -0.012, -0.045, 0.02), line('student', -0.034, -0.067, 0)], name)
-    expect(text).toBe('Every approach lost money in the backtest; the sharp lost least, 1.2% a bet. Betting with no edge loses 3.0% a bet; one of the two beat that, none by more than the noise.')
+describe('betsVerdict (the model only, M35)', () => {
+  it('says when the model lost, and that beating no edge was within the noise', () => {
+    const text = betsVerdict([line('sharp', -0.012, -0.045, 0.02), line('student', -0.025, -0.067, 0)], name)
+    expect(text).toBe('In the backtest, the student lost 2.5% a bet. Betting with no edge loses 3.0% a bet; it beat that, but not by more than the noise.')
   })
 
   it('does not call a profit an edge while its range reaches below break-even', () => {
-    expect(betsVerdict([line('sharp', 0.01, -0.02, 0.04)], name)).toContain('In the backtest, the sharp is up +1.0% a bet, but its range still reaches below break-even.')
+    expect(betsVerdict([line('student', 0.01, -0.02, 0.04)], name)).toContain('In the backtest, the student is up +1.0% a bet, but its range still reaches below break-even.')
   })
 
   it('says so when a range clears break-even and no edge', () => {
-    const text = betsVerdict([line('sharp', 0.05, 0.01, 0.09)], name)
+    const text = betsVerdict([line('student', 0.05, 0.01, 0.09)], name)
     expect(text).toContain('its whole range clears break-even')
-    expect(text).toContain('one of the one beat that, one clearly.')
+    expect(text).toContain('it beat that by more than the noise.')
   })
 
-  it('handles no approach beating no edge', () => {
-    expect(betsVerdict([line('sharp', -0.05, -0.08, -0.02)], name)).toContain('none of the one beat that.')
+  it('says when the model did not beat no edge', () => {
+    expect(betsVerdict([line('student', -0.05, -0.08, -0.02)], name)).toContain('it did not beat that.')
   })
 
-  it('leaves the references out of the verdict', () => {
-    expect(betsVerdict([line('elo_v0', 0.2, 0.1, 0.3), line('student', -0.03, -0.06, 0)], name)).toContain('the student lost least')
+  it('leaves the references and the personas out of the verdict', () => {
+    expect(betsVerdict([line('elo_v0', 0.2, 0.1, 0.3), line('sharp', 0.2, 0.1, 0.3)], name)).toBeNull()
   })
 
   it('is empty before any bets have a range', () => {

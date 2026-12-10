@@ -1,8 +1,8 @@
 /**
  * The game page's default tab before kickoff: the matchup itself, approach-free. One bar per part of
  * the game, as long as history says that edge is worth, then the live-only parts history can't price
- * (Market behavior, Buzz) as their raw readings. How each approach reads the same parts is on the
- * Approaches tab. The bars come from the Global fit, a diagnostic, so the name never appears here.
+ * (Market behavior, Buzz) as their raw readings. How the model reads the same parts is on its
+ * tab. The bars come from the Global fit, a diagnostic, so the name never appears here.
  */
 import { Help } from '../../components/Help'
 import { useSetTab } from '../../components/Tabs'
@@ -11,6 +11,7 @@ import { DataTable, Section, td, th } from '../../components/ui'
 import type { Game, Meta } from '../../data/contract'
 import { ptsFor, ptsToward } from '../../lib/format'
 import { edgePct } from '../../lib/meta'
+import { HEADLINE, theName } from '../../lib/models'
 import { liveBars, liveOnlyGroups, liveReady, previewRows, type LiveBar } from './helpers'
 import { NewsLine } from './NewsLine'
 import { Edges } from './Sections'
@@ -31,7 +32,7 @@ export function Preview({ g, meta }: { g: Game; meta: Meta }) {
       <NewsLine g={g} />
       <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
         How much each part of the game favors {g.away} or {g.home}, priced by history, in win-chance points.{' '}
-        <button type="button" onClick={() => setTab('approaches')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">Each approach's reading →</button>
+        <button type="button" onClick={() => setTab('approaches')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">{theName(HEADLINE)}&apos;s reading →</button>
       </p>
       <DivergingBars
         leftLabel={`toward ${g.away}`}
