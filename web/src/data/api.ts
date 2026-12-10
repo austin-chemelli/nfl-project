@@ -97,6 +97,7 @@ export const useTeams = () => useJson('teams', 'site/teams.json', C.TeamsFile)
 /** One team's staff and tendencies (ADR 0022); a 404 means not built yet. */
 export const useTeam = (code?: string) => useJson('team', code ? `site/team/${code}.json` : null, C.TeamFile)
 export const useLeague = () => useJson('league', 'site/league.json', C.LeagueFile)
+export const useTrends = () => useJson('trends', 'site/trends.json', C.TrendsFile)
 /** Look-alike past seasons and flags (ADR 0019): its own file, read only by the Similar seasons tab; a 404 means not built yet. */
 export const useSimilar = () => useJson('similar', 'site/similar.json', C.SimilarFile)
 export const useAudit = () => useJson('audit', 'site/audit.json', C.Audit)

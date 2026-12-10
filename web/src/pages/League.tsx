@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { SummaryStrip, Tile } from '../components/SummaryStrip'
 import { Tabs } from '../components/Tabs'
 import { Card, Loaded, Page } from '../components/ui'
-import { isNotFound, useLeague, useTeams } from '../data/api'
+import { isNotFound, useLeague, useTeams, useTrends } from '../data/api'
 import type { LeagueFile } from '../data/contract'
 import { fmtProb } from './league/playoffs'
+import { Changed } from './league/Changed'
 import { Games } from './league/Games'
 import { Odds } from './league/Odds'
 import { Similar } from './league/Similar'
@@ -30,6 +31,7 @@ function Strip({ file }: { file: LeagueFile }) {
 export default function LeaguePage() {
   const teams = useTeams()
   const league = useLeague()
+  const trends = useTrends()
 
   const playoffTab = (what: string, render: (f: LeagueFile) => ReactNode) =>
     league.isError && isNotFound(league.error) ? (
@@ -49,6 +51,15 @@ export default function LeaguePage() {
       </Loaded>
     )
 
+  const changedTab =
+    trends.isError && isNotFound(trends.error) ? (
+      <Card className="text-ink-2">Who has changed appears after the next data update.</Card>
+    ) : (
+      <Loaded q={trends} what="who has changed">
+        {(t) => <Changed file={t} />}
+      </Loaded>
+    )
+
   return (
     <Page title="League" lede="Where all 32 teams stand.">
       {league.data && <Strip file={league.data} />}
@@ -58,6 +69,7 @@ export default function LeaguePage() {
         tabs={[
           { id: 'odds', label: 'Playoff odds', content: playoffTab('odds', (f) => <Odds file={f} />) },
           { id: 'teams', label: 'Team charts', content: teamsTab },
+          { id: 'changed', label: 'Who has changed', content: changedTab },
           { id: 'standings', label: 'Standings', content: playoffTab('standings', (f) => <Standings file={f} />) },
           { id: 'games', label: 'Games that matter', content: playoffTab('games', (f) => <Games file={f} />) },
           { id: 'similar', label: 'Similar seasons', content: playoffTab('similar', (f) => <Similar file={f} />) },

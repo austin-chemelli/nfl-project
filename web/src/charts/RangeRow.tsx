@@ -31,7 +31,7 @@ function signed(d: number, format: (v: number) => string): string {
   return `${d < 0 ? '−' : '+'}${format(Math.abs(d))}`
 }
 
-export function RangeRow({ rows, format, formatDelta, labelWidth = 150, rowHeight = 36, legend }: {
+export function RangeRow({ rows, format, formatDelta, labelWidth = 150, rowHeight = 36, legend, vs = 'season' }: {
   rows: RangeRowData[]
   format: (v: number) => string
   formatDelta?: (d: number) => string
@@ -39,6 +39,8 @@ export function RangeRow({ rows, format, formatDelta, labelWidth = 150, rowHeigh
   rowHeight?: number
   /** Replaces the default legend; `false` hides it. */
   legend?: ReactNode | false
+  /** What the hollow dot is, in the delta text: "+0.12 vs season" (default) or e.g. "vs before". */
+  vs?: string
 }) {
   const [ref, width] = useWidth()
   const { box, at, bind, card } = useChartTip()
@@ -51,7 +53,7 @@ export function RangeRow({ rows, format, formatDelta, labelWidth = 150, rowHeigh
   const aria = rows
     .map((r) => {
       if (!num(r.game)) return `${plain(r.label)} no data`
-      const d = num(r.season) ? `, ${delta(r.game - r.season)} vs season` : ''
+      const d = num(r.season) ? `, ${delta(r.game - r.season)} vs ${vs}` : ''
       return `${plain(r.label)} ${format(r.game)}${d}`
     })
     .join('; ')
@@ -111,7 +113,7 @@ export function RangeRow({ rows, format, formatDelta, labelWidth = 150, rowHeigh
               {!hasBand && <text x={x0 + 2} y={cy + 20} fontSize={10} className="fill-[var(--text-muted)]">no league range</text>}
               <text x={width - 2} y={cy - 2} textAnchor="end" fontWeight={600} className="tabular fill-[var(--text-primary)]">{num(r.game) ? format(r.game) : '–'}</text>
               {d != null && (
-                <text x={width - 2} y={cy + 12} textAnchor="end" fontSize={11} className="tabular fill-[var(--text-muted)]">{delta(d)} vs season</text>
+                <text x={width - 2} y={cy + 12} textAnchor="end" fontSize={11} className="tabular fill-[var(--text-muted)]">{delta(d)} vs {vs}</text>
               )}
             </g>
           )

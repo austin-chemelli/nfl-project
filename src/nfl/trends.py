@@ -45,7 +45,7 @@ RECORD_MIN_AFTER = 4  # and at least this many games since
 FUTURE = 4  # the history labels' outcome: the next four games
 HISTORY_SEASONS = (2006, 2025)
 HISTORY_FROM_WEEK = 8
-HISTORY_VERSION = 1
+HISTORY_VERSION = 2  # v2: the shuffled search's size rule reads only the shuffled split
 MAX_SHIFTS = 3  # per team, biggest first
 
 
@@ -250,9 +250,7 @@ def study(vals: pl.DataFrame, wins: pl.DataFrame, seasons=HISTORY_SEASONS, seed:
                     a["real"].append(abs(cp.t))
                     a["null"].append(abs(nul.t))
                     big = abs(cp.after - cp.before) >= MIN_GAP_SD * sd_now[p.id]
-                    a["gapok"].append(
-                        big and abs(nul.after - nul.before) >= MIN_GAP_SD * sd_now[p.id]
-                    )
+                    a["gapok"].append(abs(nul.after - nul.before) >= MIN_GAP_SD * sd_now[p.id])
                     if abs(cp.t) >= T_FLAG and big:
                         a["x"].append(cp.after - cp.before)
                         a["y"].append(float(fut.mean()) - cp.before)
@@ -424,14 +422,15 @@ def _better(p: Phase, before: float, after: float) -> bool:
     return (after > before) == p.higher_better
 
 
-def _carry_text(h: dict | None) -> str | None:
+def _carry_text(h: dict | None, noun: str = "") -> str | None:
     """'kept about half' from the phase's history label."""
     if not h or h.get("carry") is None:
         return None
     c = h["carry"]
     words = ("little of it" if c < 0.25 else "about a third" if c < 0.42 else "about half"
              if c < 0.58 else "about two-thirds" if c < 0.72 else "most of it")  # fmt: skip
-    return f"Past shifts this size kept {words} over the next four games"
+    what = f"{noun} shifts" if noun else "shifts"
+    return f"Past {what} this size kept {words} over the next four games"
 
 
 def team_form(
@@ -506,7 +505,7 @@ def team_form(
                 "sentence": f"{p.label} {'better' if better else 'worse'} since Week {since}",
                 "sub": f"{fmt_value(p, cp.before)} → {fmt_value(p, cp.after)} {UNIT_TEXT[p.unit]}, "
                        f"opponent-adjusted ({cp.n_before} games before, {cp.n_after} since)",
-                "label_text": _carry_text(hist.get(p.id)),
+                "label_text": _carry_text(hist.get(p.id), p.noun),
                 "preview": cause is not None,
             })  # fmt: skip
         shifts.sort(key=lambda s: -(s["size_sd"] or 0))
@@ -553,24 +552,29 @@ def _record_story(team: str, w_s: pl.DataFrame, deserved: dict, history: dict | 
     after_m = _segment_margin(dm[t:]) if have else _r(r["after_margin"], 1)
     hot = r["diff"] > 0
     rh = (history or {}).get("record") or {}
-    big = (after_m or 0) >= 5 if hot else (after_m or 0) <= -5
+    # the history's buckets are on the point margin, so the label is picked on it too
+    big = r["after_margin"] >= 5 if hot else r["after_margin"] <= -5
     key = ("hot_" if hot else "cold_") + ("big" if big else "close")
-    play = ("and the play improved too" if hot and (after_m or 0) - (before_m or 0) >= 4
+    moved = (after_m or 0) - (before_m or 0)
+    play = ("and the play improved too" if hot and moved >= 4
+            else "though the play fell off" if hot and moved <= -4
             else "but the play didn't change much" if hot
-            else "and the play fell off too" if (before_m or 0) - (after_m or 0) >= 4
+            else "and the play fell off too" if moved <= -4
+            else "though the play improved" if moved >= 4
             else "but the play held up")  # fmt: skip
+    by_qb = bool(qb) and abs(qb["since_week"] - since) <= _gap_weeks(d["week"].to_list(), since)
     what = "deserved-to-win margin" if have else "point margin"
     return {
-        "kind": "record", "since_week": since, "record": wl(w), "before": wl(w[:t]), "since": wl(w[t:]),
+        "kind": "record", "since_week": since, "record": wl(w), "record_before": wl(w[:t]), "record_since": wl(w[t:]),
         "direction": "better" if hot else "worse",
         "margin_kind": "deserved" if have else "points",
         "margin_before": before_m, "margin_since": after_m,
-        "cause": "qb" if qb and abs(qb["since_week"] - since) <= 1 else None,
+        "cause": "qb" if by_qb else None,
         "history": rh.get(key),
         "sentence": f"{wl(w[t:])} since Week {since} ({wl(w[:t])} before), {play}",
         "sub": f"{what} {before_m:+.0f} → {after_m:+.0f} a game" if before_m is not None and after_m is not None else None,
         "label_text": _record_label(rh, hot, big),
-        "preview": not (qb and abs(qb["since_week"] - since) <= 1),  # the QB story says it already
+        "preview": not by_qb,  # the QB story says it already
     }  # fmt: skip
 
 
@@ -580,8 +584,11 @@ def _record_label(rh: dict, hot: bool, big: bool) -> str | None:
     if not a or not b or a.get("next_win") is None or b.get("next_win") is None:
         return None
     kind = "won" if hot else "lost"
-    return (f"Teams whose record turned like this won {a['next_win'] * 100:.0f}% of their next four "
-            f"when they {kind} by 5+ points a game, {b['next_win'] * 100:.0f}% when the games were close")  # fmt: skip
+    mine, other = (a, b) if big else (b, a)
+    how = f"{kind} by 5+ points a game" if big else "played close games"
+    alt = "close games" if big else f"{kind} by 5+"
+    return (f"Teams whose record turned like this and {how} won {mine['next_win'] * 100:.0f}% of "
+            f"their next four ({other['next_win'] * 100:.0f}% with {alt}; 2006-2025)")  # fmt: skip
 
 
 def _qb_story(team, d, w_s, deserved, next_qb, names, status, history, qb_team=None) -> dict | None:
@@ -732,7 +739,7 @@ def load_deserved(paths: Paths, season: int) -> dict[str, float]:
             m = (d.get("deserved") or {}).get("margin_home")
         except OSError, ValueError:
             continue
-        if m is not None:
+        if m is not None and d.get("game_id"):
             out[d["game_id"]] = float(m)
     return out
 
@@ -784,17 +791,27 @@ def _names_and_status(paths: Paths, season: int, week: int) -> tuple[dict, dict,
     return names, status, team
 
 
+def _optional(fn, default, *args):
+    try:
+        return fn(*args)
+    except (Exception, pl.exceptions.PanicException) as e:  # noqa: BLE001
+        print(f"trends: {fn.__name__} failed, continuing without it: {e!r}")
+        return default
+
+
 def site_file(paths: Paths, season: int, week: int, now, games: pl.DataFrame | None = None) -> dict:
     """`site/trends.json`: every team's recent form going into `week`, and the history labels."""
     history = ensure_history(paths)
     vals = load_values(paths)
     allg = load_games(paths)
     sg = allg.filter(pl.col("season") == season) if games is None else games
-    names, status, on_team = _names_and_status(paths, season, week)
+    # optional inputs: a failure costs that piece (names, statuses, the next starter), not the file
+    names, status, on_team = _optional(_names_and_status, ({}, {}, {}), paths, season, week)
     teams = team_form(
         vals, _wins(allg), season, week, history,
-        deserved=load_deserved(paths, season),
-        next_qb=_next_qbs(paths, sg, now), qb_names=names, qb_status=status, qb_team=on_team,
+        deserved=_optional(load_deserved, {}, paths, season),
+        next_qb=_optional(_next_qbs, {}, paths, sg, now),
+        qb_names=names, qb_status=status, qb_team=on_team,
     )  # fmt: skip
     return {
         "season": season,
