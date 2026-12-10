@@ -25,3 +25,12 @@ Austin (2026-12-08): the Preview's "Players to watch" (season leaders) "doesn't 
 - 29 claims over 15 games in Week 14 (one per kind per team). The honest size, 4 to 6 games in 100, is in the help text.
 - `nfl site` takes about 8 seconds longer.
 - PFR's pressures arrive about a week after the play-by-play, so a rusher's usual lags a game.
+
+## Amendment 2026-12-10: how they'll attack (M32.7)
+
+Austin asked for deeper receiver insight (slot or outside, backs and tight ends catching the ball), then: "any interesting insights found should be shown for sure, even if the data suggests this doesn't have much impact on outcomes". Measured first (2016-2025, about 190,000 targets; `.notes/player-analysis/receivers-findings.md`): a defense's *results* against a position don't repeat (WR yards 0.05), but its *habits* do. Where opponents throw on it, against what those offenses usually do: short middle 0.34, behind the line 0.29, deep 0.25, to backs 0.19. Blitz rate 0.76, pressure 0.30, contested throws 0.27, yards after the catch 0.12. Coverage, past seasons only: man rate 0.88, two-high 0.82. Receivers' styles repeat too (deep share 0.78, short-middle 0.54; a receiver's share against man minus zone 0.25). Pairing a habit with a receiver's style does not move his targets or yards (r 0.01-0.03), coverage included.
+
+- **Shown as style, never as a claim.** `players/styles.py`: per game, each defense's habits in the league's top or bottom five, in template sentences, each paired with the receiver whose style meets it ("That's where X gets 48% of his targets"), with the habit's repeat badge. Each top receiver (three WRs, the TE, the RB; ruled-out players left off) gets a target map: his share behind the line, short outside, short middle and deep. The section's lede and help say "style, not a forecast" and give the measurement.
+- **Where.** The Preview's "How they'll attack" (after the matchup claims) and the team page's Players tab (its offense against the next opponent, and how that opponent attacks its defense). Game `player_analysis.attack`, team `analysis.attack`, additive.
+- **Data.** `curate` keeps `pass_location`, `run_location` and `run_gap`. Until the season is re-curated, the module reads `pass_location` from the newest raw play-by-play snapshot.
+- Coverage stays out in season (D27). It would be the strongest habit, but nflverse publishes it only after the season.

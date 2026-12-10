@@ -53,6 +53,9 @@ PBP_COLUMNS = [
     "shotgun",
     "no_huddle",
     "pass_length",
+    "pass_location",  # M32.7: where the throw went (left, middle, right), for "how they'll attack"
+    "run_location",
+    "run_gap",
     "air_yards",
     "yards_gained",
     "xpass",

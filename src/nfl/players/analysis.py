@@ -16,6 +16,7 @@ import polars as pl
 
 from nfl.config import Paths
 from nfl.players import backups as B
+from nfl.players import styles as St
 from nfl.players import vs_defense as V
 
 RULED_OUT = ("Out", "Doubtful")
@@ -91,6 +92,8 @@ def build(
     )
     gf = _guard("backup records", B.games_frame, pl.DataFrame(), paths, (season - 1, season))
     drafts = _guard("draft info", B.draft_info, {}, paths)
+    st_t = _guard("styles targets", St.targets, pl.DataFrame(), paths, season)
+    st_d = _guard("styles dropbacks", St.dropbacks, pl.DataFrame(), paths, season)
     nexts = next_games(games, now)
     by_game: dict[str, dict] = {}
     by_team: dict[str, dict] = {}
@@ -105,6 +108,11 @@ def build(
         claims = (
             _guard(f"claims {gid}", V.for_game, None, pu, g, hist, out_ids, starters - out_ids)
             if not pu.is_empty()
+            else None
+        )
+        attack = (
+            _guard(f"styles {gid}", St.for_game, None, st_t, st_d, g, out_ids)
+            if not st_t.is_empty()
             else None
         )
         sides = {}
@@ -134,10 +142,17 @@ def build(
                     "form": form,
                     "claims": sides[side]["claims"],
                     "backups": bk,
+                    # its offense against this opponent, and how the opponent attacks its
+                    # defense (M32.7)
+                    "attack": {"offense": attack[side], "defense": attack[other]}
+                    if attack
+                    else None,
                 }
         both_next = all(
             nexts.get(g[f"{s}_team"], {}).get("game_id") == gid for s in ("home", "away")
         )
-        if both_next and any(v["claims"] or v["backups"] or v["checked"] for v in sides.values()):
-            by_game[gid] = sides
+        if both_next and (
+            attack or any(v["claims"] or v["backups"] or v["checked"] for v in sides.values())
+        ):
+            by_game[gid] = {**sides, "attack": attack}
     return by_game, by_team

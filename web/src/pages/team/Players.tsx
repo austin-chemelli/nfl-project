@@ -4,6 +4,7 @@
  * matchup claims, who steps in for the starters out, then everything the Health tab showed (lineup,
  * rooms, by week) and the season leaders. Context only.
  */
+import { AttackColumn } from '../../components/HowTheyAttack'
 import { BackupRow, ClaimCard } from '../../components/PlayerAnalysis'
 import { KIND_LABEL, formValue, lately, sortBackups } from '../../lib/playerAnalysis'
 import type { PlayerForm, TeamFile } from '../../data/contract'
@@ -73,6 +74,14 @@ export function Players({ file }: { file: TeamFile }) {
               <ClaimCard key={`${c.gsis_id}-${c.kind}`} c={c} />
             ))}
           </ul>
+        </Block>
+      )}
+      {a?.attack && (
+        <Block title={`How they'll attack, Week ${a.week}`} line={`What each defense invites, and where each receiver gets the ball. Style, not a forecast.`}>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2" data-testid="team-attack">
+            <AttackColumn side={a.attack.offense} color="var(--accent)" />
+            <AttackColumn side={a.attack.defense} color="var(--text-secondary)" />
+          </div>
         </Block>
       )}
       {a && a.backups.length > 0 && (

@@ -713,7 +713,22 @@ export const PlayerAnalysisSide = z.looseObject({
   checked: z.array(z.looseObject({ name: z.string(), kind: z.string() })).default([]),
   backups: z.array(Backup).default([]),
 })
-export const PlayerAnalysis = z.looseObject({ home: PlayerAnalysisSide, away: PlayerAnalysisSide })
+/** M32.7 how they'll attack (src/nfl/players/styles.py): a defense's habits and receivers' styles. Style, not a forecast. */
+export const AttackLine = z.looseObject({
+  habit: z.string(), value: num, league: num, rank: num, units: num,
+  direction: z.enum(['most', 'least']), badge: z.string(), repeat_r: num,
+  player: nstr.default(null), gsis_id: nstr.default(null), sentence: z.string(),
+})
+export const AttackReceiver = z.looseObject({
+  gsis_id: z.string(), name: z.string(), grp: z.string(), games: num, targets_pg: num, team_share: num,
+  areas: z.record(z.string(), num), adot: nnum.default(null), yac: nnum.default(null),
+})
+export const AttackSide = z.looseObject({ offense: z.string(), defense: z.string(), lines: z.array(AttackLine).default([]), receivers: z.array(AttackReceiver).default([]) })
+export const Attack = z.looseObject({ home: AttackSide, away: AttackSide })
+export type AttackLine = z.infer<typeof AttackLine>
+export type AttackReceiver = z.infer<typeof AttackReceiver>
+export type AttackSide = z.infer<typeof AttackSide>
+export const PlayerAnalysis = z.looseObject({ home: PlayerAnalysisSide, away: PlayerAnalysisSide, attack: Attack.nullable().default(null) })
 export const PlayerForm = z.looseObject({
   kind: z.string(), gsis_id: z.string(), name: z.string(), games: num, unit: z.string(), usual: num,
   last3: nnum.default(null), before: nnum.default(null), lately: nnum.default(null),
@@ -724,6 +739,7 @@ export const TeamAnalysis = z.looseObject({
   form: z.array(PlayerForm).default([]),
   claims: z.array(PlayerClaim).default([]),
   backups: z.array(Backup).default([]),
+  attack: z.looseObject({ offense: AttackSide, defense: AttackSide }).nullable().default(null), // M32.7
 })
 export type PlayerClaim = z.infer<typeof PlayerClaim>
 export type Backup = z.infer<typeof Backup>
