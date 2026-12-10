@@ -84,7 +84,7 @@ export function PlayersSection({ g }: { g: Game }) {
   return (
     <Section
       title="Players in this matchup"
-      help="A claim names a player whose opponent ranks among the league's five most generous (or stingiest) units against his kind of player this season, measured against what each player usually does. In 2016-2025 that moved the odds of a big (or hard) game by about 4 in 100, never more. A big game is half again his usual and 20 more yards (a quarterback 8 more expected points, a pass rusher one more pressure). Wide receivers get none: a defense's record against receivers doesn't repeat."
+      help="A claim names a player whose opponent ranks among the league's five most generous (or stingiest) units against his kind of player this season, measured against what each player usually does. In 2016-2025 that moved the odds of a big (or hard) game by about 4 to 6 in 100. A big game is half again his usual and 20 more yards (a quarterback 8 more expected points, a pass rusher one more pressure). Wide receivers and tight ends get none: a defense's record against them doesn't repeat, or doesn't move the odds enough."
       aside={anyBackups ? <More tab="health">Everyone who steps in</More> : undefined}
     >
       <div className="flex flex-col gap-5" data-testid="players-section">
@@ -104,7 +104,7 @@ export function PlayersSection({ g }: { g: Game }) {
               ) : (
                 <p className="m-0 text-[13px] text-ink-3">
                   {s.checked.length > 0
-                    ? `Nothing stands out: ${s.checked.map((x) => x.name).join(', ')} face units near the middle of the league.`
+                    ? `Nothing stands out for ${s.checked.map((x) => x.name).join(', ')}: past seasons don't support a claim here.`
                     : 'Too early in the season to say.'}
                 </p>
               )}

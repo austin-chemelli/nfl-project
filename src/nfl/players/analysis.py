@@ -4,7 +4,8 @@ only, read by `nfl site`; nothing here reaches a line or the lock.
 
 The two derived tables it reads are built on first use when missing (`ensure`), so a fresh data
 root or a new image doesn't need a separate job step; `nfl players vs-defense` and `nfl players
-backups` rebuild them by hand (after a season, or a change to the definitions).
+backups` rebuild them by hand (after a season, or a change to the definitions). Each part runs
+under its own guard: a failure in one (the backup priors, say) costs that part, not the claims.
 """
 
 from __future__ import annotations
@@ -18,19 +19,31 @@ from nfl.players import backups as B
 from nfl.players import vs_defense as V
 
 RULED_OUT = ("Out", "Doubtful")
+FAILS = (Exception, pl.exceptions.PanicException)  # a polars panic isn't an Exception
 
 
-def ensure(paths: Paths) -> tuple[dict, dict]:
-    """(vs-defense history, backup priors), building either when its file is missing."""
-    hist = V.load_history(paths)
-    if not hist:
+def _guard(what: str, fn, default, *args):
+    try:
+        return fn(*args)
+    except FAILS as e:  # context data: a failure costs this part only
+        print(f"site: player analysis {what} failed, continuing: {e!r}")
+        return default
+
+
+def _hist(paths: Paths) -> dict:
+    h = V.load_history(paths)
+    if not h:
         V.build(paths)
-        hist = V.load_history(paths)
-    pri = B.load_priors(paths)
-    if not pri:
+        h = V.load_history(paths)
+    return h
+
+
+def _priors(paths: Paths) -> dict:
+    p = B.load_priors(paths)
+    if not p:
         B.build(paths)
-        pri = B.load_priors(paths)
-    return hist, pri
+        p = B.load_priors(paths)
+    return p
 
 
 def _alias(team: str) -> str:
@@ -52,6 +65,15 @@ def ruled_out(injuries: list[dict], week: int, health_now: dict | None) -> set[s
     return out
 
 
+def next_games(games: pl.DataFrame, now: datetime) -> dict[str, dict]:
+    """Each team's next unplayed game (a team on a bye: the game after it)."""
+    out: dict[str, dict] = {}
+    for g in games.filter(pl.col("kickoff_utc") > now).sort("kickoff_utc").iter_rows(named=True):
+        for side in ("home", "away"):
+            out.setdefault(g[f"{side}_team"], g)
+    return out
+
+
 def build(
     paths: Paths,
     games: pl.DataFrame,
@@ -60,49 +82,62 @@ def build(
     health: dict,
     now: datetime,
 ) -> tuple[dict[str, dict], dict[str, dict]]:
-    """(game_id -> {home, away}, team -> {form, backups}) for the season's unplayed games: each
-    team's next game only (its health is for that week)."""
-    hist, pri = ensure(paths)
-    pu = V.with_usual(V.production(paths, (season, season)))
-    gf = B.games_frame(paths, (season - 1, season))
-    upcoming = games.filter(pl.col("kickoff_utc") > now).sort("kickoff_utc")
+    """(game_id -> {home, away}, team -> {form, claims, backups}). Every team gets its next game's
+    entry; a game file gets the section only when the game is the next one for both teams."""
+    hist = _guard("history", _hist, {}, paths)
+    pri = _guard("backup priors", _priors, {}, paths)
+    pu = _guard(
+        "production", lambda: V.with_usual(V.production(paths, (season, season))), V._empty()
+    )
+    gf = _guard("backup records", B.games_frame, pl.DataFrame(), paths, (season - 1, season))
+    drafts = _guard("draft info", B.draft_info, {}, paths)
+    nexts = next_games(games, now)
     by_game: dict[str, dict] = {}
     by_team: dict[str, dict] = {}
-    seen: set[str] = set()
-    for g in upcoming.iter_rows(named=True):
-        if g["home_team"] in seen or g["away_team"] in seen:
-            continue  # only each team's next game: later ones would read the same stale weeks
-        seen |= {g["home_team"], g["away_team"]}
-        sides = {}
-        nows = {}
+    for gid in dict.fromkeys(g["game_id"] for g in nexts.values()):
+        g = next(x for x in nexts.values() if x["game_id"] == gid)
+        nows, starters = {}, set()
         for side in ("home", "away"):
-            team = g[f"{side}_team"]
-            h = health.get(team) or {}
-            now_ = h.get("now")
-            nows[side] = now_ if now_ and now_.get("week") == g["week"] else None
+            h = (health.get(g[f"{side}_team"]) or {}).get("now")
+            nows[side] = h if h and h.get("week") == g["week"] else None
+            starters |= {s["gsis_id"] for s in (nows[side] or {}).get("starters", [])}
         out_ids = set().union(*(ruled_out(injuries, g["week"], n) for n in nows.values()))
-        claims = V.for_game(pu, g, hist, out_ids) if not pu.is_empty() else None
-        for side in ("home", "away"):
+        claims = (
+            _guard(f"claims {gid}", V.for_game, None, pu, g, hist, out_ids, starters - out_ids)
+            if not pu.is_empty()
+            else None
+        )
+        sides = {}
+        for side, other in (("home", "away"), ("away", "home")):
             team = g[f"{side}_team"]
             h = health.get(team) or {}
             bk = (
-                B.for_starters(
-                    nows[side]["starters"], gf, pri, season, g["kickoff_utc"], h.get("rooms")
-                )
+                _guard(f"backups {gid}", B.for_starters, [], nows[side]["starters"], gf, pri,
+                       season, g["kickoff_utc"], h.get("rooms"), drafts)
                 if nows[side] and not gf.is_empty()
                 else []
-            )
+            )  # fmt: skip
             sides[side] = {
                 **((claims or {}).get(side) or {"claims": [], "checked": []}),
                 "backups": bk,
             }
-            by_team[team] = {
+            if nexts.get(team, {}).get("game_id") == gid:
+                form = (
+                    _guard(f"form {team}", V.form, [], pu, season, _alias(team), g["kickoff_utc"],
+                           starters - out_ids)
+                    if not pu.is_empty()
+                    else []
+                )  # fmt: skip
+                by_team[team] = {
                     "week": int(g["week"]),
-                    "opponent": g[f"{'away' if side == 'home' else 'home'}_team"],
-                    "form": V.form(pu, season, _alias(team), g["kickoff_utc"]) if not pu.is_empty() else [],
+                    "opponent": g[f"{other}_team"],
+                    "form": form,
                     "claims": sides[side]["claims"],
-                "backups": bk,
-            }  # fmt: skip
-        if any(v["claims"] or v["backups"] or v["checked"] for v in sides.values()):
-            by_game[g["game_id"]] = sides
+                    "backups": bk,
+                }
+        both_next = all(
+            nexts.get(g[f"{s}_team"], {}).get("game_id") == gid for s in ("home", "away")
+        )
+        if both_next and any(v["claims"] or v["backups"] or v["checked"] for v in sides.values()):
+            by_game[gid] = sides
     return by_game, by_team

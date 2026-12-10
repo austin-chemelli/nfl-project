@@ -171,3 +171,65 @@ def test_verdict_cutoffs():
     assert B.verdict("QB", 0.10, 0.05) == "some drop"
     assert B.verdict("RB", 4.3, 4.2) == "about the same"
     assert B.bucket(None) == "undrafted" and B.bucket(1) == "1st round" and B.bucket(3) == "2nd-3rd"
+
+
+# ------------------------------------------------------------------- review fixes (2026-12-10)
+
+
+def test_a_starter_back_from_injury_is_checked_ahead_of_his_stand_in():
+    rows = _prod().to_dicts()
+    # AAA's back missed week 8; a stand-in ran that week
+    rows = [r for r in rows if not (r["pid"] == "rb_AAA" and r["week"] == 8)]
+    for w in range(5, 9):
+        rows.append({**next(r for r in rows if r["pid"] == "rb_AAA"), "week": w,
+                     "game_id": f"x{w}", "pid": "rb_sub", "name": "Stand-in",
+                     "kickoff_utc": T0 + timedelta(days=7 * (w - 1)), "y": 30.0})  # fmt: skip
+    pu = V.with_usual(pl.DataFrame(rows))
+    cut = T0 + timedelta(days=7 * 8)
+    plain = V.team_players(pu, 2026, "AAA", cut)["rb"]
+    assert [p["pid"] for p in plain] == ["rb_sub"]  # only the stand-in played the latest game
+    back = V.team_players(pu, 2026, "AAA", cut, starters={"rb_AAA"})["rb"]
+    assert [p["pid"] for p in back] == ["rb_AAA"]
+    gone = V.team_players(pu, 2026, "AAA", cut, starters={"rb_AAA"}, ruled_out={"rb_AAA"})["rb"]
+    assert [p["pid"] for p in gone] == ["rb_sub"]  # ruled out before the top is taken
+
+
+def test_weekly_ranks_carry_a_unit_over_its_bye():
+    ug = V.unit_games(V.with_usual(_prod(weeks=10)))
+    ug = ug.filter(~((pl.col("opp") == "BBB") & (pl.col("week") == 8)))  # BBB on a bye in week 8
+    r = V.weekly_ranks(ug)
+    wk9 = r.filter(pl.col("week") == 9)
+    assert "BBB" in wk9["opp"].to_list()
+    assert wk9["units"].unique().to_list() == [wk9.height]
+    # a week's rank only reads earlier weeks: dropping week 9 and later doesn't change week 9
+    early = V.weekly_ranks(ug.filter(pl.col("week") < 9)).filter(pl.col("week") == 8)
+    assert early.equals(r.filter(pl.col("week") == 8))
+
+
+def test_next_games_skip_a_bye():
+    from nfl.players.analysis import next_games
+
+    g = pl.DataFrame([
+        {"game_id": "w9_AB", "home_team": "AAA", "away_team": "BBB", "kickoff_utc": T0 + timedelta(days=56)},
+        {"game_id": "w10_AC", "home_team": "CCC", "away_team": "AAA", "kickoff_utc": T0 + timedelta(days=63)},
+        {"game_id": "w10_DE", "home_team": "DDD", "away_team": "EEE", "kickoff_utc": T0 + timedelta(days=63)},
+    ])  # fmt: skip
+    n = next_games(g, T0)
+    assert n["AAA"]["game_id"] == "w9_AB" and n["CCC"]["game_id"] == "w10_AC"
+    assert n["DDD"]["game_id"] == "w10_DE"
+
+
+def test_backup_without_recent_snaps_keeps_his_draft_band():
+    cut = T0 + timedelta(days=7 * 8)
+    starters = [
+        {**STARTERS[0], "steps_in": "Rookie", "depth": [{"gsis_id": "rook", "player": "Rookie"}]}
+    ]
+    pri = {**PRI, ("RB", "1st round"): {"rate": 4.86, "league": 4.30, "players": 17}}
+    [e] = B.for_starters(
+        starters, _gf(), pri, 2026, cut, None, {"rook": {"draft_round": 1, "rookie_season": 2026}}
+    )
+    assert e["measure"]["prior_band"] == "1st round" and e["sub"]["draft"].startswith(
+        "1st-round pick"
+    )
+    [e2] = B.for_starters(starters, _gf(), pri, 2026, cut)
+    assert e2["measure"]["prior_band"] == "all"  # no id to go on: the all-bands prior, said as such

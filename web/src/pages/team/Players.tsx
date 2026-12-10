@@ -67,7 +67,7 @@ export function Players({ file }: { file: TeamFile }) {
         </Block>
       )}
       {a && a.claims.length > 0 && (
-        <Block title={`Against ${a.opponent}, Week ${a.week}`} line="Where the opponent's rank moved the odds of a big or hard game in past seasons (by about 4 in 100).">
+        <Block title={`Against ${a.opponent}, Week ${a.week}`} line="Where the opponent's rank moved the odds of a big or hard game in past seasons (by about 4 to 6 in 100).">
           <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2" data-testid="team-claims">
             {a.claims.map((c) => (
               <ClaimCard key={`${c.gsis_id}-${c.kind}`} c={c} />

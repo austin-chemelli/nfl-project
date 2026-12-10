@@ -48,3 +48,12 @@ export function hasPlayers(file: TeamFile | undefined): boolean {
   if (!file) return false
   return Boolean(file.health || file.analysis || LEADER_CATEGORIES.some((c) => file.leaders?.[c.id]?.length))
 }
+
+/** A draft band in words, for the prior behind a thin record. */
+export const BAND_WORDS: Record<string, string> = {
+  '1st round': '1st-round picks',
+  '2nd-3rd': '2nd- and 3rd-round picks',
+  '4th-7th': 'picks from rounds 4-7',
+  undrafted: 'undrafted players',
+  all: 'players',
+}

@@ -5,7 +5,7 @@
  * starter's, and our read). Every number is read from the JSON; sentences come from the pipeline.
  */
 import type { Backup, PlayerClaim } from '../data/contract'
-import { KIND_LABEL, allowedWords, usualWords } from '../lib/playerAnalysis'
+import { BAND_WORDS, KIND_LABEL, allowedWords, usualWords } from '../lib/playerAnalysis'
 
 
 
@@ -81,7 +81,7 @@ export function BackupRow({ b, color, team }: { b: Backup; color?: string; team?
             <span className="text-ink-3"> · {b.starter.name.split(' ').slice(-1)[0]} <span className="tabular">{fmt(b.grp, m.starter_rate)}</span></span>
             {m.small && (
               <span className="block text-[11.5px] text-ink-3">
-                Too few to judge: {m.prior_band === 'undrafted' ? 'undrafted players' : `${m.prior_band} picks`} averaged {fmt(b.grp, m.prior_rate)} in their first starts
+                Too few to judge: {BAND_WORDS[m.prior_band] ?? 'players'} averaged {fmt(b.grp, m.prior_rate)} in their first starts
               </span>
             )}
           </>

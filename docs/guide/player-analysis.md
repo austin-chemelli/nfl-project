@@ -28,11 +28,11 @@ more (or less) than usual the players it faced produced against it. When the opp
 the five most generous units against his kind of player, a big game (half again his usual and 20
 more yards) is a little likelier; among the five stingiest, a hard game is.
 
-How much likelier, 2016-2025: about 4 games in 100. Pass rushers against a leaky line have a big
-game 21% of the time against 17% overall, backs against a bad run defense 24% against 20%,
-quarterbacks against a bad pass defense 25% against 21%, tight ends 20% against 17%. Wide receivers
-get no claims: a defense's record against receivers doesn't repeat from week to week, and which
-receivers line up in the slot is only published after the season.
+How much likelier, 2016-2025: 4 to 6 games in 100. Pass rushers against a leaky line have a big
+game 22% of the time against 17% overall, backs against a bad run defense 28% against 23%,
+quarterbacks against a bad pass defense 26% against 21%. Wide receivers and tight ends get no
+claims: a defense's record against receivers doesn't repeat from week to week, tight ends' odds
+move too little, and which receivers line up in the slot is only published after the season.
 
 ## Who steps in
 
@@ -48,8 +48,8 @@ As of Week 14 (games through Week 13):
 
 | Player | What the page says | History behind it |
 |---|---|---|
-| Jared Goff (DET) | ▲ TEN's pass defense gives QBs the most over their usual | 25% big games against 21% |
-| Tony Pollard (TEN) | ▼ DET's run defense gives backs 34 yards fewer than usual, fewest in the league | 31% hard games against 25% |
+| Jared Goff (DET) | ▲ TEN's pass defense gives QBs the most over their usual | 26% big games against 21% |
+| Tony Pollard (TEN) | ▼ DET's run defense gives backs 34 yards fewer than usual, fewest in the league | 33% hard games against 27% |
 | Derrick Moore for Aidan Hutchinson (DET) | 1.3 pressures a game against Hutchinson's 3.1 | a big drop |
 
 On the team page, the Players tab starts with how each regular has gone over his last three games

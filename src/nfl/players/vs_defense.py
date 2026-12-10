@@ -147,7 +147,7 @@ def production(paths: Paths, seasons: tuple[int, int]) -> pl.DataFrame:
      where d.game_type = 'REG' and pp.gsis_id is not null
     """
     df = con.sql(
-        f"select x.*, g.kickoff_utc, pp.display_name name from ({q}) x "
+        f"select x.*, g.kickoff_utc, coalesce(pp.display_name, x.pid) name from ({q}) x "
         "join g using (game_id) left join pp on pp.gsis_id = x.pid"
     ).pl()
     if df.is_empty():
@@ -248,6 +248,55 @@ def band(rank: int, units: int) -> str:
     return "middle"
 
 
+def band_expr(rank: pl.Expr, units: pl.Expr) -> pl.Expr:
+    """`band` as an expression."""
+    return (
+        pl.when(rank <= 5).then(pl.lit("1-5"))
+        .when(rank <= 10).then(pl.lit("6-10"))
+        .when(rank > units - 5).then(pl.lit("28-32"))
+        .when(rank > units - 10).then(pl.lit("23-27"))
+        .otherwise(pl.lit("middle"))
+    )  # fmt: skip
+
+
+def weekly_ranks(ug: pl.DataFrame) -> pl.DataFrame:
+    """Per season and week, every unit's `allowed` from its games in earlier weeks (carried over a
+    bye) and its rank among all units that have one: the same ranking a live claim reads
+    (`allowed_at`), so the history's bands mean what the page's do."""
+    if ug.is_empty():
+        return pl.DataFrame(schema={"season": pl.Int64, "week": pl.Int64, "opp": pl.Utf8,
+                                    "rank": pl.Int64, "units": pl.Int64})  # fmt: skip
+    after = (
+        ug.sort("season", "opp", "week")
+        .with_columns(
+            _n=pl.int_range(1, pl.len() + 1).over("season", "opp"),
+            _cum=pl.col("og").cum_sum().over("season", "opp"),
+        )
+        .with_columns(
+            after=pl.when(pl.col("_n") >= MIN_OPP_GAMES).then(pl.col("_cum") / pl.col("_n"))
+        )
+        .select("season", "opp", pl.col("week").cast(pl.Int64).alias("w_after"), "after")
+    )
+    grid = (
+        ug.select("season", pl.col("week").cast(pl.Int64))
+        .unique()
+        .join(ug.select("season", "opp").unique(), on="season")
+        .with_columns(w_before=pl.col("week") - 1)
+        .sort("w_before")
+    )
+    g = grid.join_asof(
+        after.sort("w_after"), left_on="w_before", right_on="w_after", by=["season", "opp"],
+        strategy="backward", check_sortedness=False,
+    ).filter(pl.col("after").is_not_null())  # fmt: skip
+    return g.sort("season", "week", "after", "opp", descending=[False, False, True, False]).select(
+        "season",
+        "week",
+        "opp",
+        rank=(pl.int_range(pl.len()).over("season", "week") + 1).cast(pl.Int64),
+        units=pl.len().over("season", "week").cast(pl.Int64),
+    )
+
+
 # ------------------------------------------------------------------------------------- history
 
 
@@ -268,11 +317,9 @@ def history(prod: pl.DataFrame, seasons: tuple[int, int] = HISTORY_SEASONS) -> p
     rows = []
     for kid, kind in KINDS.items():
         u = ug.filter(pl.col("kind") == kid)
-        # rank among units with an allowed that week (each as of its own game that week)
-        ranked = u.filter(pl.col("allowed").is_not_null()).with_columns(
-            rank=pl.col("allowed").rank("ordinal", descending=True).over("season", "week"),
-            units=pl.len().over("season", "week"),
-        )
+        ranked = weekly_ranks(u)
+        # the players the live claim checks: per team-game, the top `PER_TEAM` over the role floor
+        # (a quarterback by that game's dropbacks)
         t = (
             pu.filter(
                 (pl.col("kind") == kid)
@@ -280,15 +327,17 @@ def history(prod: pl.DataFrame, seasons: tuple[int, int] = HISTORY_SEASONS) -> p
                 & (pl.col("usual") >= kind.role)
                 & pl.col("season").is_between(*seasons)
             )
-            .join(ranked.select("season", "game_id", "opp", "rank", "units"),
-                  on=["season", "game_id", "opp"])
+            .sort("n" if kid == "qb" else "usual", "pid", descending=[True, False])
+            .with_columns(_i=pl.int_range(pl.len()).over("game_id", "team"))
+            .filter(pl.col("_i") < PER_TEAM[kid])
+            .drop("_i")
+            .join(ranked, on=["season", "week", "opp"])
             .with_columns(
-                band=pl.struct("rank", "units").map_elements(
-                    lambda s: band(s["rank"], s["units"]), return_dtype=pl.Utf8),
+                band=band_expr(pl.col("rank"), pl.col("units")),
                 big=_big(kind, pl.col("y"), pl.col("usual"), True),
                 hard=_big(kind, pl.col("y"), pl.col("usual"), False),
             )
-        )  # fmt: skip
+        )
         sh, yy = _stability(u.filter(pl.col("season").is_between(*seasons)), u)
         badge = "stable" if sh >= STABLE_R else "some" if sh >= SOME_R else "noise"
         for name in [b[0] for b in BANDS] + ["all"]:
@@ -330,6 +379,8 @@ def build(paths: Paths, seasons: tuple[int, int] = HISTORY_SEASONS) -> pl.DataFr
     from nfl.io import write_parquet
 
     h = history(production(paths, seasons), seasons)
+    if h.is_empty() or h.filter(pl.col("band") == "all")["n"].sum() == 0:
+        raise RuntimeError("vs-defense history is empty: not written (missing plays or players?)")
     write_parquet(h, out_path(paths))
     return h
 
@@ -398,10 +449,15 @@ def team_players(
     cutoff: datetime,
     per_team: dict[str, int] | None = None,
     role: dict[str, float] | None = None,
+    starters: set[str] | None = None,
+    ruled_out: set[str] | None = None,
 ) -> dict[str, list[dict]]:
     """The players checked for `team` going into a game at `cutoff`, per kind: those whose latest
     game before it was with this team and in the team's latest game of that kind, with a usual over the role
-    floor, the top `PER_TEAM` by usual (a quarterback by his latest game's dropbacks)."""
+    floor, the top `PER_TEAM` by usual (a quarterback by his latest game's dropbacks). A
+    full-strength starter (`starters`, from the depth chart) who missed the latest game counts too,
+    so a quarterback back from injury is checked rather than his stand-in, and he comes first at
+    quarterback. Players `ruled_out` are dropped before the top is taken."""
     rows = pu.filter((pl.col("season") == season) & (pl.col("kickoff_utc") < cutoff))
     if rows.is_empty():
         return {}
@@ -427,10 +483,12 @@ def team_players(
             pl.col("y").head(pl.len() - FORM_LAST).mean().alias("before3"),
         )
         .join(last, on="kind")
+        .with_columns(_starter=pl.col("pid").is_in(list(starters or ())))
         .filter(
             (pl.col("now") == team)
-            & (pl.col("last") == pl.col("team_last"))
+            & ((pl.col("last") == pl.col("team_last")) | pl.col("_starter"))
             & (pl.col("games") >= MIN_GAMES)
+            & ~pl.col("pid").is_in(list(ruled_out or ()))
         )
     )
     per_team = per_team or PER_TEAM
@@ -438,18 +496,22 @@ def team_players(
     out: dict[str, list[dict]] = {}
     for kid, n in per_team.items():
         k = agg.filter((pl.col("kind") == kid) & (pl.col("usual") >= role[kid]))
-        k = k.sort("n_last" if kid == "qb" else "usual", descending=True).head(n)
+        by = ["_starter", "n_last"] if kid == "qb" else ["usual"]
+        k = k.sort(by, descending=True).head(n)
         out[kid] = list(k.iter_rows(named=True))
     return out
 
 
-def form(pu: pl.DataFrame, season: int, team: str, cutoff: datetime) -> list[dict]:
+def form(
+    pu: pl.DataFrame, season: int, team: str, cutoff: datetime, starters: set[str] | None = None
+) -> list[dict]:
     """The team's regulars going into `cutoff` with how their last `FORM_LAST` games went against
     their games before those (at least `MIN_GAMES` before). Descriptive: on 2016-2025 a player's
     last three games against his earlier usual barely carry into the next game (r -0.02 to 0.04;
     backs 0.13, mostly a changed workload), so the page says what happened, not what will."""
     out = []
-    for kid, players in team_players(pu, season, team, cutoff, FORM_PER_TEAM, FORM_ROLE).items():
+    rows = team_players(pu, season, team, cutoff, FORM_PER_TEAM, FORM_ROLE, starters=starters)
+    for kid, players in rows.items():
         for p in players:
             enough = p["games"] >= FORM_LAST + MIN_GAMES
             out.append({
@@ -467,11 +529,13 @@ def for_game(
     g: dict,
     hist: dict[tuple[str, str], dict],
     ruled_out: set[str] | None = None,
+    starters: set[str] | None = None,
 ) -> dict | None:
     """Both sides' claims going into game `g` (unplayed): {home: {claims, checked}, away: ...}.
     A claim: a checked player whose opponent unit ranks in the top or bottom five for his kind,
     when that band's big (hard) rate is at least `MIN_LIFT` above all games'.
-    `ruled_out`: gsis ids out or doubtful this week (not checked)."""
+    `ruled_out`: gsis ids out or doubtful this week (not checked); `starters`: full-strength
+    starters available this week (checked even if they missed the latest game)."""
     if g.get("result") is not None or not hist:
         return None
     from nfl.retro.players import _alias
@@ -486,12 +550,12 @@ def for_game(
     for side, other in (("home", "away"), ("away", "home")):
         team, opp = _alias(g[f"{side}_team"]), _alias(g[f"{other}_team"])
         checked, claims = [], []
-        for kid, players in team_players(pu, season, team, cutoff).items():
+        for kid, players in team_players(
+            pu, season, team, cutoff, starters=starters, ruled_out=ruled_out
+        ).items():
             kind = KINDS[kid]
             r = by.get((kid, opp))
             for p in players:
-                if p["pid"] in ruled_out:
-                    continue
                 checked.append({"name": p["name"], "kind": kid})
                 if r is None:
                     continue

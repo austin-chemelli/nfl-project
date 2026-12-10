@@ -188,6 +188,18 @@ def load_priors(paths: Paths) -> dict[tuple[str, str], dict]:
     return {(r["grp"], r["band"]): r for r in pl.read_parquet(p).iter_rows(named=True)}
 
 
+def draft_info(paths: Paths) -> dict[str, dict]:
+    """gsis id -> {draft_round, rookie_season} from `players`: a backup with no snaps in the last
+    two seasons (a rookie, a veteran back from injury) still gets his own draft band."""
+    people = paths.curated_table("players") / "players.parquet"
+    if not people.exists():
+        return {}
+    df = pl.read_parquet(people, columns=["gsis_id", "draft_round", "rookie_season"]).drop_nulls(
+        "gsis_id"
+    )
+    return {r["gsis_id"]: r for r in df.iter_rows(named=True)}
+
+
 # ------------------------------------------------------------------------------------- records
 
 
@@ -252,6 +264,7 @@ def for_starters(
     season: int,
     cutoff: datetime,
     rooms: list[dict] | None = None,
+    drafts: dict[str, dict] | None = None,
 ) -> list[dict]:
     """One entry per full-strength starter who is out (reserve list or ruled out) with someone
     stepping in: the starter, the replacement, both records, the prior, the drop, a sentence."""
@@ -272,20 +285,23 @@ def for_starters(
         grp = s.get("grp")
         sub_id = sub_ids[s["gsis_id"]]
         sr, br = recs.get(s["gsis_id"]), recs.get(sub_id) if sub_id else None
+        dr = br or (drafts or {}).get(sub_id or "")  # draft band without a recent snap
         e = {
             "slot": s["slot"], "grp": grp, "key": bool(s.get("key")),
             "starter": {"name": s["player"], "gsis_id": s["gsis_id"], "status": s.get("status")},
             "sub": {"name": s["steps_in"], "gsis_id": sub_id,
                     "starts_now": int(br["starts_now"]) if br else 0,
-                    "starts": int(br["starts"]) if br else 0, "draft": _draft_words(br)},
+                    "starts": int(br["starts"]) if br else 0, "draft": _draft_words(dr)},
             "measure": None, "verdict": None,
         }  # fmt: skip
         r = room.get(grp)
         if r and r.get("now_rank") is not None:
             e["room"] = {"rank": r["rank"], "now_rank": r["now_rank"]}
         if grp in MEASURE and pri:
-            band = bucket(br.get("draft_round")) if br else "undrafted"
-            p = pri.get((grp, band)) or pri.get((grp, "all"))
+            band = bucket(dr.get("draft_round")) if dr else "all"  # no id: no band to claim
+            p = pri.get((grp, band))
+            if p is None:
+                band, p = "all", pri.get((grp, "all"))
             if p:
                 league = float(p["league"])
                 sub_est, sub_n, sub_own = estimate(grp, br, float(p["rate"]))
@@ -348,4 +364,5 @@ def sentence(e: dict) -> str:
 
 def _band(b: str) -> str:
     return {"1st round": "1st-round picks", "2nd-3rd": "2nd- and 3rd-round picks",
-            "4th-7th": "picks from rounds 4-7", "undrafted": "undrafted players"}.get(b, b)  # fmt: skip
+            "4th-7th": "picks from rounds 4-7", "undrafted": "undrafted players",
+            "all": "players"}.get(b, b)  # fmt: skip
