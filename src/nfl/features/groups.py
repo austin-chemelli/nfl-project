@@ -18,6 +18,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+# v9 2026-12-10 (M33, ADR 0038): `strength.qb_delta` joins Quarterback: the starter's rating against the
+# quarterbacks behind the team's season numbers, so a backup taking over (or a better passer) re-bases
+# what the offense, record and Elo carry. It passed every ledger gate (shadow -0.0011 [-0.0017, -0.0005]
+# since 2016, 9 of 11 seasons). The recent-form candidates are built but in no group.
 # v8 2026-11-20 (ADR 0032): the narrative ratings `qb_status`, `injury_impact`, `motivation`, `revenge`,
 # `lookahead` and `weather_concern` leave their groups: news reaches every line as one capped,
 # declared adjustment (nfl.approaches.news) instead of at a group's average fitted weight. Buzz and
@@ -34,7 +38,7 @@ from dataclasses import dataclass
 # neutral site by rule now (engine.NEUTRAL), and a member would count it twice. v6: wave 2 (ADR 0018). v5 2026-10-28: ml_spread_gap removed
 # from Market behavior (it carried the line's level); live-only scale priors. v4: scheme priors built.
 # v3: Market behavior, labels, units.
-REGISTRY_VERSION = "8"
+REGISTRY_VERSION = "9"
 
 # How the UI formats a value of each unit.
 UNITS = {
@@ -162,6 +166,7 @@ _GROUPS = [
               M("strength.qb_cpoe", 1, "QB completion % over expected", "pp", "How much more often the projected starter completes passes than the difficulty of his throws predicts.", short="QB accuracy"),
               M("availability.qb1_out", -1, "Starting QB out", "flag", "The depth-chart starter is listed Out or Doubtful."),
               M("availability.qb_change", -1, "New starter", "flag", "The projected starter is not the quarterback who started the team's last game."),
+              M("strength.qb_delta", 1, "Starter vs the season's QBs", "epa", "The projected starter's EPA per dropback against the quarterbacks who threw for the team so far this season (and last): below zero when a backup has taken over, so the team's season numbers flatter it.", short="QB vs season"),
           )),
     Group("health", "Health", "Who's playing", "Who is missing",
           "Who is missing from the lineup, weighted by how much the position matters.",

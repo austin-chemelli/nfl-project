@@ -1,6 +1,6 @@
 ---
 title: How a new idea gets in
-summary: Every proposed measurement goes through four tests and stays on record whether it passes or not. Two of 55 have passed.
+summary: Every proposed measurement goes through four tests and stays on record whether it passes or not. Three of 59 have passed.
 group: The model
 order: 5
 ---
@@ -35,18 +35,18 @@ at the next update, mid-season if needed.
 
 ## Results so far
 
-55 candidates tested:
+59 candidates tested (as of 2026-12-10):
 
 | Outcome | Count | Example |
 |---|---|---|
-| In the model | 2 | The net matchup edge (how this offense's habits meet this defense) and offensive success rate |
+| In the model | 3 | The starting quarterback against the quarterbacks behind the team's season numbers, the net matchup edge (how this offense's habits meet this defense) and offensive success rate |
 | Leans against the market | 3 | Small edges the market may miss; kept in the data with their own live record, not on the site |
 | Context only | 11 | Single-situation matchup edges, e.g. against the blitz |
 | Luck | 2 | Fumble luck: a team's first and second halves don't match at all (r = −0.07) |
-| No signal | 37 | Most of the rest, including "value of players missing" so far |
+| No signal | 40 | Most of the rest, including "value of players missing" and recent form (the last four games) |
 
 Even the winners are small: adding the net matchup edge improved the Student's accuracy by about
-0.0003 in log loss (the scoring measure on [How the predictions are scored](keeping-score.md)).
+0.0003 in log loss, the quarterback comparison by 0.0011 (the scoring measure on [How the predictions are scored](keeping-score.md)).
 Real improvements are this small: most of what decides a football game can't be known before it.
 
 Code: every candidate is defined in [candidates.py](../../src/nfl/candidates.py); the replay is

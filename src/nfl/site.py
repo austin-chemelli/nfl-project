@@ -2090,6 +2090,11 @@ MODEL_CHANGE_LABELS: dict[str, str] = {
     "16608e26c57c": "Model wave 3: no venue modifiers, neutral sites level",  # analyst
     "bbc096a2fd16": "Model wave 3: neutral sites level",  # sharp
     "905cad48df9e": "Model wave 3: neutral sites level",  # traditionalist
+    # registry v9 (ADR 0038): the starter against the quarterbacks behind the team's numbers
+    "6caa59ff20e6": "A quarterback change re-bases the team",  # student
+    "00d45db0ae4a": "A quarterback change re-bases the team",  # analyst
+    "dcb088372115": "A quarterback change re-bases the team",  # sharp
+    "3923d129a327": "A quarterback change re-bases the team",  # traditionalist
 }
 MODEL_CHANGE_DEFAULT = "New model version"
 

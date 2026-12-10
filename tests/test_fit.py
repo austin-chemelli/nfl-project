@@ -139,11 +139,20 @@ def test_existing_approach_hashes_are_pinned():
     every config's serialized form (a new field with a default) would stop every lock; this pins
     the four live approaches. Changing a persona on purpose: update the pin and follow the
     runbook's cutover (refit, backfill, upload in one go)."""
-    # re-pinned 2026-11-20 for model wave 3 (ADR 0031): every config changed on purpose
-    pins = {"traditionalist": "905cad48df9e", "analyst": "16608e26c57c",
-            "sharp": "bbc096a2fd16", "student": "cf0e91518f1c"}  # fmt: skip
+    # re-pinned 2026-12-10 for registry v9 (ADR 0038): the hash now carries the registry version
+    pins = {"traditionalist": "3923d129a327", "analyst": "00d45db0ae4a",
+            "sharp": "dcb088372115", "student": "6caa59ff20e6"}  # fmt: skip
     got = {k: fit.config_hash(a) for k, a in schema.load_all().items() if k in pins}
     assert got == pins
+
+
+def test_a_registry_bump_is_a_new_config_hash(monkeypatch):
+    """ADR 0038: a registry bump changes every composite, so it must change the hash (the lock's
+    check, `model_version`, the tracker's marker) even when no YAML changed."""
+    a = schema.load_all()["student"]
+    before = fit.config_hash(a)
+    monkeypatch.setattr(fit, "REGISTRY_VERSION", "999")
+    assert fit.config_hash(a) != before
 
 
 def test_only_keeps_just_the_named_approaches(tmp_path, monkeypatch):

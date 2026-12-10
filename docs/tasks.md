@@ -685,3 +685,12 @@ Plan: `.notes/hub/plans/player-analysis.md`. Analysis instead of lists: who migh
 - **M32.4 Preview.** *Built 2026-12-10 (Austin: decision 1 (a)).* "Players in this matchup": claims per team, one per kind, skill positions first; then "Key absences" (Austin's look, 2026-12-10); the game Health tab lists every replacement.
 - **M32.5 Team page.** *Built 2026-12-10 (decision 2 (a)).* One Players tab: lately, this week's claims, who steps in, then Health and the season leaders; `?tab=health` opens it.
 - **M32.6 Close.** Guide page (`docs/guide/team-health.md` or a new player-analysis page), journal, state.
+
+## M33: Market gap study (Austin, 2026-12-10; track `market-gap`; ADR 0038)
+
+Plan and findings: `.notes/hub/plans/market-gap.md`. Austin: where our lines and the market's differ a lot, is it information we under-weigh (key injuries, a missing star quarterback, a team much better under a new one)? Investigate first (MIN @ NE as the worked example), then fix what passes the ledger's gates. The market stays the yardstick, never an input (ADR 0013).
+
+- **M33.1 Study.** *Done 2026-12-10.* `scripts/market_gap_study.py` (`gap`, `shadow`, `injuries`): the Student before M33 walked forward against the market's line and the results, 2016-2025; the biggest 2026 disagreements group by group.
+- **M33.2 `strength.qb_delta`.** *Built 2026-12-10.* The starter against the quarterbacks behind the team's numbers (`features/qb.py`), into Quarterback at registry v9; ledger verdict `model`. Refit, backfill and the model-wave cutover after the merge.
+- **M33.3 Recent-form candidates.** *Built 2026-12-10.* `features/recent.py`: `net_epa_l4`, `net_epa_l4_gap`, `qb_form_gap` in the store and the ledger, in no group (verdict `none`).
+- **M33.4 Re-test after the season.** `qb_form_gap` (form since a quarterback change; shadow −0.0002 on top of v9, no residual) and the upgrade case (a better starter returning: the member raises the team, the market doesn't follow) on the full 2026 season.

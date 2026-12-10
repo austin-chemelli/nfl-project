@@ -18,6 +18,16 @@ These follow the quarterback, not the team. For every (game, team):
 * Replacement level for season S: pooled mean over seasons < S of the QBs whose career dropbacks
   through S - 1 are below 250 (backups, busts, rookies who haven't earned a job). Needs at least
   `MIN_REPL_N` observations, else the fallback (-0.10 EPA per dropback, -3.0 CPOE points).
+
+`strength.qb_delta` (M33, ADR 0038): the projected starter's `qb_epa` minus the rating of the
+starters behind the team's other numbers. Those numbers (offense EPA, record, Elo) are season to date
+with last season as a prior, so they carry whoever threw for the team. The mix is the dropback-
+weighted `qb_epa` of each earlier game's starter this season (every dropback of a game credited to
+its starter, rated as of that game), plus last season's whole mix at `W0_DROPBACKS`:
+    mix   = (sum_g n_g * r_g + W0 * r_last_season) / (sum_g n_g + W0)
+    delta = r_now - mix
+Near zero when one quarterback threw all of it; negative when a backup takes over (New England with Tommy
+DeVito after Drake Maye's eight games), positive when a better passer replaces a worse one.
 """
 
 from __future__ import annotations
@@ -34,6 +44,9 @@ MIN_CAREER_FOR_REPL = 250.0
 MIN_REPL_N = 100.0
 FALLBACK_EPA = -0.10
 FALLBACK_CPOE = -3.0
+# last season's quarterback mix, in dropbacks: the team numbers' prior is 0.7 of last season at
+# n0 = 300 plays (`strength.TEAM_W`, `N0_PLAYS`), about 0.6 of them dropbacks
+W0_DROPBACKS = 0.7 * 300.0 * 0.6
 
 _STATS = ["n_db", "sx_e", "n_e", "sx_c", "n_c"]
 
@@ -131,6 +144,53 @@ def _replacement(qs: pl.DataFrame, seasons: list[int]) -> pl.DataFrame:
     )
 
 
+def _mix_delta(rated: pl.DataFrame, plays: pl.DataFrame) -> pl.DataFrame:
+    """(game_id, team, strength.qb_delta) for every rated team-game (see the module docstring).
+
+    `rated`: game_id, team, ckey, season, kickoff_utc, strength.qb_epa (the game's starter, as of
+    that game). Only games strictly before the target count, so the target's own dropbacks and
+    anything later never move it."""
+    n_team = (
+        plays.filter((pl.col("qb_dropback") == 1) & pl.col("passer_player_id").is_not_null())
+        .group_by("game_id", _canon("posteam").alias("ckey"))
+        .agg(pl.len().cast(pl.Float64).alias("_n"))
+    )
+    played = (
+        rated.select(
+            "game_id", "ckey", "season", "kickoff_utc", pl.col("strength.qb_epa").alias("_r")
+        )
+        .join(n_team, on=["game_id", "ckey"], how="inner")
+        .filter(pl.col("_r").is_not_null() & (pl.col("_n") > 0))
+        .with_columns((pl.col("_r") * pl.col("_n")).alias("_rx"))
+        .sort("ckey", "kickoff_utc")
+    )
+    cum = played.with_columns(
+        pl.col("_rx").cum_sum().over("ckey", "season").alias("_c_rx"),
+        pl.col("_n").cum_sum().over("ckey", "season").alias("_c_n"),
+    ).select("ckey", "season", "kickoff_utc", "_c_rx", "_c_n")
+    last = (
+        played.group_by("ckey", "season")
+        .agg((pl.col("_rx").sum() / pl.col("_n").sum()).alias("_r_last"))
+        .with_columns((pl.col("season") + 1).alias("season"))
+    )
+    out = asof_strictly_before(
+        rated.select("game_id", "team", "ckey", "season", "kickoff_utc", "strength.qb_epa"),
+        cum,
+        by=["ckey", "season"],
+    ).join(last, on=["ckey", "season"], how="left")
+    w0 = pl.when(pl.col("_r_last").is_not_null()).then(W0_DROPBACKS).otherwise(0.0)
+    den = pl.col("_c_n").fill_null(0.0) + w0
+    mix = (pl.col("_c_rx").fill_null(0.0) + w0 * pl.col("_r_last").fill_null(0.0)) / den
+    return out.select(
+        "game_id",
+        "team",
+        pl.when(den > 0)
+        .then(pl.col("strength.qb_epa") - mix)
+        .otherwise(None)  # nothing behind the team's numbers yet (an expansion team's week 1)
+        .alias("strength.qb_delta"),
+    )
+
+
 def compute(
     tg: pl.DataFrame, plays: pl.DataFrame, named: pl.DataFrame | None = None
 ) -> pl.DataFrame:
@@ -174,7 +234,8 @@ def compute(
             "strength.qb_cpoe"
         ),
     )
-    feats = ["strength.qb_epa", "strength.qb_cpoe"]
+    tgt = tgt.join(_mix_delta(tgt, plays), on=["game_id", "team"], how="left")
+    feats = ["strength.qb_epa", "strength.qb_cpoe", "strength.qb_delta"]
     wide = st.select("game_id", "team").join(
         tgt.select("game_id", "team", *feats), on=["game_id", "team"], how="left"
     )
