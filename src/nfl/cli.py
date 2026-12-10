@@ -1000,6 +1000,45 @@ def players_status(
     )
 
 
+@players_app.command("vs-defense")
+def players_vs_defense() -> None:
+    """How often a player has a big (or hard) game against the league's weakest (or stingiest)
+    units, by kind, 2016-2025 (M32): the history behind the Preview's matchup claims."""
+    import polars as pl
+    from rich.table import Table
+
+    from nfl.players.vs_defense import build
+
+    h = build(get_paths())
+    t = Table(title="Big and hard games by the opponent's rank, 2016-2025")
+    for c in ("kind", "band", "player-games", "big", "hard", "split-half r", "badge"):
+        t.add_column(c, justify="left" if c in ("kind", "band", "badge") else "right")
+    for r in h.filter(pl.col("band").is_in(["1-5", "28-32", "all"])).iter_rows(named=True):
+        t.add_row(r["kind"], r["band"], f"{r['n']:,}", f"{r['big']:.1%}", f"{r['hard']:.1%}",
+                  f"{r['split_half_r']:.2f}", r["badge"])  # fmt: skip
+    console.print(t)
+    console.print("[bold]vs-defense:[/bold] -> marts/derived/player_vs_defense.parquet")
+
+
+@players_app.command("backups")
+def players_backups() -> None:
+    """How players play in their first four starts, by draft band, against regular starters,
+    2013-2025 (M32): the prior for a backup with a thin record."""
+    from rich.table import Table
+
+    from nfl.players.backups import build
+
+    p = build(get_paths())
+    t = Table(title="First four career starts vs regular starters, 2013-2025")
+    for c in ("group", "draft band", "players", "first starts", "starters", "measure"):
+        t.add_column(c, justify="left" if c in ("group", "draft band", "measure") else "right")
+    for r in p.iter_rows(named=True):
+        t.add_row(r["grp"], r["band"], str(r["players"]), f"{r['rate']:.2f}",
+                  f"{r['league']:.2f}", r["label"])  # fmt: skip
+    console.print(t)
+    console.print("[bold]backups:[/bold] -> marts/derived/backup_priors.parquet")
+
+
 weekly_app = typer.Typer(no_args_is_help=True, help="The weekly jobs (see docs/runbook.md).")
 app.add_typer(weekly_app, name="weekly")
 

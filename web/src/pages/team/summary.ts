@@ -16,7 +16,7 @@ export function healthTile(file: TeamFile | undefined): TileText | null {
     label: 'Health',
     value: `${Math.round(100 * h.health)}%`,
     sub: h.out > 0 ? `of full strength, ${outLine(h.out, h.key_out)}` : 'full strength',
-    tab: 'health',
+    tab: 'players',
   }
 }
 

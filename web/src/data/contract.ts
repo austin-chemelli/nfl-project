@@ -669,6 +669,69 @@ export const Leader = z.looseObject({
 })
 export const TeamLeaders = z.record(z.string(), z.array(Leader)) // passing, rushing, receiving, sacks, interceptions, tackles
 
+/** M32 player analysis (src/nfl/players/vs_defense.py, backups.py, analysis.py). Context only. */
+export const PlayerClaim = z.looseObject({
+  kind: z.string(), // qb, rb, te, edge
+  direction: z.enum(['up', 'down']), // up: a big game likelier; down: a hard game likelier
+  gsis_id: z.string(),
+  name: z.string(),
+  team: z.string(),
+  opp: z.string(),
+  games: num,
+  usual: num, // his mean over this season's earlier games
+  allowed: num, // the opposing unit's mean over its earlier games of what it gives up over usual
+  rank: num, // 1 = gives up the most
+  units: num,
+  rank_words: z.string(),
+  rate: num, // big (or hard) games in this rank band, 2016-2025
+  rate_usual: num, // the same across all games
+  history_n: num,
+  badge: z.string(), // stable, some
+  split_half_r: nnum.default(null),
+  sentence: z.string(),
+  history: z.string(),
+})
+export const BackupMeasure = z.looseObject({
+  label: z.string(), unit: z.string(),
+  sub_rate: nnum.default(null), sub_n: num, sub_est: nnum.default(null), small: z.boolean(),
+  starter_rate: nnum.default(null), starter_n: num, starter_est: nnum.default(null),
+  prior_band: z.string(), prior_rate: nnum.default(null), prior_players: num, league: nnum.default(null),
+})
+export const Backup = z.looseObject({
+  slot: z.string(),
+  grp: z.string().nullable().default(null),
+  key: z.boolean().default(false),
+  starter: z.looseObject({ name: z.string(), gsis_id: z.string(), status: z.string().nullable().default(null) }),
+  sub: z.looseObject({ name: z.string(), gsis_id: z.string().nullable().default(null), starts_now: num.default(0), starts: num.default(0), draft: z.string().default('') }),
+  measure: BackupMeasure.nullable().default(null),
+  verdict: z.string().nullable().default(null), // a big drop, some drop, about the same; null without a measure
+  room: z.looseObject({ rank: num, now_rank: num }).optional(),
+  sentence: z.string(),
+})
+export const PlayerAnalysisSide = z.looseObject({
+  claims: z.array(PlayerClaim).default([]),
+  checked: z.array(z.looseObject({ name: z.string(), kind: z.string() })).default([]),
+  backups: z.array(Backup).default([]),
+})
+export const PlayerAnalysis = z.looseObject({ home: PlayerAnalysisSide, away: PlayerAnalysisSide })
+export const PlayerForm = z.looseObject({
+  kind: z.string(), gsis_id: z.string(), name: z.string(), games: num, unit: z.string(), usual: num,
+  last3: nnum.default(null), before: nnum.default(null), lately: nnum.default(null),
+})
+export const TeamAnalysis = z.looseObject({
+  week: num,
+  opponent: z.string(),
+  form: z.array(PlayerForm).default([]),
+  claims: z.array(PlayerClaim).default([]),
+  backups: z.array(Backup).default([]),
+})
+export type PlayerClaim = z.infer<typeof PlayerClaim>
+export type Backup = z.infer<typeof Backup>
+export type PlayerAnalysis = z.infer<typeof PlayerAnalysis>
+export type PlayerAnalysisSide = z.infer<typeof PlayerAnalysisSide>
+export type PlayerForm = z.infer<typeof PlayerForm>
+export type TeamAnalysis = z.infer<typeof TeamAnalysis>
+
 export const Game = GameRow.extend({
   contributions: z.record(z.string(), Contribution),
   edges: z.record(z.string(), z.looseObject({ favors: nstr, strength_pct: nnum })),
@@ -685,6 +748,7 @@ export const Game = GameRow.extend({
   key_players: KeyPlayers.nullable().default(null), // the latest claims before kickoff (ADR 0027)
   lineups: Lineups.nullable().default(null), // the formation map's starters (ADR 0027, M24.5)
   health: GameHealth.nullable().default(null), // each side's share of full strength (M24.7)
+  player_analysis: PlayerAnalysis.nullable().default(null), // M32: matchup claims and who steps in
   today: Today.nullable().default(null), // the latest preview score: not a lock, never graded
   expected_score: ExpectedScore.nullable().default(null), // the locked total split by the headline spread: context (ADR 0024)
   matchups: Matchups.nullable().default(null), // what each side's habits imply, in points a game (ADR 0028)
@@ -1511,6 +1575,7 @@ export const TeamFile = z.looseObject({
   availability: TeamAvailability.nullable().default(null), // ADR 0027: top starters by value, statuses
   health: TeamHealth.nullable().default(null), // M24.7: how far from full strength, by week
   leaders: TeamLeaders.nullable().default(null), // M31.7, ADR 0036: season leaders over games played
+  analysis: TeamAnalysis.nullable().default(null), // M32: lately, this week's claims, who steps in
 })
 export type TeamFile = z.infer<typeof TeamFile>
 export type TeamUnit = z.infer<typeof TeamUnit>

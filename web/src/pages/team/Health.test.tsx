@@ -45,7 +45,7 @@ describe('Health tab', () => {
   it('renders nothing without health, and the tile reads the share', () => {
     const { container } = ui({ health: null } as unknown as TeamFile)
     expect(container.innerHTML).toBe('')
-    expect(healthTile(file)).toMatchObject({ label: 'Health', value: '84%', sub: 'of full strength, 4 starters out, 3 of them key', tab: 'health' })
+    expect(healthTile(file)).toMatchObject({ label: 'Health', value: '84%', sub: 'of full strength, 4 starters out, 3 of them key', tab: 'players' })
     expect(healthTile(undefined)).toBeNull()
   })
 
