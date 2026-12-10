@@ -91,3 +91,19 @@ describe('Key absences', () => {
     expect(screen.getByTestId('absences-TEN')).toHaveTextContent('Every key player is available.')
   })
 })
+
+describe("How they'll attack", () => {
+  it('prints each habit with its badge and outlines the area a habit meets on the receiver map', async () => {
+    const { AttackColumn } = await import('./HowTheyAttack')
+    const side = {
+      offense: 'CHI', defense: 'MIA',
+      lines: [{ habit: 'area_outside_short', value: 0.06, league: 0, rank: 4, units: 32, direction: 'most', badge: 'some', repeat_r: 0.19, player: 'Colston Loveland', gsis_id: 'cl', sentence: "Offenses throw short to the outside against MIA 6 points more often than they usually do (4th most). That's where Colston Loveland gets 39% of his targets." }],
+      receivers: [{ gsis_id: 'cl', name: 'Colston Loveland', grp: 'TE', games: 10, targets_pg: 5.5, team_share: 0.18, areas: { behind: 0.164, middle_short: 0.279, outside_short: 0.393, deep: 0.164 }, adot: 6.6, yac: 4.9 }],
+    } as never
+    render(<AttackColumn side={side} color="red" />)
+    const col = screen.getByTestId('attack-CHI')
+    expect(col).toHaveTextContent("That's where Colston Loveland gets 39% of his targets.")
+    expect(within(col).getByText('some')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Colston Loveland's targets: behind the line 16%, short outside 39%, short middle 28%, deep 16%/ })).toBeInTheDocument()
+  })
+})
