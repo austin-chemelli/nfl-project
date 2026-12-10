@@ -376,9 +376,15 @@ def _fit_grouped(approach, train, feats, scaler, z, y, lam, meta, g) -> FitResul
 
 
 def config_hash(approach: Approach) -> str:
+    """The approach's identity in fit artifacts, `model_version` and the tracker's model-change
+    markers. A grouped approach also hashes the registry version (ADR 0038): a registry bump changes
+    every composite, so it is a new model version even when the YAML is unchanged."""
     import hashlib
 
-    return hashlib.sha1(approach.model_dump_json().encode()).hexdigest()[:12]
+    s = approach.model_dump_json()
+    if approach.groups:
+        s += f"|registry:{REGISTRY_VERSION}"
+    return hashlib.sha1(s.encode()).hexdigest()[:12]
 
 
 def _score(model: Model, df: pl.DataFrame) -> np.ndarray:

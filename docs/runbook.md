@@ -1,6 +1,6 @@
 # Weekly runbook
 
-Status: current, verified 2026-12-07 (the narrative host sections; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
+Status: current, verified 2026-12-10 (the model-wave cutover; the narrative host sections 2026-12-07; the rest 2026-11-08). The cloud runs the week (§In the cloud); the hand commands are the fallback.
 
 How to operate the live pipeline by hand when a cloud job can't. Every command runs from the repo root. Times are US Eastern (Daylight Time until Nov 1, 2026, then Standard). The Odds API free tier allows 500 credits a month; `nfl odds status` shows usage, and the code refuses past a soft cap of 400.
 
@@ -184,6 +184,7 @@ gcloud storage rsync -r gs://nfl-project-prod-data/marts $NFL_DATA_ROOT/marts
 uv run nfl features --seasons 1999-2026 --families strength # the families that changed
 uv run nfl fit && uv run nfl predict --backfill && uv run nfl grade
 uv run nfl hypotheses && uv run nfl diy-matrix
+uv run nfl candidates run --only <id>                       # a new member's ledger row (and any new candidates), once per id
 ```
 
 Then merge the PR, wait for the image (`gh run list --workflow ci.yml --limit 1`), and upload straight away:

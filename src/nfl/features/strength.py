@@ -30,6 +30,8 @@ Extras (M1.11), same strictly-earlier rule:
                   + (opponent fumbles recovered by this defense - 0.5 * opponent fumbles). Unshrunk;
                   null before the team's first game of the season. Higher = luckier.
   qb_epa, qb_cpoe      follow the projected starter, see `nfl.features.qb`.
+  qb_delta             the starter against the quarterbacks behind the team's numbers (M33), `qb`.
+  net_epa_l4, net_epa_l4_gap, qb_form_gap   recent-form candidates (M33), `nfl.features.recent`.
 """
 
 from __future__ import annotations
@@ -41,11 +43,11 @@ import numpy as np
 import polars as pl
 
 from nfl.config import Paths
-from nfl.features import availability, qb, store
+from nfl.features import availability, qb, recent, store
 from nfl.models.elo import TEAM_ALIASES, pregame_ratings
 
 SOURCE = "pbp"
-VERSION = "5"
+VERSION = "6"
 
 N0_PLAYS = 300.0
 N0_GAMES = 4.0
@@ -601,10 +603,17 @@ def compute(
     long = tg.select("game_id", "team", *feats).unpivot(
         feats, index=["game_id", "team"], variable_name="feature", value_name="value"
     )
-    qb_long = qb.compute(
-        tg.select("game_id", "team", "ckey", "season", "kickoff_utc"), plays, named_qb
+    keys = tg.select("game_id", "team", "ckey", "season", "kickoff_utc")
+    qb_long = qb.compute(keys, plays, named_qb)
+    rec_long = recent.compute(keys, games, plays, named_qb)
+    return pl.concat(
+        [
+            elo_long.select(long.columns),
+            long,
+            qb_long.select(long.columns),
+            rec_long.select(long.columns),
+        ]
     )
-    return pl.concat([elo_long.select(long.columns), long, qb_long.select(long.columns)])
 
 
 def named_starters(paths: Paths, games: pl.DataFrame, build_ts: datetime) -> pl.DataFrame:

@@ -27,7 +27,11 @@ flowchart TD
 1. **Measurements.** About 90 numbers per game, each known before kickoff: efficiency per play
    (EPA, short for expected points added), Elo rating, the quarterback's form, who is injured, rest
    and travel, recent results, what the game means for the standings, and how the betting line has
-   moved. Most are season-to-date and use only games already played.
+   moved. Most are season-to-date and use only games already played. Because a team's season
+   numbers carry whoever threw for it, one measure compares this week's starter with the
+   quarterbacks behind those numbers: when a backup takes over (New England with Tommy DeVito after
+   Drake Maye's eight games, Week 14), the team's season stops flattering it. Since 2026-12-10
+   ([How a new idea gets in](testing-new-ideas.md)).
 2. **Home minus away.** Each team number becomes a gap between the two teams, scaled so that every
    measurement is on the same footing (1 = a typical gap between two teams). A missing value
    counts as league average.
