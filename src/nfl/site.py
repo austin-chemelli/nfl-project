@@ -2124,7 +2124,7 @@ def lineup_conflicts(detail: dict) -> list[str]:
 # Config-hash prefix (the part of `model_version` after '+') -> label for a known model change.
 # config-hash prefix -> what changed (the tracker's marker label); unknown hashes get the default
 MODEL_CHANGE_LABELS: dict[str, str] = {
-    "cf0e91518f1c": "Model wave 3: one Student, home field from the last ten seasons",  # student
+    "cf0e91518f1c": "Wave 3: new features, home field from the last ten seasons",  # student
     "16608e26c57c": "Model wave 3: no venue modifiers, neutral sites level",  # analyst
     "bbc096a2fd16": "Model wave 3: neutral sites level",  # sharp
     "905cad48df9e": "Model wave 3: neutral sites level",  # traditionalist

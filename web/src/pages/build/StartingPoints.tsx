@@ -67,13 +67,13 @@ export function StartingPoints({ meta, tracker, onStart }: { meta: Meta; tracker
                   Hover a group for why {shortName(a.name)} weighs it.
                   {shares.some(([, v]) => v < 0) && ' Sizes add up to 100, ignoring signs. A minus means it leans against that group.'}
                 </p>
-                {rec && (
+                {rec && (rec.season || rec.backtest || rec.strong || rec.bets) && (
                   <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-2 text-[13px]">
                     {rec.season && (
                       <>
                         <dt className="text-ink-3">This season</dt>
                         <dd className="m-0 tabular">
-                          {rec.season.logLoss.toFixed(3)} over {rec.season.games} games
+                          {rec.season.logLoss.toFixed(3)} over {rec.season.games} games{rec.season.live > 0 && rec.season.live < rec.season.games ? ` (${rec.season.live} live, the rest backfill)` : ''}
                           <span className="block text-[12px] text-ink-3">
                             {model?.season ? `model ${model.season.logLoss.toFixed(3)}` : ''}
                             {market?.season ? `${model?.season ? ', ' : ''}market ${market.season.logLoss.toFixed(3)}` : ''}

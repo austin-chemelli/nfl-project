@@ -160,7 +160,7 @@ def game_events(
             )
     if lock_ts is not None:
         ev.append({"ts": lock_ts, "kind": "lock", "team": None, "source_url": None,
-                   "text": "The Student's pick was locked"})  # fmt: skip
+                   "text": "The model's pick was locked"})  # fmt: skip
     ev = [e for e in ev if start <= e["ts"] < end]
     stamps = [p["snapshot_ts"] for p in points]
     for e in ev:

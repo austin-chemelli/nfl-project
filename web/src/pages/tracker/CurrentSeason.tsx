@@ -112,7 +112,7 @@ export function CurrentSeason({ t }: { t: Tracker; meta: Meta }) {
       )}
       {changes.length > 0 && (
         <p className="mt-1 text-[12px] text-ink-3" data-testid="model-change-note">
-          Model changed: {changes.map(changeText).join('; ')}.
+          New version: {changes.map(changeText).join('; ')}.
         </p>
       )}
       <DataTable summary="Show the numbers: this season so far">

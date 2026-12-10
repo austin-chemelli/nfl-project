@@ -48,7 +48,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-20 bg-surface-1/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-x-3 gap-y-1 px-4 py-2 sm:gap-x-6 sm:px-6">
-        <NavLink to="/" className="max-w-[6.5rem] shrink-0 text-[14px] font-semibold leading-tight text-ink hover:no-underline sm:max-w-none sm:text-base">I Suck at Sports Betting</NavLink>
+        <NavLink to="/" className="max-w-[7.5rem] shrink-0 text-[14px] font-semibold leading-tight text-ink hover:no-underline sm:max-w-none sm:text-base">I Suck at Sports Betting</NavLink>
         <nav ref={navRef} style={navStyle} aria-label="Main" className="-mx-1 flex min-w-0 flex-1 scroll-px-7 gap-1 overflow-x-auto text-[14px]">
           {NAV.filter((n) => !isHidden(n.to) && (n.listed?.() ?? true)).map((n) => (
             <NavLink

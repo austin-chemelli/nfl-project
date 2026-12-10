@@ -117,7 +117,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {opts.length > 1 && <Segmented label="Line" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />}
         <span className="text-[13px] text-ink-2">
-          {theName(cur)} says: {g.home} win chance {pct(cm.p_home, 1)}.
+          {cur === 'you' ? 'Your line' : theName(cur)} says: {g.home} win chance {pct(cm.p_home, 1)}.
         </span>
         <Help text={approachOf(meta, cur)?.blurb} />
       </div>
@@ -182,7 +182,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
         })}
       </div>
       {opts.length > 1 && (
-      <DataTable summary={`${theName(opts[0])} and ${theNameLower(opts[1])}, side by side`}>
+      <DataTable summary={`${theName(opts[0])} and ${opts[1] === 'you' ? 'your line' : theNameLower(opts[1])}, side by side`}>
         <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr>
@@ -205,7 +205,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
       </DataTable>
       )}
       <p className="mt-3 text-[13px] text-ink-2">
-        How the Traditionalist, the Analyst and the Sharp read the game: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
+        The Traditionalist, the Analyst and the Sharp, with their records: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
       </p>
     </Section>
   )

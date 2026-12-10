@@ -127,7 +127,7 @@ def card(
     week: int,
     now: datetime,
     headline: str = "student",
-    model_name: str = "Student",
+    model_name: str = "The model",
 ) -> dict:
     """The week's card. `games`: the season with a tz-naive kickoff; `allrows`: the site's display
     rows (game_id, model_id, p_home, status); `wind`: game_id -> latest forecast mph."""

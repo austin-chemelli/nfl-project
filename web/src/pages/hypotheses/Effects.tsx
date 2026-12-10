@@ -33,7 +33,7 @@ function FeatureCard({ f, group }: { f: Feature; group: string }) {
         </Help>
       </div>
       <div className="text-[13px] text-ink-3">
-        {f.coverage} · Leaned on by {f.personas.length ? f.personas.map((p) => p.name).join(', ') : 'no persona'}
+        {f.coverage}
       </div>
     </Card>
   )

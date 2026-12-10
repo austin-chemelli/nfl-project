@@ -51,14 +51,11 @@ function PickRow({ p }: { p: GradedPick }) {
   const ref = isRef(p)
   const cls = ref ? 'text-ink-3' : ''
   return (
-    <tr className={p.best ? 'bg-surface-2' : undefined} data-best={p.best || undefined}>
+    <tr>
       <td className={`${td} ${cls}`}>
-        <span className={p.best ? 'font-semibold' : ''}>
+        <span>
           {ref ? (p.model_id === 'market_baseline' ? `${p.label} at lock` : p.label) : <ModelBadge modelId={p.model_id} />}
         </span>
-        {p.best && (
-          <span className="ml-2 rounded border border-[var(--good)] px-1.5 py-px text-[11px] font-medium uppercase tracking-wide text-[var(--good)]">Best</span>
-        )}
         {ref && <span className="ml-2 text-[11px] uppercase tracking-wide">reference</span>}
         {p.model_id === 'you' && <Unofficial />}
       </td>

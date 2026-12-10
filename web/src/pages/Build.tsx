@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { FinePrint } from '../components/FinePrint'
 import { Card, Loaded, Page, Section } from '../components/ui'
 import { useDiyMatrix, useMeta, useTracker } from '../data/api'
@@ -15,12 +15,18 @@ import { PersonaHistory } from './build/PersonaHistory'
 import { SplitThisWeek } from './build/SplitThisWeek'
 import { StartingPoints } from './build/StartingPoints'
 import { migrate, useSaved } from '../you/store'
-import { PERSONAS } from '../lib/models'
+import { PERSONAS, theName } from '../lib/models'
 
 const HIDDEN_SEASONS = 3
 const SETTLE_MS = 250
 
-const personaName = (meta: Meta, matrix: DiyMatrix, id: string) => meta.approaches.find((a) => a.id === id)?.name ?? matrix.personas[id]?.name ?? id
+// the model goes by its site name, not the persona-era name meta.json still carries (ADR 0039)
+const personaName = (meta: Meta, matrix: DiyMatrix, id: string) =>
+  id === 'student' ? theName(id) : meta.approaches.find((a) => a.id === id)?.name ?? matrix.personas[id]?.name ?? id
+
+/** Smooth scrolling only without prefers-reduced-motion (ADR 0020). */
+const scrollBehavior = (): ScrollBehavior =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
 
 export default function BuildPage() {
   const meta = useMeta()
@@ -38,6 +44,13 @@ export default function BuildPage() {
 }
 
 function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
+  const { hash } = useLocation()
+  // links to /build#starting-points (tracker, game, Method) arrive before this page has rendered,
+  // so the router's own hash scroll finds nothing: scroll once the section exists
+  useEffect(() => {
+    if (!hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' })
+  }, [hash])
   const [sp, setSp] = useSearchParams()
   const tracker = useTracker()
   const active = useMemo(() => matrix.groups.filter((g) => !matrix.inactive.includes(g)), [matrix])
@@ -232,7 +245,7 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
         tracker={tracker.data}
         onStart={(id) => {
           update(pointsFromWeights(personaWeights(id, matrix), matrix.groups))
-          document.getElementById('build-top')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) // absent in jsdom
+          document.getElementById('build-top')?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' }) // absent in jsdom
         }}
       />
       <PersonaHistory meta={meta} />
