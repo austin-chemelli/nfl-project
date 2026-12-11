@@ -6,7 +6,7 @@ import { Tabs, useSetTab, type TabDef } from '../components/Tabs'
 import { Card, ErrorBox, Loaded, Loading, Page } from '../components/ui'
 import { useGame, useMeta, useRetro, isNotFound } from '../data/api'
 import type { Game, Meta, RetroGame } from '../data/contract'
-import { Injuries, ApproachesVsMarket, MatchupsSection, Tendencies, TaleOfTheTape, Why } from './game/Sections'
+import { Injuries, ApproachesVsMarket, DisagreeHistory, MatchupsSection, Tendencies, TaleOfTheTape } from './game/Sections'
 import { GameHeader, GameTitle, PinnedResult } from './game/Header'
 import { YourPick } from '../components/YourPick'
 import { NarrativeSection } from './game/Narrative'
@@ -126,16 +126,16 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
   tabs.push(
     {
       id: 'approaches',
-      label: 'The model',
+      label: 'Model vs market',
       content: (
         <TabBody>
-          <Differ g={g} meta={meta} />
           <ApproachesVsMarket g={g} meta={meta} />
-          <Why g={g} meta={meta} />
+          <Differ g={g} meta={meta} />
+          <DisagreeHistory g={g} />
           <FinePrint>
             <p>{STATUS_TEXT[status] ?? status}</p>
             <p>Probabilities are the models' estimates, not advice. The market is the reference the model is compared with, never an input.</p>
-            <p>The pieces in "why it leans" add up only approximately to the total: the effects overlap and the final probability is also calibrated.</p>
+            <p>What moves the model's pick, group by group, is on the Preview.</p>
           </FinePrint>
         </TabBody>
       ),

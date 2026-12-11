@@ -9,17 +9,17 @@ import { InjuryReport } from './InjuryReport'
 import { Help } from '../../components/Help'
 import { Card, DataTable, ModelBadge, Section, Segmented, TableScroll, td, th } from '../../components/ui'
 import type { Game, KeyPlayer, Meta } from '../../data/contract'
-import { fmtUnit, pct, pts, ptsSide, spreadLabel } from '../../lib/format'
-import { approachOf, groupOf } from '../../lib/meta'
+import { fmtUnit, pct, pts, spreadLabel } from '../../lib/format'
+import { approachOf } from '../../lib/meta'
 import { isScored, splitFeature } from '../../lib/scored'
 import { ScoredTag } from '../../components/ScoredTag'
-import { isReference, SHORT, theName, theNameLower } from '../../lib/models'
+import { HEADLINE, isReference, SHORT } from '../../lib/models'
 import { Link } from 'react-router'
 import { Unofficial } from '../../you/YouBar'
-import { useHeadline } from '../../you/current'
-import { LeanBars } from './LeanBars'
+import { useTracker } from '../../data/api'
+import { BUCKET_ORDER, divergenceSentence } from '../tracker/helpers'
 import {
-  byUnit, contribOrder, dotModels, edgeRows, leanRows, marketSource, tape, tendencyBlocks,
+  byUnit, dotModels, edgeRows, marketSource, tape, tendencyBlocks,
 } from './helpers'
 
 // ----------------------------------------------------------------- the model and you vs market (M35)
@@ -83,71 +83,57 @@ export function ApproachesVsMarket({ g, meta }: { g: Game; meta: Meta }) {
           <Help text={source.source}>{source.text}</Help>
         </p>
       )}
+      <p className="mt-2 text-[13px] text-ink-2">
+        The Traditionalist, the Analyst and the Sharp, with their records: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
+      </p>
     </Section>
   )
 }
 
-// -------------------------------------------------------------------------------------- why
+// ------------------------------------------------------------------- how the model does at this gap
 
-export function Why({ g, meta }: { g: Game; meta: Meta }) {
-  const contrib = g.contributions
-  const opts = contribOrder(contrib)
-  const headline = useHeadline()
-  // null until the reader picks one: follow the headline, which may become theirs after a refit
-  const [picked, setSel] = useState<string | null>(null)
-  const sel = picked ?? ((opts as readonly string[]).includes(headline) ? headline : opts[0] ?? '')
-  if (opts.length === 0) {
-    return <Section title="Why it leans the way it does"><p className="text-ink-2">No contribution breakdown for this game.</p></Section>
-  }
-  const cur = contrib[sel] ? sel : opts[0]
-  const cm = contrib[cur]
-  // one scale for both lines so switching doesn't rescale the bars
-  const all = opts.flatMap((o) => leanRows(g, meta, o))
-  const domain = Math.max(1, ...all.map((r) => Math.abs(r.pp)), ...all.flatMap((r) => r.features.map((f) => Math.abs(f.pp)))) * 1.1
-  const rows = leanRows(g, meta, cur)
+const bucketOf = (gap: number) => (gap < 2.5 ? '0-2.5' : gap < 5 ? '2.5-5' : gap < 10 ? '5-10' : '10+')
+
+/**
+ * The model tab's history (Austin, 2026-12-11: the breakdown moved to the Preview, so this tab is about
+ * the model against the market): every game since 2005 in which the model sat as far from the market as
+ * it does here, and whether the side it leaned to won more often than the market's price said.
+ */
+export function DisagreeHistory({ g }: { g: Game }) {
+  const tq = useTracker()
+  const d = g.models[HEADLINE]?.divergence
+  const rows = (tq.data?.divergence ?? []).filter((r) => r.model_id === HEADLINE).sort((a, b) => BUCKET_ORDER.indexOf(a.bucket) - BUCKET_ORDER.indexOf(b.bucket))
+  if (d == null || rows.length === 0) return null
+  const gap = Math.abs(100 * d)
+  const here = bucketOf(gap)
+  const cur = rows.find((r) => r.bucket === here)
+  const lean = d > 0 ? g.home : g.away
+  const PC = (v: number | null) => (v == null ? '–' : `${Math.round(100 * v)}%`)
   return (
-    <Section title="Why it leans the way it does" help="How much each part of the game moves the pick, in points of the home team's win chance, using this line's own weights.">
-      <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
-        What pushes {opts.length > 1 ? 'each' : `${theNameLower(cur)}'s`} pick, in points of win chance. Click a group to see the features inside it.
+    <Section
+      title="When the model is this far from the market"
+      help="Every game since 2005, each scored by a model trained only on earlier seasons. For each, the side the model liked more than the market did: did that side win more often than the market's price said it would?"
+    >
+      <p className="mb-3 mt-0 max-w-3xl text-[14px] text-ink" data-testid="disagree-history">
+        Here the model is {gap.toFixed(0)} points more on {lean} than the market. {cur ? divergenceSentence(cur, 'the model') : ''}
       </p>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        {opts.length > 1 && <Segmented label="Line" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />}
-        <span className="text-[13px] text-ink-2">
-          {cur === 'you' ? 'Your line' : theName(cur)} says: {g.home} win chance {pct(cm.p_home, 1)}.
-        </span>
-        <Help text={approachOf(meta, cur)?.blurb} />
-      </div>
-      {cur === 'you' && <p className="mb-2 text-[13px] text-ink-3">Your line&apos;s breakdown is by group; it has no per-feature detail.</p>}
-      <LeanBars key={cur} rows={rows} home={g.home} away={g.away} domain={domain} />
-      <p className="mt-2 max-w-3xl text-[12.5px] text-ink-3">
-        {cur === 'you' ? 'These are the weights you set.' : 'The same numbers as the Preview\u2019s \u201cWho has the edge\u201d, with the features inside each group.'}
-      </p>
-      {opts.length > 1 && (
-      <DataTable summary={`${theName(opts[0])} and ${opts[1] === 'you' ? 'your line' : theNameLower(opts[1])}, side by side`}>
+      <DataTable summary="Every size of gap">
         <table className="w-full border-collapse text-[14px]">
           <thead>
-            <tr>
-              <th className={th}>Group</th>
-              {opts.map((o) => <th key={o} className={th}><ModelBadge modelId={o} /></th>)}
-            </tr>
+            <tr><th className={th}>Gap from the market</th><th className={th}>Games</th><th className={th}>Its side won</th><th className={th}>Market expected</th></tr>
           </thead>
           <tbody>
-            {['home_field', ...meta.groups.groups.map((x) => x.id).filter((id) => opts.some((o) => id in contrib[o].groups))].map((id) => (
-              <tr key={id}>
-                <td className={td}>{id === 'home_field' ? 'Home field' : groupOf(meta, id)?.name}</td>
-                {opts.map((o) => {
-                  const v = id === 'home_field' ? contrib[o].home_field_pp : contrib[o].groups[id]?.pp
-                  return <td key={o} className={`${td} tabular whitespace-nowrap`}>{v == null ? '–' : ptsSide(v, g.home, g.away)}</td>
-                })}
+            {rows.map((r) => (
+              <tr key={r.bucket} className={r.bucket === here ? 'bg-accent/10 font-medium' : undefined}>
+                <td className={td}>{r.bucket} pts{r.bucket === here && <span className="ml-1.5 text-[12px] text-ink-3">this game</span>}</td>
+                <td className={`${td} tabular`}>{r.n.toLocaleString('en-US')}</td>
+                <td className={`${td} tabular`}>{PC(r.lean_win_rate)}</td>
+                <td className={`${td} tabular`}>{PC(r.market_expected_rate)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </DataTable>
-      )}
-      <p className="mt-3 text-[13px] text-ink-2">
-        The Traditionalist, the Analyst and the Sharp, with their records: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
-      </p>
     </Section>
   )
 }

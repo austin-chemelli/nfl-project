@@ -14,7 +14,7 @@ export default function CoachesPage() {
   const [params, setParams] = useSearchParams()
   const mode: Mode = params.get('view') === 'coach' || params.has('coach') ? 'coach' : 'team'
   const update = (fn: (p: URLSearchParams) => void) =>
-    setParams((prev) => { const n = new URLSearchParams(prev); fn(n); return n }, { replace: true })
+    setParams((prev) => { const n = new URLSearchParams(prev); fn(n); return n }, { replace: true, preventScrollReset: true })
 
   return (
     <Page

@@ -97,7 +97,7 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
         else n.set(k, v)
       }
       return n
-    }, { replace: true })
+    }, { replace: true, preventScrollReset: true })
   }, [setSp])
   useEffect(() => {
     if (points === settled) return

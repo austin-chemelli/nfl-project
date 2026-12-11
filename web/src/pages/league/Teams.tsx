@@ -58,7 +58,7 @@ export function Teams({ file }: { file: TeamsFile }) {
   const league = useLeague()
   const [params, setParams] = useSearchParams()
   const update = (fn: (p: URLSearchParams) => void) =>
-    setParams((prev) => { const n = new URLSearchParams(prev); fn(n); return n }, { replace: true })
+    setParams((prev) => { const n = new URLSearchParams(prev); fn(n); return n }, { replace: true, preventScrollReset: true })
 
   const raw = params.get('team')
   // hasOwn, not `in`: ?team=constructor is on every object's prototype

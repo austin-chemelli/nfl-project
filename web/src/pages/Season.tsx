@@ -66,7 +66,7 @@ function SeasonBody({ meta, matrix, season, first, last }: { meta: Meta; matrix:
   const setParam = sp.get('set')
   const setId: SetId = isSetId(setParam) && (setParam !== 'yours' || hasYours) ? setParam : hasYours ? 'yours' : 'student'
   const team = sp.get('team') ?? ''
-  const put = (k: string, v: string) => setSp((prev) => { const n = new URLSearchParams(prev); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
+  const put = (k: string, v: string) => setSp((prev) => { const n = new URLSearchParams(prev); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true, preventScrollReset: true })
   const setIds = (Object.keys(SET_NAMES) as SetId[]).filter((s) => s !== 'yours' || hasYours)
   const years = Array.from({ length: last - first + 1 }, (_, i) => first + i)
   const names = (id: SetId) => (id === 'yours' || id === 'student' ? SET_NAMES[id] : meta.approaches.find((a) => a.id === id)?.name ?? SET_NAMES[id])

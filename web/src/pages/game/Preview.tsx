@@ -7,13 +7,16 @@
  */
 import { Help } from '../../components/Help'
 import { useSetTab } from '../../components/Tabs'
-import { DivergingBars, TipNote, TipRow, TipTitle } from '../../charts'
+import { DivergingBars, TipNote, TipTitle } from '../../charts'
 import { DataTable, Section, td, th } from '../../components/ui'
 import type { Game, Meta } from '../../data/contract'
-import { pct, ptsFor, ptsToward } from '../../lib/format'
-import { edgePct } from '../../lib/meta'
+import { pct, ptsToward } from '../../lib/format'
 import { HEADLINE } from '../../lib/models'
-import { liveBars, liveOnlyGroups, liveReady, previewRows, type LiveBar } from './helpers'
+import { leanRows, liveBars, liveOnlyGroups, liveReady, previewRows, type LiveBar } from './helpers'
+import { LeanBars } from './LeanBars'
+import { Link } from 'react-router'
+import { useSaved } from '../../you/store'
+import { YOU } from '../../you/current'
 import { NewsLine } from './NewsLine'
 import { Edges } from './Sections'
 
@@ -30,56 +33,56 @@ function pickSentence(g: Game): string | null {
 
 export function Preview({ g, meta }: { g: Game; meta: Meta }) {
   const setTab = useSetTab() // before the early return: hooks keep their order
+  const savedName = useSaved()?.name ?? 'You'
   if (!g.contributions.global || !g.contributions[HEADLINE]) return (<><NewsLine g={g} /><Edges g={g} meta={meta} /></>)
   // the model's push per part (with the neutral-site discount on home field), the edge labels from the matchup
   const rows = previewRows(g, meta, HEADLINE).filter((r) => r.overlay != null).map((r) => ({ ...r, pp: r.overlay }))
   const live = liveOnlyGroups(g, meta)
   const bars = liveBars(g, meta).filter((b) => b.lean != null) // a reading the week hasn't produced isn't a row
-  const domain = Math.max(1, ...rows.map((r) => Math.abs(r.pp ?? 0))) * 1.25
-  const side = (v: number) => (v >= 0 ? 'var(--team-home)' : 'var(--team-away)')
   const pick = pickSentence(g)
+  const features = new Map(leanRows(g, meta, HEADLINE).map((r) => [r.id, r.features]))
+  // the reader's saved approach, drawn as an outline when there is one (Austin, 2026-12-11)
+  const mine = new Map(g.contributions[YOU] ? leanRows(g, meta, YOU).map((r) => [r.id, r.pp]) : [])
+  const yours = g.models[YOU]?.p_home
   return (
     <Section
       title="Who has the edge"
       help="Each bar is how much that part of the game moves the model's pick, in points (percentage points of win chance). The label under each name compares this matchup with every game since 2005."
       aside={
         <button type="button" onClick={() => setTab('approaches')} className="cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">
-          Every group and its features →
+          The model against the market →
         </button>
       }
     >
       <NewsLine g={g} />
-      {pick && <p className="mb-1 mt-0 max-w-3xl text-[14px] text-ink" data-testid="model-pick">{pick}</p>}
+      {pick && (
+        <p className="mb-1 mt-0 max-w-3xl text-[14px] text-ink" data-testid="model-pick">
+          {pick}
+          {yours != null && ` Yours gives ${yours >= 0.5 ? g.home : g.away} ${pct(yours >= 0.5 ? yours : 1 - yours)}.`}
+        </p>
+      )}
       <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
         How much each part of the game pushes that pick toward {g.away} or {g.home}, in win-chance points.
       </p>
-      <DivergingBars
-        leftLabel={`toward ${g.away}`}
-        rightLabel={`toward ${g.home}`}
-        domain={domain}
-        format={ptsFor}
-        rowHeight={42}
-        leftColor="var(--team-away)"
-        rightColor="var(--team-home)"
-        ariaLabel={rows.map((r) => `${r.name}: ${r.pp == null ? 'no bar' : ptsToward(r.pp, g.home, g.away)}${r.edge ? `, ${r.edge}` : ''}`).join('; ')}
+      <LeanBars
+        mineName={mine.size > 0 ? `Yours (${savedName})` : undefined}
         rows={rows.map((r) => ({
-          key: r.id,
-          label: (
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-ink">{r.name}</span>
-              {r.edge && <span className="truncate text-[11px] text-ink-3">{r.edge}</span>}
-            </span>
-          ),
-          value: r.pp,
-          tip: (
-            <>
-              <TipTitle note={r.help}>{r.name}</TipTitle>
-              {r.pp != null && <TipRow color={side(r.pp)} value={ptsFor(r.pp)} label={`win chance toward ${r.pp >= 0 ? g.home : g.away}, in the model`} />}
-              {r.pct != null && r.edge !== 'about even' && <TipNote>Bigger than {edgePct(r.pct)}% of matchups since 2005.</TipNote>}
-            </>
-          ),
+          id: r.id,
+          name: r.name,
+          help: r.help,
+          sub: r.edge || undefined,
+          pp: r.pp ?? 0,
+          mine: mine.size > 0 ? mine.get(r.id) ?? 0 : null,
+          features: features.get(r.id) ?? [],
         }))}
+        home={g.home}
+        away={g.away}
       />
+      <p className="mb-0 mt-2 text-[12.5px] text-ink-3">
+        {mine.size > 0 ? 'Click a group to see the features inside it. The dashed outline is your saved approach.' : (
+          <>Click a group to see the features inside it. <Link to="/build" className="text-accent hover:underline">Build your own approach</Link> to see yours beside it.</>
+        )}
+      </p>
       <DataTable>
         <table className="w-full border-collapse text-[14px]">
           <thead>

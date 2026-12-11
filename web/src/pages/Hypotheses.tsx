@@ -47,7 +47,7 @@ export default function HypothesesPage() {
                     <OverTime
                       h={h}
                       itemKey={resolveItem(h.by_season.items, params.get('item'))}
-                      onPick={(key) => setParams((p) => { const n = new URLSearchParams(p); n.set('item', key); return n }, { replace: true })}
+                      onPick={(key) => setParams((p) => { const n = new URLSearchParams(p); n.set('item', key); return n }, { replace: true, preventScrollReset: true })}
                     />
                   ),
                 },

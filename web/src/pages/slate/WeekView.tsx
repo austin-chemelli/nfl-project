@@ -95,7 +95,7 @@ function Games({ meta, games, week, league }: { meta: Meta; games: GameRow[]; we
       if (v === 'kickoff') n.delete('sort')
       else n.set('sort', v)
       return n
-    }, { replace: true })
+    }, { replace: true, preventScrollReset: true })
   const viewLink = new URLSearchParams(params)
   if (table) viewLink.delete('view')
   else viewLink.set('view', 'table')

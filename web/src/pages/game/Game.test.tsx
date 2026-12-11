@@ -17,9 +17,9 @@ describe('Game page', () => {
     expect(screen.getByRole('heading', { name: /^Who has the edge/ })).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Home win chance for GB: market/ })).toBeNull()
     // the approaches, one tab over
-    await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
     expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
-    expect(screen.getByText(/Click a group to see the features inside it/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^When the model is this far from the market/ })).toBeInTheDocument()
     expect(screen.getAllByText(/toward GB/).length).toBeGreaterThan(0)
     // tendencies have their own tab
     await userEvent.click(screen.getByRole('tab', { name: 'Matchups' }))
@@ -80,10 +80,9 @@ describe('Game page', () => {
   it('the model\'s tab shows the market, the model and Elo; the personas are a link to Build (M35)', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     await screen.findByText(/Lambeau Field/)
-    await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
     expect(screen.getByRole('heading', { name: /^The market and the model/ })).toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup', { name: 'Line' })).toBeNull() // no saved line: nothing to switch
-    expect(screen.getByText(/The model says: GB win chance/)).toBeInTheDocument()
+    expect(screen.getByTestId('disagree-history')).toHaveTextContent(/^Here the model is \d+ points more on (CAR|GB) than the market\./)
     expect(screen.queryByText('Analyst')).toBeNull()
     expect(screen.queryByText('Traditionalist')).toBeNull()
     expect(screen.getByRole('link', { name: 'on Build →' })).toHaveAttribute('href', '/build#starting-points')
@@ -129,7 +128,7 @@ describe('Game page', () => {
     expect(within(screen.getByTestId('teaser-tape')).getAllByRole('listitem')).toHaveLength(4)
     expect(within(hub).getByTestId('live-only')).toBeInTheDocument() // the live readings stay with the bars
     for (const [name, tab] of [
-      ['Every group and its features →', 'The model'],
+      ['The model against the market →', 'Model vs market'],
       ['Unit ranks and habits →', 'Matchups'],
       ['Health →', 'Health'],
       ['News and sources →', 'News'],
@@ -167,8 +166,8 @@ describe('Game page', () => {
   it('names each QB under its team, links the Preview to the Approaches tab, and builds the narrative help from the record', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     expect(await screen.findByText(/CAR Bryce Young · GB /)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Every group and its features →' }))
-    expect(screen.getByRole('tab', { name: 'The model' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'The model against the market →' }))
+    expect(screen.getByRole('tab', { name: 'Model vs market' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'News' }))
     expect(screen.getByText(/This week's coverage, as of \w{3}, \w{3} \d+\. It never feeds the probabilities\./)).toBeInTheDocument()
     expect(screen.getByText(/Written by a language model \(claude-code\/sonnet-5.5, /)).toBeInTheDocument()
@@ -187,9 +186,9 @@ describe('Game page', () => {
     fs.rmSync(root, { recursive: true, force: true })
   })
 
-  it('the model\'s tab opens a group in place to show its features, with no history outline', async () => {
-    const { container } = renderRoute('/game/2026_08_CAR_GB?tab=approaches')
-    await screen.findByRole('heading', { name: /^Why it leans/ })
+  it('the Preview opens a group in place to show its features, with no history outline', async () => {
+    const { container } = renderRoute('/game/2026_08_CAR_GB')
+    await screen.findByRole('heading', { name: /^Who has the edge/ })
     expect(container.querySelector('[data-testid="overlay"]')).toBeNull()
     expect(container.textContent).not.toMatch(/Global/)
     const bars = screen.getByTestId('lean-bars')
@@ -205,8 +204,8 @@ describe('Game page', () => {
   })
 
   it('never shows a push toward a team as a negative number', async () => {
-    renderRoute('/game/2026_08_CAR_GB?tab=approaches')
-    await screen.findByRole('heading', { name: /^Why it leans/ })
+    renderRoute('/game/2026_08_CAR_GB')
+    await screen.findByRole('heading', { name: /^Who has the edge/ })
     const chart = screen.getByTestId('lean-bars')
     expect(chart.textContent).toMatch(/\+\d+\.\d pts/)
     expect(chart.textContent).not.toMatch(/[−-]\d/)
@@ -292,7 +291,7 @@ describe('Game page', () => {
       await userEvent.click(within(views).getByRole('button', { name: /^Before kickoff/ }))
       expect(screen.getByTestId('pregame-note')).toHaveTextContent(/pre-game view/)
       expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true')
-      await userEvent.click(screen.getByRole('tab', { name: 'The model' }))
+      await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
       expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
       // and back from the sticky row
       await userEvent.click(screen.getByRole('button', { name: '← What happened' }))
