@@ -709,6 +709,8 @@ Plan and findings: `.notes/hub/plans/market-gap.md`. Austin: where our lines and
 
 ## M35: Three lines (Austin, 2026-12-10; ADR 0039; track `three-lines`)
 
+*Done 2026-12-11 (#86), with Austin's review rounds: expandable model bars on the Preview with a saved approach outlined, the game tab "Model vs market" (record at this size of gap), sticky tabs, finished games split into after the game and before kickoff, described Build presets, the name "NFL Forecasts" for now.*
+
 Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherever lines are shown or compared: the market, the model (`student`, "the model") and You (ADR 0034). The Traditionalist, the Analyst and the Sharp keep locking and grading exactly as before and move to Build as starting points. Presentation only: no change to `src/nfl/approaches/`, features, candidates or the site data. One PR on `main`.
 
 - **M35.1 Lines.** `LINES` and `PERSONAS` in `web/src/lib/models.ts`; every comparison view (slate cards and table, the game's model tab, "Why it leans", "Where we differ", the summary and retro tiles, the retro forecasts, the recap, the tracker's tabs) lists Market, the model and You, with Elo and home 57% as references.
