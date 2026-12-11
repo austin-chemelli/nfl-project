@@ -15,10 +15,11 @@ import { Section } from '../../components/ui'
 import type { Game, HealthStarter, Meta, Narrative } from '../../data/contract'
 import { fmtUnit, spreadLabel } from '../../lib/format'
 import { MatchupBand } from '../../charts/MatchupBand'
-import { dayOf, doubtNote, firstSentences, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
+import { dayOf, doubtNote, outsideModel, type LiveBar, firstSentences, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
 import { hasLine } from './TheLine'
 import { disagrees } from './books'
 import { Preview } from './Preview'
+import { HEADLINE } from '../../lib/models'
 import { Lately } from './Lately'
 
 function More({ tab, children }: { tab: string; children: ReactNode }) {
@@ -254,9 +255,19 @@ function TeamNews({ g, team, t }: { g: Game; team: string; t: Narrative['home'] 
   )
 }
 
-export function NewsSection({ g }: { g: Game }) {
+/** "51% of bets on GB", "media warmer on GB", "more hype around CAR": a reading the model doesn't weigh, in a few words. */
+const outsideWords = (b: LiveBar): string => {
+  if (b.feature === 'narrative.public_bet_pct_home') return `${b.text?.replace(/^(\d+%) on/, '$1 of bets on')}`
+  if (b.feature === 'narrative.sentiment') return b.toward ? `media warmer on ${b.toward}` : 'media mood even'
+  if (b.feature === 'narrative.hype') return b.toward ? `more hype around ${b.toward}` : 'hype even'
+  return `${b.label.toLowerCase()}: ${b.text}`
+}
+
+export function NewsSection({ g, meta }: { g: Game; meta: Meta }) {
   const n = g.narrative
   if (!n && g.injuries.length === 0) return null
+  // public bets, sentiment, hype: one line, marked as outside the model (Austin, 2026-12-11)
+  const outside = outsideModel(g, meta, HEADLINE).filter((b) => b.feature !== 'market.line_move_pts') // the line tab has the move
   const top = n ? sortMatchupNotes(n.matchup_notes)[0] : null
   return (
     <Section
@@ -273,6 +284,12 @@ export function NewsSection({ g }: { g: Game }) {
         {top && (
           <p className="m-0 max-w-3xl border-l-[3px] border-line pl-3 text-[13px] text-ink-2">
             <span className="font-medium text-ink">The most-cited matchup:</span> {top.text}
+          </p>
+        )}
+        {outside.length > 0 && (
+          <p className="m-0 max-w-3xl text-[12.5px] text-ink-2" data-testid="outside-model">
+            <span className="font-medium text-ink">Also this week, not in the model:</span>{' '}
+            {outside.map(outsideWords).join(' · ')}
           </p>
         )}
         {n && <p className="m-0 text-[11.5px] text-ink-3">From research as of {dayOf(n.known_as_of)}. It never feeds the probabilities.</p>}
@@ -346,7 +363,7 @@ export function LineTeaser({ g }: { g: Game }) {
 const TOP_GAPS = 4
 
 /** The four stats where the teams sit furthest apart, on the league band (Austin, 2026-12-11: a list of
- * numbers felt thrown in). Right is better on every row. */
+ * numbers felt thrown in). Framed as style, not an edge: the edge cards above carry that. */
 export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
   const rows = tape(g.features, meta)
     .flatMap((t) => t.groups.flatMap((x) => x.rows))
@@ -358,7 +375,7 @@ export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
   if (rows.length === 0) return null
   return (
     <Card title="Tale of the tape" tab="details" more="Every stat" testid="teaser-tape">
-      <p className="mb-1 mt-0 text-[12.5px] text-ink-2">Where the two teams sit furthest apart, on the league's range. Further right is better.</p>
+      <p className="mb-1 mt-0 text-[12.5px] text-ink-2">How these two play: the stats where they differ most this season, next to the rest of the league. A contrast in style, not an edge (those are above).</p>
       <div className="mb-1 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-3">
         <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--team-away)]" /> {g.away}</span>
         <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--team-home)]" /> {g.home}</span>
@@ -388,7 +405,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
       <PlayersSection g={g} />
       <HowTheyAttack g={g} />
       <KeyAbsences g={g} />
-      <NewsSection g={g} />
+      <NewsSection g={g} meta={meta} />
       <div className={`grid grid-cols-1 gap-4 ${line ? 'md:grid-cols-2' : ''}`}>
         <LineTeaser g={g} />
         <TapeTeaser g={g} meta={meta} />

@@ -16,7 +16,7 @@ import { HEADLINE, SHORT, theNameLower } from '../../lib/models'
 import { deservedView, homeFieldPp, injuryRank, neutralDiscount, sortInjuries } from './helpers'
 import { etStamp, fmtPts } from './line'
 
-export type TabId = 'retro' | 'preview' | 'approaches' | 'tendencies' | 'details' | 'health' | 'news'
+export type TabId = 'retro' | 'preview' | 'line' | 'tendencies' | 'details' | 'health' | 'news'
 
 export type TileSpec = {
   id: string
@@ -101,18 +101,18 @@ export function scoreTile(g: Game): TileSpec | null {
   if (e == null) return null
   const mk = e.market_total == null ? 'no market total' : `market ${e.market_total.toFixed(1)}`
   const sub = `total ${e.total.toFixed(1)}, ${mk}`
-  if (e.home == null || e.away == null) return { id: 'score', label: 'Expected score', value: `Total ${Math.round(e.total)}`, sub, tab: 'approaches' }
+  if (e.home == null || e.away == null) return { id: 'score', label: 'Expected score', value: `Total ${Math.round(e.total)}`, sub, tab: 'preview' }
   const [hi, lo] = e.home >= e.away ? [g.home, g.away] : [g.away, g.home]
   const [a, b] = [Math.round(Math.max(e.home, e.away)), Math.round(Math.min(e.home, e.away))]
-  return { id: 'score', label: 'Expected score', value: `${hi} ${a}–${b} ${lo}`, sub, tab: 'approaches', team: hi }
+  return { id: 'score', label: 'Expected score', value: `${hi} ${a}–${b} ${lo}`, sub, tab: 'preview', team: hi }
 }
 
 export function pickTile(g: Game, headline: string = HEADLINE): TileSpec {
   const p = g.models[headline]?.p_home
-  if (p == null) return { id: 'pick', label: 'The pick', value: '–', sub: 'not scored yet', tab: 'approaches' }
+  if (p == null) return { id: 'pick', label: 'The pick', value: '–', sub: 'not scored yet', tab: 'preview' }
   const sp = g.models[headline]?.spread_home
   const spread = sp == null ? '' : `, ${spreadLabel(sp, g.home, g.away)}`
-  return { id: 'pick', label: 'The pick', value: `${fav(p, g.home, g.away)} ${favPct(p)}`, sub: `${headline === 'you' ? 'your line (unofficial)' : `${theNameLower(headline)}'s line`}${spread}`, tab: 'approaches', modelId: headline, team: fav(p, g.home, g.away) }
+  return { id: 'pick', label: 'The pick', value: `${fav(p, g.home, g.away)} ${favPct(p)}`, sub: `${headline === 'you' ? 'your line (unofficial)' : `${theNameLower(headline)}'s line`}${spread}`, tab: 'preview', modelId: headline, team: fav(p, g.home, g.away) }
 }
 
 /** The line's date when it is more than 3 days older than the site data (lines for later weeks lag). */
@@ -130,11 +130,11 @@ export function marketTile(g: Game, now: string, headline: string = HEADLINE): T
   const mkText = mk == null
     ? 'no market line yet'
     : `market ${fav(mk, g.home, g.away)} ${favPct(mk)}${line != null && Math.abs(line) >= 0.25 ? `, ${line > 0 ? g.home : g.away} −${fmtPts(Math.abs(line))} (books' average${g.market?.as_of ? `, ${etStamp(g.market.as_of)}` : ''})` : ''}${lineAge(g.market?.as_of, now)}`
-  if (mk == null || p == null) return { id: 'market', label: 'vs the market', value: '–', sub: mkText, tab: 'approaches' }
+  if (mk == null || p == null) return { id: 'market', label: 'vs the market', value: '–', sub: mkText, tab: 'line' }
   const d = Math.round(100 * (p - mk))
-  if (fav(p, g.home, g.away) !== fav(mk, g.home, g.away)) return { id: 'market', label: 'vs the market', value: 'Other side', sub: mkText, tab: 'approaches' }
-  if (Math.abs(d) < 3) return { id: 'market', label: 'vs the market', value: 'In line', sub: mkText, tab: 'approaches' }
-  return { id: 'market', label: 'vs the market', value: `${Math.abs(d)} pts more on ${d > 0 ? g.home : g.away}`, sub: mkText, tab: 'approaches' }
+  if (fav(p, g.home, g.away) !== fav(mk, g.home, g.away)) return { id: 'market', label: 'vs the market', value: 'Other side', sub: mkText, tab: 'line' }
+  if (Math.abs(d) < 3) return { id: 'market', label: 'vs the market', value: 'In line', sub: mkText, tab: 'line' }
+  return { id: 'market', label: 'vs the market', value: `${Math.abs(d)} pts more on ${d > 0 ? g.home : g.away}`, sub: mkText, tab: 'line' }
 }
 
 /** The group (or home field) that moves the headline line most. */
@@ -285,10 +285,10 @@ function surpriseTile(r: RetroGame): TileSpec | null {
 /** A final game whose retro isn't built yet: what can be said from the game file. */
 function finishedNoRetroTiles(g: Game, meta: Meta, headline: string): TileSpec[] {
   return [
-    resultTile(g, 'approaches'),
-    calledTile(g, 'approaches'),
+    resultTile(g, 'preview'),
+    calledTile(g, 'preview'),
     pickTile(g, headline),
     factorTile(g, meta, headline),
-    { id: 'pending', label: 'Retrospective', value: 'Coming', sub: 'built the morning after a game', tab: 'approaches' },
+    { id: 'pending', label: 'Retrospective', value: 'Coming', sub: 'built the morning after a game', tab: 'preview' },
   ]
 }
