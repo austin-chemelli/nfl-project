@@ -1,144 +1,20 @@
 import { TeamLink } from '../../components/TeamLink'
 import { useState } from 'react'
-import { Dumbbell, FaceOff, HabitList, HabitRule, MatchupBand, ProbStrip } from '../../charts'
+import { Dumbbell, FaceOff, HabitList, HabitRule, MatchupBand } from '../../charts'
 import { DepthField, DepthFieldKey, FacingField } from '../../charts/DepthField'
 import { FormationKey, FormationMap } from '../../charts/FormationMap'
 import { outLine } from '../../lib/health'
 import { HealthBoardView } from './HealthBoard'
 import { InjuryReport } from './InjuryReport'
 import { Help } from '../../components/Help'
-import { Card, DataTable, ModelBadge, Section, Segmented, TableScroll, td, th } from '../../components/ui'
+import { Card, DataTable, Section, Segmented, TableScroll, td, th } from '../../components/ui'
 import type { Game, KeyPlayer, Meta } from '../../data/contract'
-import { fmtUnit, pct, pts, spreadLabel } from '../../lib/format'
-import { approachOf } from '../../lib/meta'
+import { fmtUnit, pct } from '../../lib/format'
 import { isScored, splitFeature } from '../../lib/scored'
 import { ScoredTag } from '../../components/ScoredTag'
-import { HEADLINE, isReference, SHORT } from '../../lib/models'
-import { Link } from 'react-router'
-import { Unofficial } from '../../you/YouBar'
-import { useTracker } from '../../data/api'
-import { BUCKET_ORDER, divergenceSentence } from '../tracker/helpers'
 import {
-  byUnit, dotModels, edgeRows, marketSource, tape, tendencyBlocks,
+  byUnit, edgeRows, tape, tendencyBlocks,
 } from './helpers'
-
-// ----------------------------------------------------------------- the model and you vs market (M35)
-
-export function ApproachesVsMarket({ g, meta }: { g: Game; meta: Meta }) {
-  const rows = dotModels(g.models)
-  const mkt = g.market?.p_home ?? g.models.market_baseline?.p_home ?? null
-  const label = (m: string) => SHORT[m] ?? m
-  const source = marketSource(g.market)
-  const title = rows.includes('you') ? 'The market, the model and you' : 'The market and the model'
-  if (rows.length === 0)
-    return (
-      <Section title={title}>
-        <p className="text-ink-2">
-          No forecast for this game yet: it hasn't been locked or scored. The market{mkt != null ? ` gives ${g.home} ${pct(mkt)}` : ' has no line yet'}.
-        </p>
-      </Section>
-    )
-  return (
-    <Section title={title} help="Each dot is one forecast of the home team's chance of winning. The gray line is the betting market, the benchmark everything is compared with. Elo, a simple rating, is a reference.">
-      <ProbStrip
-        home={g.home}
-        market={mkt}
-        models={rows.filter((m) => m !== 'market_baseline').map((m) => ({ id: m, label: label(m), p: g.models[m].p_home, reference: m === 'elo_v0' }))}
-      />
-      <DataTable>
-        <table className="w-full border-collapse text-[14px]">
-          <thead>
-            <tr>
-              <th className={th}>Line</th>
-              <th className={th}>{g.home} win</th>
-              <th className={th}>Spread</th>
-              <th className={th}>vs market</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => {
-              // The market row shows the same line as the chart and the "vs market" column (the game's
-              // market snapshot), not the market_baseline model, which can be a few points off.
-              const isMkt = m === 'market_baseline' && g.market?.p_home != null
-              const mp = isMkt ? { ...g.models[m], p_home: g.market!.p_home!, spread_home: g.market!.spread_home ?? g.models[m].spread_home } : g.models[m]
-              return (
-                <tr key={m}>
-                  <td className={td}>
-                    <Help text={approachOf(meta, m)?.blurb}>
-                      <ModelBadge modelId={m} label={label(m)} reference={isReference(m)} />
-                    </Help>
-                    {m === 'you' && <Unofficial />}
-                  </td>
-                  <td className={`${td} tabular`}>{pct(mp.p_home, 1)}</td>
-                  <td className={`${td} tabular`}>{spreadLabel(mp.spread_home, g.home, g.away)}</td>
-                  <td className={`${td} tabular`}>{m === 'market_baseline' || mp.divergence == null ? '–' : pts(100 * mp.divergence)}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </DataTable>
-      {source && (
-        <p className="mt-2 text-[13px] text-ink-3">
-          <Help text={source.source}>{source.text}</Help>
-        </p>
-      )}
-      <p className="mt-2 text-[13px] text-ink-2">
-        The Traditionalist, the Analyst and the Sharp, with their records: <Link to="/build#starting-points" className="text-accent hover:underline">on Build →</Link>
-      </p>
-    </Section>
-  )
-}
-
-// ------------------------------------------------------------------- how the model does at this gap
-
-const bucketOf = (gap: number) => (gap < 2.5 ? '0-2.5' : gap < 5 ? '2.5-5' : gap < 10 ? '5-10' : '10+')
-
-/**
- * The model tab's history (Austin, 2026-12-11: the breakdown moved to the Preview, so this tab is about
- * the model against the market): every game since 2005 in which the model sat as far from the market as
- * it does here, and whether the side it leaned to won more often than the market's price said.
- */
-export function DisagreeHistory({ g }: { g: Game }) {
-  const tq = useTracker()
-  const d = g.models[HEADLINE]?.divergence
-  const rows = (tq.data?.divergence ?? []).filter((r) => r.model_id === HEADLINE).sort((a, b) => BUCKET_ORDER.indexOf(a.bucket) - BUCKET_ORDER.indexOf(b.bucket))
-  if (d == null || rows.length === 0) return null
-  const gap = Math.abs(100 * d)
-  const here = bucketOf(gap)
-  const cur = rows.find((r) => r.bucket === here)
-  const lean = d > 0 ? g.home : g.away
-  const PC = (v: number | null) => (v == null ? '–' : `${Math.round(100 * v)}%`)
-  return (
-    <Section
-      title="When the model is this far from the market"
-      help="Every game since 2005, each scored by a model trained only on earlier seasons. For each, the side the model liked more than the market did: did that side win more often than the market's price said it would?"
-    >
-      <p className="mb-3 mt-0 max-w-3xl text-[14px] text-ink" data-testid="disagree-history">
-        Here the model is {gap.toFixed(0)} points more on {lean} than the market. {cur ? divergenceSentence(cur, 'the model') : ''}
-      </p>
-      <DataTable summary="Every size of gap">
-        <table className="w-full border-collapse text-[14px]">
-          <thead>
-            <tr><th className={th}>Gap from the market</th><th className={th}>Games</th><th className={th}>Its side won</th><th className={th}>Market expected</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.bucket} className={r.bucket === here ? 'bg-accent/10 font-medium' : undefined}>
-                <td className={td}>{r.bucket} pts{r.bucket === here && <span className="ml-1.5 text-[12px] text-ink-3">this game</span>}</td>
-                <td className={`${td} tabular`}>{r.n.toLocaleString('en-US')}</td>
-                <td className={`${td} tabular`}>{PC(r.lean_win_rate)}</td>
-                <td className={`${td} tabular`}>{PC(r.market_expected_rate)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </DataTable>
-    </Section>
-  )
-}
-
-// ------------------------------------------------------------------------------ edges + tape
 
 export function Edges({ g, meta }: { g: Game; meta: Meta }) {
   const { rows, none } = edgeRows(g.edges, meta, g.neutral_site)

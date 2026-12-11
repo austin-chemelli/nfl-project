@@ -16,11 +16,7 @@ describe('Game page', () => {
     expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('heading', { name: /^Who has the edge/ })).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Home win chance for GB: market/ })).toBeNull()
-    // the approaches, one tab over
-    await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
-    expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /^When the model is this far from the market/ })).toBeInTheDocument()
-    expect(screen.getAllByText(/toward GB/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('tab', { name: 'Model vs market' })).toBeNull() // removed (Austin, 2026-12-11)
     // tendencies have their own tab
     await userEvent.click(screen.getByRole('tab', { name: 'Matchups' }))
     expect(screen.getByText('CAR offense vs GB defense')).toBeInTheDocument()
@@ -77,17 +73,6 @@ describe('Game page', () => {
     expect(within(nav).queryByRole('link', { name: /^Previous game/ })).toBeNull()
   })
 
-  it('the model\'s tab shows the market, the model and Elo; the personas are a link to Build (M35)', async () => {
-    renderRoute('/game/2026_08_CAR_GB')
-    await screen.findByText(/Lambeau Field/)
-    await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
-    expect(screen.getByRole('heading', { name: /^The market and the model/ })).toBeInTheDocument()
-    expect(screen.getByTestId('disagree-history')).toHaveTextContent(/^Here the model is \d+ points more on (CAR|GB) than the market\./)
-    expect(screen.queryByText('Analyst')).toBeNull()
-    expect(screen.queryByText('Traditionalist')).toBeNull()
-    expect(screen.getByRole('link', { name: 'on Build →' })).toHaveAttribute('href', '/build#starting-points')
-  })
-
   it('labels a game scored without a lock as not locked', async () => {
     renderRoute('/game/2026_08_ARI_DAL?tab=approaches')
     expect(await screen.findByText(/Not locked: no lock was recorded/)).toBeInTheDocument()
@@ -117,7 +102,9 @@ describe('Game page', () => {
     // key news: the storyline, each team's top research notes, the most-cited matchup
     const news = screen.getByTestId('teaser-news')
     expect(news).toHaveTextContent(/^Both teams are coming off losses/)
-    expect(within(screen.getByTestId('news-CAR')).getByText(/Moton \(RT\) broke his fibula/)).toBeInTheDocument()
+    // injuries are Key absences' job: Key news keeps form, scheme and coaching (Austin, 2026-12-11)
+    expect(within(screen.getByTestId('news-CAR')).queryByText(/Moton \(RT\) broke his fibula/)).toBeNull()
+    expect(within(screen.getByTestId('news-CAR')).getByText(/Carolina allowed 258 rushing yards/)).toBeInTheDocument()
     expect(within(screen.getByTestId('news-GB')).getAllByRole('listitem').length).toBeGreaterThan(0)
     expect(news).toHaveTextContent(/The most-cited matchup: Carolina's run defense/)
     const line = screen.getByTestId('teaser-line')
@@ -125,10 +112,10 @@ describe('Game page', () => {
     // the spread and the total as from -> now strips, labelled from the record
     expect(within(line).getByRole('img', { name: /^Spread: (GB|CAR) −[\d.]+(, unchanged| when first seen, (GB|CAR) −[\d.]+ now)$/ })).toBeInTheDocument()
     expect(within(line).getByRole('img', { name: /^Total: [\d.]+/ })).toBeInTheDocument()
-    expect(within(screen.getByTestId('teaser-tape')).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(hub).getByTestId('live-only')).toBeInTheDocument() // the live readings stay with the bars
+    expect(within(screen.getByTestId('teaser-tape')).getAllByTestId(/^gap-/)).toHaveLength(4) // the four widest gaps, on the league band
+    expect(within(hub).getByTestId('outside-model')).toBeInTheDocument() // readings the model doesn't weigh, apart from the bars
     for (const [name, tab] of [
-      ['The model against the market →', 'Model vs market'],
+      ['The line and what to bet →', /^The line/],
       ['Unit ranks and habits →', 'Matchups'],
       ['Health →', 'Health'],
       ['News and sources →', 'News'],
@@ -141,14 +128,15 @@ describe('Game page', () => {
     }
   })
 
-  it('"Who has the edge" shows the live-only parts as bars of their own', async () => {
+  it('the readings the model doesn\'t weigh are one line under Key news', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     await screen.findByRole('heading', { name: /^Who has the edge/ })
-    const live = screen.getByTestId('live-only')
-    expect(within(live).getByText('This week only')).toBeInTheDocument()
-    for (const name of ['Market behavior', 'Buzz', 'Line movement', 'Public betting on the home team', 'Media sentiment', 'Hype']) expect(within(live).getAllByText(name).length).toBeGreaterThan(0) // the fixture has every reading
-    expect(within(live).getAllByText('51% on GB').length).toBeGreaterThan(0)
-    expect(within(live).getAllByText('0.0 pts').length).toBeGreaterThan(0) // no line move is a zero bar, not words
+    expect(screen.queryByTestId('live-only')).toBeNull()
+    // one short line under Key news, not a block beside the bars (Austin, 2026-12-11)
+    const out = screen.getByTestId('outside-model')
+    expect(within(screen.getByTestId('teaser-news')).getByTestId('outside-model')).toBe(out)
+    expect(out).toHaveTextContent(/^Also this week, not in the model: 51% of bets on GB · media warmer on GB · more hype around GB$/)
+    expect(screen.queryByText(/The biggest mismatch/)).toBeNull() // the edge cards carry the ranks
   })
 
   it('the line has its own tab, with each book and a flag when they disagree', async () => {
@@ -163,11 +151,11 @@ describe('Game page', () => {
     expect(screen.getByRole('cell', { name: 'BetMGM' })).toBeInTheDocument()
   })
 
-  it('names each QB under its team, links the Preview to the Approaches tab, and builds the narrative help from the record', async () => {
+  it('names each QB under its team, links the Preview to the line tab, and builds the narrative help from the record', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     expect(await screen.findByText(/CAR Bryce Young · GB /)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'The model against the market →' }))
-    expect(screen.getByRole('tab', { name: 'Model vs market' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'The line and what to bet →' }))
+    expect(screen.getByRole('tab', { name: /^The line/ })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('tab', { name: 'News' }))
     expect(screen.getByText(/This week's coverage, as of \w{3}, \w{3} \d+\. It never feeds the probabilities\./)).toBeInTheDocument()
     expect(screen.getByText(/Written by a language model \(claude-code\/sonnet-5.5, /)).toBeInTheDocument()
@@ -291,8 +279,7 @@ describe('Game page', () => {
       await userEvent.click(within(views).getByRole('button', { name: /^Before kickoff/ }))
       expect(screen.getByTestId('pregame-note')).toHaveTextContent(/pre-game view/)
       expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true')
-      await userEvent.click(screen.getByRole('tab', { name: 'Model vs market' }))
-      expect(screen.getByRole('img', { name: /Home win chance for GB: market/ })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('tab', { name: 'Matchups' }))
       // and back from the sticky row
       await userEvent.click(screen.getByRole('button', { name: '← What happened' }))
       expect(screen.getByRole('heading', { name: /^How the forecasts did/ })).toBeInTheDocument()

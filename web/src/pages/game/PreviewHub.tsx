@@ -13,11 +13,13 @@ import { BackupRow, ClaimCard } from '../../components/PlayerAnalysis'
 import { sortBackups } from '../../lib/playerAnalysis'
 import { Section } from '../../components/ui'
 import type { Game, HealthStarter, Meta, Narrative } from '../../data/contract'
-import { spreadLabel } from '../../lib/format'
-import { dayOf, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
+import { fmtUnit, spreadLabel } from '../../lib/format'
+import { MatchupBand } from '../../charts/MatchupBand'
+import { dayOf, doubtNote, outsideModel, type LiveBar, firstSentences, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
 import { hasLine } from './TheLine'
 import { disagrees } from './books'
 import { Preview } from './Preview'
+import { HEADLINE } from '../../lib/models'
 import { Lately } from './Lately'
 
 function More({ tab, children }: { tab: string; children: ReactNode }) {
@@ -52,7 +54,7 @@ export function EdgeCardsSection({ g }: { g: Game }) {
       help="The battles where one team's unit ranks well and the other's matching unit ranks poorly, and how often teams in that spot won when they won that battle."
       aside={<More tab="tendencies">Unit ranks and habits</More>}
     >
-      {g.matchups?.lede && <p className="mb-4 mt-0 max-w-3xl text-[14px] text-ink">{g.matchups.lede}</p>}
+      {/* no "biggest mismatch" sentence: the cards below show the same ranks (Austin, 2026-12-11) */}
       <p className="mb-4 mt-0 max-w-3xl text-[13px] text-ink-2" data-testid="edge-scored-note">
         The net of these edges is in the line (Offense); each situation on its own is shown, not scored.
       </p>
@@ -147,17 +149,21 @@ const absenceWords = (s: HealthStarter, week: number): string | null => {
 
 /**
  * Key absences (Austin, 2026-12-10): each team's key players (★ on the Health tab) who are out or in
- * doubt this week, ruled out first. Who plays instead and how much is lost are on the Health tab.
+ * doubt this week, ruled out first. Who plays instead and how much is lost are on the Health tab. The
+ * injury news lives here, not under Key news (Austin, 2026-12-11): a player in doubt carries the
+ * research's note on him when there is one.
  */
 export function KeyAbsences({ g }: { g: Game }) {
   const sides = [g.away, g.home].map((team) => {
     const h = team === g.home ? g.health?.home : g.health?.away
+    const t = team === g.home ? g.narrative?.home : g.narrative?.away
     const rows = (h?.starters ?? [])
       .filter((s) => s.key)
       .map((s) => ({ s, words: absenceWords(s, g.week) }))
       .filter((x): x is { s: HealthStarter; words: string } => x.words != null)
       .sort((a, b) => a.s.p_play - b.s.p_play)
-    return { team, rows, known: h != null }
+    const notes = rows.map(({ s }) => ({ s, note: doubtNote(t, s) })).filter((x): x is { s: HealthStarter; note: string } => x.note != null)
+    return { team, rows, notes, known: h != null }
   })
   if (!sides.some((x) => x.known)) return null
   return (
@@ -167,7 +173,7 @@ export function KeyAbsences({ g }: { g: Game }) {
       aside={<More tab="health">Health</More>}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="key-absences">
-        {sides.map(({ team, rows, known }) => (
+        {sides.map(({ team, rows, notes, known }) => (
           <div key={team} className="min-w-0" data-testid={`absences-${team}`}>
             <h4 className="m-0 mb-1.5 flex items-center gap-2 text-[14px] font-semibold">
               <span className="inline-block h-3 w-3 rounded-sm" style={{ background: colorFor(g)(team) }} />
@@ -184,6 +190,13 @@ export function KeyAbsences({ g }: { g: Game }) {
               </ul>
             ) : (
               <p className="m-0 text-[13px] text-ink-3">{known ? 'Every key player is available.' : 'No health read for this game yet.'}</p>
+            )}
+            {notes.length > 0 && (
+              <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0" data-testid={`absence-notes-${team}`}>
+                {notes.map(({ s, note }) => (
+                  <li key={s.slot} className="text-[12.5px] leading-snug text-ink-2">{note}</li>
+                ))}
+              </ul>
             )}
           </div>
         ))}
@@ -206,13 +219,15 @@ export function StepsInSection({ g }: { g: Game }) {
   )
 }
 
-const firstSentences = (t: string, n: number) => (t.match(new RegExp(`^(?:.*?[.!?](?:\\s|$)){1,${n}}`))?.[0] ?? t).trim()
+const NOTES_PER_TEAM = 3
 
-const NOTES_PER_TEAM = 2
-
+/** One team's news, injuries left out (Austin, 2026-12-11): those are Key absences' job, so this is
+ * form, scheme, coaching and the rest. The QB flag stays only when Key absences doesn't list him. */
 function TeamNews({ g, team, t }: { g: Game; team: string; t: Narrative['home'] | null }) {
-  const notes = t ? sortNotes(t.notes).filter((n) => n.impact !== 0).slice(0, NOTES_PER_TEAM) : []
-  const qbFlag = t && t.qb_status > 0 ? `${t.qb_name ?? 'QB'}: ${QB_STATUS[t.qb_status] ?? t.qb_status}` : null
+  const notes = t ? sortNotes(t.notes).filter((n) => n.impact !== 0 && n.kind !== 'injury').slice(0, NOTES_PER_TEAM) : []
+  const h = team === g.home ? g.health?.home : g.health?.away
+  const qbListed = (h?.starters ?? []).some((s) => s.key && s.slot.startsWith('QB') && absenceWords(s, g.week) != null)
+  const qbFlag = t && t.qb_status > 0 && !qbListed ? `${t.qb_name ?? 'QB'}: ${QB_STATUS[t.qb_status] ?? t.qb_status}` : null
   return (
     <div data-testid={`news-${team}`} className="min-w-0">
       <h4 className="m-0 mb-1.5 flex items-center gap-2 text-[14px] font-semibold">
@@ -240,14 +255,24 @@ function TeamNews({ g, team, t }: { g: Game; team: string; t: Narrative['home'] 
   )
 }
 
-export function NewsSection({ g }: { g: Game }) {
+/** "51% of bets on GB", "media warmer on GB", "more hype around CAR": a reading the model doesn't weigh, in a few words. */
+const outsideWords = (b: LiveBar): string => {
+  if (b.feature === 'narrative.public_bet_pct_home') return `${b.text?.replace(/^(\d+%) on/, '$1 of bets on')}`
+  if (b.feature === 'narrative.sentiment') return b.toward ? `media warmer on ${b.toward}` : 'media mood even'
+  if (b.feature === 'narrative.hype') return b.toward ? `more hype around ${b.toward}` : 'hype even'
+  return `${b.label.toLowerCase()}: ${b.text}`
+}
+
+export function NewsSection({ g, meta }: { g: Game; meta: Meta }) {
   const n = g.narrative
   if (!n && g.injuries.length === 0) return null
+  // public bets, sentiment, hype: one line, marked as outside the model (Austin, 2026-12-11)
+  const outside = outsideModel(g, meta, HEADLINE).filter((b) => b.feature !== 'market.line_move_pts') // the line tab has the move
   const top = n ? sortMatchupNotes(n.matchup_notes)[0] : null
   return (
     <Section
       title="Key news"
-      help="The notes from this week's research that matter most for each team (▲ helps, ▼ hurts). Absences are under Key absences and the full report on the Health tab; the week's research, with every source, on the News tab."
+      help="The notes from this week's research that matter most for each team (▲ helps, ▼ hurts), injuries aside: those are under Key absences, and the full report is on the Health tab. The week's research, with every source, is on the News tab."
       aside={<span className="flex gap-3"><More tab="health">Health</More><More tab="news">News and sources</More></span>}
     >
       <div data-testid="teaser-news" className="flex flex-col gap-3">
@@ -259,6 +284,12 @@ export function NewsSection({ g }: { g: Game }) {
         {top && (
           <p className="m-0 max-w-3xl border-l-[3px] border-line pl-3 text-[13px] text-ink-2">
             <span className="font-medium text-ink">The most-cited matchup:</span> {top.text}
+          </p>
+        )}
+        {outside.length > 0 && (
+          <p className="m-0 max-w-3xl text-[12.5px] text-ink-2" data-testid="outside-model">
+            <span className="font-medium text-ink">Also this week, not in the model:</span>{' '}
+            {outside.map(outsideWords).join(' · ')}
           </p>
         )}
         {n && <p className="m-0 text-[11.5px] text-ink-3">From research as of {dayOf(n.known_as_of)}. It never feeds the probabilities.</p>}
@@ -331,6 +362,8 @@ export function LineTeaser({ g }: { g: Game }) {
 
 const TOP_GAPS = 4
 
+/** The four stats where the teams sit furthest apart, on the league band (Austin, 2026-12-11: a list of
+ * numbers felt thrown in). Framed as style, not an edge: the edge cards above carry that. */
 export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
   const rows = tape(g.features, meta)
     .flatMap((t) => t.groups.flatMap((x) => x.rows))
@@ -338,32 +371,26 @@ export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
     .map((r) => ({ r, gap: Math.abs(r.band!.homeV - r.band!.awayV) / (r.band!.q3 - r.band!.q1) }))
     .sort((a, b) => b.gap - a.gap)
     .slice(0, TOP_GAPS)
+    .map(({ r }) => r)
   if (rows.length === 0) return null
   return (
     <Card title="Tale of the tape" tab="details" more="Every stat" testid="teaser-tape">
-      <p className="mb-1 mt-0 text-[12.5px] text-ink-2">Where the two teams sit furthest apart (bold is better):</p>
-      <ul className="m-0 list-none p-0 text-[13px]">
-        {rows.map(({ r }) => {
-          const b = r.band!
-          const homeBetter = b.flip ? b.homeV < b.awayV : b.homeV > b.awayV
-          return (
-            <li key={r.feature} data-testid={`gap-${r.feature}`} className="flex items-baseline justify-between gap-3 border-b border-line py-1">
-              <span className="min-w-0 truncate" title={r.help}>
-                {r.label}
-              </span>
-              <span className="tabular shrink-0 text-ink-2">
-                <span className={!homeBetter ? 'font-semibold text-ink' : ''}>
-                  {g.away} {r.away}
-                </span>
-                {' · '}
-                <span className={homeBetter ? 'font-semibold text-ink' : ''}>
-                  {g.home} {r.home}
-                </span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      <p className="mb-1 mt-0 text-[12.5px] text-ink-2">How these two play: the stats where they differ most this season, next to the rest of the league. A contrast in style, not an edge (those are above).</p>
+      <div className="mb-1 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-3">
+        <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--team-away)]" /> {g.away}</span>
+        <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--team-home)]" /> {g.home}</span>
+        <span className="inline-flex items-center gap-1"><span className="inline-flex h-2.5 w-6 overflow-hidden rounded-sm bg-[var(--band)]"><span className="ml-1 h-full w-3.5 bg-[var(--band-strong)]" /></span> most teams</span>
+      </div>
+      <MatchupBand
+        away={g.away}
+        home={g.home}
+        labelWidth={150}
+        format={(v, key) => fmtUnit(v, rows.find((r) => r.feature === key)?.unit)}
+        rows={rows.map((r) => ({
+          key: r.feature, label: <span data-testid={`gap-${r.feature}`} title={r.help}>{r.label}</span>, help: r.help, away: r.band!.awayV, home: r.band!.homeV,
+          lo: r.band!.lo, q1: r.band!.q1, med: r.band!.med, q3: r.band!.q3, hi: r.band!.hi, stands: r.band!.stands, flip: r.band!.flip,
+        }))}
+      />
     </Card>
   )
 }
@@ -378,7 +405,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
       <PlayersSection g={g} />
       <HowTheyAttack g={g} />
       <KeyAbsences g={g} />
-      <NewsSection g={g} />
+      <NewsSection g={g} meta={meta} />
       <div className={`grid grid-cols-1 gap-4 ${line ? 'md:grid-cols-2' : ''}`}>
         <LineTeaser g={g} />
         <TapeTeaser g={g} meta={meta} />

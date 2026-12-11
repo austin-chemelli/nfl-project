@@ -6,11 +6,13 @@ import { Tabs, useSetTab, type TabDef } from '../components/Tabs'
 import { Card, ErrorBox, Loaded, Loading, Page } from '../components/ui'
 import { useGame, useMeta, useRetro, isNotFound } from '../data/api'
 import type { Game, Meta, RetroGame } from '../data/contract'
-import { Injuries, ApproachesVsMarket, DisagreeHistory, MatchupsSection, Tendencies, TaleOfTheTape } from './game/Sections'
+import { Injuries, MatchupsSection, Tendencies, TaleOfTheTape } from './game/Sections'
 import { GameHeader, GameTitle, PinnedResult } from './game/Header'
 import { YourPick } from '../components/YourPick'
 import { NarrativeSection } from './game/Narrative'
-import { Differ, StrongCallsOutcome } from './game/Differ'
+import { StrongCallsOutcome } from './game/Differ'
+import { BetsView } from './game/BetsView'
+import { HelpLine } from './betting/common'
 import { TheLine, hasLine } from './game/TheLine'
 import { PreviewHub, StepsInSection } from './game/PreviewHub'
 import { Books } from './game/Books'
@@ -91,6 +93,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
           <FinePrint>
             {g.edge_cards && <p>{EDGE_NOTE}</p>}
             <p>"Who has the edge" bars are the model's: how much each part of the game moves its pick. They add up only approximately to the pick: the effects overlap and the final probability is calibrated.</p>
+            <p>{STATUS_TEXT[status] ?? status} The market is the reference the model is compared with, never an input.</p>
             <p>Probabilities are the models' estimates, not advice.</p>
           </FinePrint>
         </TabBody>
@@ -114,32 +117,19 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
       ),
       content: (
         <TabBody>
+          <BetsView g={g} />
           <TheLine g={g} />
           <Books g={g} />
           <FinePrint>
+            <p>What to bet: the Bets card's rules (guide-v1), measured on our own paper bets since 2006; past results don't promise future ones. Not betting advice.</p>
             {hasLine(g) && <p>How the line moved: each point is the median across sportsbooks at one of our snapshots before kickoff, with at least three books quoting it. "First seen" is our first snapshot of the game, not when books opened it; our snapshots start 2026-10-26. The events are what our data shows changed between two snapshots (the depth chart's quarterback, a starter's status on the injury report, timed when we pulled it, a result, the lock), listed beside the move, not as its cause.</p>}
             <p>What each sportsbook says: the US books our odds feed lists, at our latest snapshot before kickoff. They're flagged as disagreeing when they're 1.5 points or more apart on the spread or the total, or when the spread sits on both sides of 3, 7 or pick'em (3 and 7 are the most common winning margins, so a half point across one matters more than one anywhere else). The price beside a spread is what that side pays: a book can hold the same number and charge more for it. Not betting advice.</p>
+            <HelpLine />
           </FinePrint>
         </TabBody>
       ),
     })
   tabs.push(
-    {
-      id: 'approaches',
-      label: 'Model vs market',
-      content: (
-        <TabBody>
-          <ApproachesVsMarket g={g} meta={meta} />
-          <Differ g={g} meta={meta} />
-          <DisagreeHistory g={g} />
-          <FinePrint>
-            <p>{STATUS_TEXT[status] ?? status}</p>
-            <p>Probabilities are the models' estimates, not advice. The market is the reference the model is compared with, never an input.</p>
-            <p>What moves the model's pick, group by group, is on the Preview.</p>
-          </FinePrint>
-        </TabBody>
-      ),
-    },
     {
       id: 'tendencies',
       label: 'Matchups',

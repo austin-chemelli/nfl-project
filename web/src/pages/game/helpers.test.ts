@@ -411,3 +411,26 @@ describe('garbageLede', () => {
     expect(garbageLede(base())).toBeNull() // no game_all before schema 8
   })
 })
+
+describe('Preview polish (Austin, 2026-12-11)', () => {
+  const starter = (over: Record<string, unknown>) => ({ slot: 'OLB1', player: 'Jaelan Phillips', p_play: 0.5, key: true, reserve: false, status: 'Questionable', ...over }) as never
+  const team = (notes: { kind: string; text: string }[]) => ({ notes: notes.map((n) => ({ ...n, impact: -1, source_url: null })) }) as never
+
+  it('doubtNote gives the research note on a player in doubt, first sentence only', async () => {
+    const { doubtNote } = await import('./helpers')
+    const t = team([{ kind: 'form', text: 'Phillips had two sacks.' }, { kind: 'injury', text: 'Phillips (OLB) is a close call for Thursday. More words.' }])
+    expect(doubtNote(t, starter({}))).toBe('Phillips (OLB) is a close call for Thursday.')
+    expect(doubtNote(t, starter({ p_play: 0 }))).toBeNull() // ruled out: the chip says it all
+    expect(doubtNote(t, starter({ player: 'Brian Burns' }))).toBeNull()
+    expect(doubtNote(null, starter({}))).toBeNull()
+  })
+
+  it('usesFeature counts the line move whenever the line has a Market behavior group', async () => {
+    const { usesFeature } = await import('./helpers')
+    const cm = { home_field_pp: 0, groups: { market: { pp: 0, features: {} }, news: { pp: 0.4, features: { 'narrative.qb_status': 0.4 } } } } as never
+    expect(usesFeature(cm, 'market.line_move_pts')).toBe(true)
+    expect(usesFeature(cm, 'narrative.qb_status')).toBe(true)
+    expect(usesFeature(cm, 'narrative.public_bet_pct_home')).toBe(false)
+    expect(usesFeature(undefined, 'market.line_move_pts')).toBe(false)
+  })
+})

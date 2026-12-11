@@ -15,7 +15,7 @@ describe('summaryTiles', () => {
   it('pregame: the pick, vs the market, the biggest factor, and an edge when no one is out', () => {
     const t = summaryTiles(game, meta, null)
     expect(t.map((x) => x.id)).toEqual(['pick', 'market', 'factor', 'edge'])
-    expect(t.map((x) => x.tab)).toEqual(['approaches', 'approaches', 'preview', 'preview'])
+    expect(t.map((x) => x.tab)).toEqual(['preview', 'line', 'preview', 'preview'])
     expect(t[0]).toMatchObject({ value: expect.stringMatching(/^GB \d+%$/), sub: expect.stringMatching(/^the model's line, (GB|CAR) −[\d.]+$|^the model's line, pick'em$/), modelId: 'student' })
     // every approach leans further toward GB than the market (divergence +5 to +8 pts)
     expect(t[1].value).toMatch(/pts more on GB|In line/)
@@ -122,7 +122,7 @@ describe('summaryTiles', () => {
   it('post-game without a retro yet: what the game file can say', () => {
     const t = summaryTiles(final, meta, null)
     expect(t.map((x) => x.id)).toEqual(['result', 'right', 'pick', 'factor', 'pending'])
-    expect(t[1]).toMatchObject({ value: 'Wrong', sub: expect.stringMatching(/^had GB \d+%$/), tab: 'approaches' })
+    expect(t[1]).toMatchObject({ value: 'Wrong', sub: expect.stringMatching(/^had GB \d+%$/), tab: 'preview' })
   })
 })
 

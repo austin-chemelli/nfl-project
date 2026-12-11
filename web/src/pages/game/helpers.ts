@@ -1,6 +1,6 @@
 /** Pure helpers for the Game page (port of nfl.ui.game_helpers). */
 import type { DriveTip } from '../../charts'
-import type { Contribution, DeservedFactor, Drive, Efficiency, Game, GradedPick, Meta, RetroGame, Tendency, WpPlay, WpSeries } from '../../data/contract'
+import type { Contribution, DeservedFactor, HealthStarter, Narrative, Drive, Efficiency, Game, GradedPick, Meta, RetroGame, Tendency, WpPlay, WpSeries } from '../../data/contract'
 import { fmtEff, fmtUnit, kickoffEt, pct } from '../../lib/format'
 import { countsAsEdge, edgePct, groupOf, helpFor, isContextOnly, memberOf } from '../../lib/meta'
 import { LINES, SHORT } from '../../lib/models'
@@ -217,6 +217,32 @@ export function liveBars(g: Game, meta: Meta): LiveBar[] {
  * line section already covers. */
 export function liveReady(groups: LiveGroup[]): boolean {
   return groups.some((grp) => grp.readings.some((r) => r.feature.startsWith('narrative.') && (r.game != null || r.away != null || r.home != null)))
+}
+
+/** Does this line weigh the feature? The line move counts whenever the line has a Market behavior
+ * group (its feature list is empty when the line hasn't moved). */
+export function usesFeature(cm: Contribution | undefined, feature: string): boolean {
+  if (!cm) return false
+  if (feature === 'market.line_move_pts' && cm.groups.market) return true
+  return Object.values(cm.groups).some((x) => feature in x.features)
+}
+
+/**
+ * The week's live readings a line doesn't weigh (Austin, 2026-12-11: public bets, sentiment, hype), as
+ * text: they sit apart from the bars so they never read as part of the pick. Only readings the week
+ * produced.
+ */
+export function outsideModel(g: Game, meta: Meta, line: string): LiveBar[] {
+  const cm = g.contributions[line]
+  return liveBars(g, meta).filter((b) => b.text != null && !usesFeature(cm, b.feature))
+}
+
+/** "line moved 1.5 pts toward KC", the sub-label of the Market behavior bar. */
+export function lineMoveWords(g: Game): string {
+  const v = g.features['market.line_move_pts']?.game
+  if (v == null) return 'no line yet'
+  if (Math.abs(v) < 0.05) return "the line hasn't moved"
+  return `line moved ${Math.abs(v).toFixed(1)} pts toward ${v > 0 ? g.home : g.away}`
 }
 
 // -------------------------------------------------------------------------------------- retro
@@ -640,3 +666,20 @@ export function youRow(r: Pick<RetroGame, 'home' | 'away' | 'result'>, you: NonN
     spread_home: you.spread_home, spread_error: you.spread_home == null ? null : Math.abs(you.spread_home - m), best: false,
   }
 }
+
+// -------------------------------------------------------------------------------------- news
+
+/** The first n sentences of a text. */
+export const firstSentences = (t: string, n: number) => (t.match(new RegExp(`^(?:.*?[.!?](?:\\s|$)){1,${n}}`))?.[0] ?? t).trim()
+
+const lastName = (name: string) => name.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/, '').split(/\s+/).pop() ?? name
+
+/** The research's injury note on a player still in doubt (questionable, doubtful, hurt in practice): the
+ * context a designation alone doesn't give. Its first sentence, or null. */
+export function doubtNote(t: Narrative['home'] | null | undefined, s: HealthStarter): string | null {
+  if (!t || s.p_play === 0 || s.reserve) return null
+  const who = lastName(s.player)
+  const n = t.notes.find((x) => x.kind === 'injury' && new RegExp(`\\b${who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(x.text))
+  return n ? firstSentences(n.text, 1) : null
+}
+

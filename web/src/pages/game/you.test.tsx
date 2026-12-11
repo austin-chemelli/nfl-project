@@ -6,8 +6,6 @@ import { Game, Meta } from '../../data/contract'
 import { MemoryRouter } from 'react-router'
 import { LINES } from '../../lib/models'
 import { LinesContext, NO_LINES, type Lines } from '../../you/current'
-import { Differ } from './Differ'
-import { ApproachesVsMarket } from './Sections'
 import { Preview } from './Preview'
 
 const FIX = path.resolve(import.meta.dirname, '../../test/fixtures/site')
@@ -34,16 +32,5 @@ describe('the game page with your line', () => {
     expect(screen.queryByTestId('lean-key')).toBeNull()
     expect(container.querySelector('[data-testid="mine-overlay"]')).toBeNull()
     expect(screen.getByRole('link', { name: 'Build your own approach' })).toHaveAttribute('href', '/build')
-  })
-  it('the approaches table tags your row unofficial', () => {
-    wrap('student', <ApproachesVsMarket g={g} meta={meta} />)
-    expect(screen.getAllByText('unofficial')).toHaveLength(1)
-  })
-  it('the differ names your line without "The You"', () => {
-    const market = g.market?.p_home ?? g.models.market_baseline?.p_home ?? 0.5
-    const far = { ...g, strong_calls: [], models: { ...g.models, you: { ...g.models.you, p_home: Math.max(0.01, market - 0.3) } } }
-    wrap('you', <Differ g={far} meta={meta} />)
-    expect(screen.queryByText(/The You/)).toBeNull()
-    expect(screen.getByText(/^Your line has /)).toBeInTheDocument()
   })
 })
