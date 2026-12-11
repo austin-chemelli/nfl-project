@@ -24,3 +24,10 @@ every_minutes = 10
 
 [[status.source]]
 builtin = "github-actions"
+
+# Previews (~/dev/hub/README.md, Previews and mocks): `uv run --project ~/dev/hub hub preview up`
+# in a worktree runs the web dev server as a service and prints a review URL. It reads the shared
+# ../data/marts/site through /data, as `npm run dev` does.
+[preview]
+command = "npm run dev -- --port {port} --strictPort"
+dir = "web"
