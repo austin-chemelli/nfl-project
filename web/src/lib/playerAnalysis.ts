@@ -57,3 +57,6 @@ export const BAND_WORDS: Record<string, string> = {
   undrafted: 'undrafted players',
   all: 'players',
 }
+
+/** Where a target went, short to deep (M32.7, src/nfl/players/styles.py AREAS). */
+export const AREA_ORDER = ['behind', 'outside_short', 'middle_short', 'deep'] as const

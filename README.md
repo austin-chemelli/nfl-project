@@ -25,10 +25,10 @@ Lower is better. A season of live games cannot rank models; see the backtest for
 
 | Model | Games | Log loss | Δ vs market (90% CI) |
 |---|---|---|---|
-| Market (vig-free moneyline) | 5,875 | 0.6089 |  |
-| The model | 5,875 | 0.6237 | +0.0149 (+0.0111 to +0.0185) |
-| Elo (reference) | 5,875 | 0.6287 | +0.0199 (+0.0158 to +0.0237) |
-| Home team 57% (reference) | 5,875 | 0.6866 | +0.0778 (+0.0713 to +0.0843) |
+| Market (vig-free moneyline) | 5,876 | 0.6088 |  |
+| The model | 5,876 | 0.6227 | +0.0139 (+0.0106 to +0.0175) |
+| Elo (reference) | 5,876 | 0.6286 | +0.0198 (+0.0161 to +0.0239) |
+| Home team 57% (reference) | 5,876 | 0.6866 | +0.0778 (+0.0712 to +0.0847) |
 
 The Traditionalist, the Analyst and the Sharp, the starting points on the site's Build page, are still locked, graded and committed in the lock files every week; their records are on Build.
 

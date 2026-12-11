@@ -91,3 +91,28 @@ describe('Key absences', () => {
     expect(screen.getByTestId('absences-TEN')).toHaveTextContent('Every key player is available.')
   })
 })
+
+describe("How they'll attack", () => {
+  it('shows each habit as a short row without a badge, marks the area column and rings the receiver who lives there', async () => {
+    const { AttackColumn } = await import('./HowTheyAttack')
+    const side = {
+      offense: 'CHI', defense: 'MIA',
+      lines: [{ habit: 'area_outside_short', value: 0.0554, league: 0, rank: 4, units: 32, direction: 'most', badge: 'some', repeat_r: 0.19, player: 'Colston Loveland', gsis_id: 'cl', sentence: "Offenses throw short to the outside against MIA 6 points more often than they usually do (4th most). That's where Colston Loveland gets 39% of his targets." },
+        { habit: 'blitz', value: 0.2187, league: 0.3122, rank: 30, units: 32, direction: 'least', badge: 'stable', repeat_r: 0.76, player: null, gsis_id: null, sentence: 'MIA blitzes on 22% of dropbacks (3rd fewest; league 31%).' }],
+      receivers: [{ gsis_id: 'cl', name: 'Colston Loveland', grp: 'TE', games: 10, targets_pg: 5.5, team_share: 0.18, areas: { behind: 0.164, middle_short: 0.279, outside_short: 0.393, deep: 0.164 }, adot: 6.6, yac: 4.9 }],
+    } as never
+    render(<AttackColumn side={side} color="red" />)
+    const short = screen.getByTestId('habit-area_outside_short')
+    expect(short).toHaveTextContent('Short outside · Colston Loveland')
+    expect(short).toHaveTextContent('+6 pts')
+    expect(short.getAttribute('title')).toContain("That's where Colston Loveland gets 39%")
+    expect(within(short).getByRole('img', { name: '4th most of 32' })).toBeInTheDocument()
+    const blitz = screen.getByTestId('habit-blitz')
+    expect(blitz).toHaveTextContent('22%lg 31%')
+    expect(within(blitz).queryByText('stable')).toBeNull()
+    expect(within(blitz).getByRole('img', { name: '3rd least of 32' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Short out' })).toHaveTextContent('▲ Short out')
+    const row = screen.getByRole('img', { name: /Colston Loveland's targets: behind the line 16%, short throws to the outside 39%, short throws over the middle 28%, deep 16%/ })
+    expect(row).toBeInTheDocument()
+  })
+})

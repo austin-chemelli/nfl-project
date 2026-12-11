@@ -683,8 +683,9 @@ Plan: `.notes/hub/plans/player-analysis.md`. Analysis instead of lists: who migh
 - **M32.2 Who steps in.** `players/backups.py`: for each full-strength starter out (M24.7), the replacement's record at the position's measure, shrunk toward his draft band's first-four-starts average (`nfl players backups` -> `marts/derived/backup_priors.parquet`), against the starter's; a read (a big drop, some drop, about the same); linemen, linebackers and the secondary get starts and the room's rank change only.
 - **M32.3 Site data.** `players/analysis.py`, read by `nfl site`: game `player_analysis` ({home, away}: claims, checked, backups) for each team's next game; team `analysis` (lately vs his own usual, claims, backups). Additive.
 - **M32.4 Preview.** *Built 2026-12-10 (Austin: decision 1 (a)).* "Players in this matchup": claims per team, one per kind, skill positions first; then "Key absences" (Austin's look, 2026-12-10); the game Health tab lists every replacement.
+- **M32.7 How they'll attack.** *Built 2026-12-10 (Austin: show interesting insights even when they barely move outcomes; ADR 0037 amendment).* `players/styles.py`: defense habits in the top or bottom five (target funnels opponent-adjusted, blitz, pressure, contested, yards after the catch) paired with receivers' target maps; Preview section and team Players tab; `curate` keeps `pass_location`, `run_location`, `run_gap`.
 - **M32.5 Team page.** *Built 2026-12-10 (decision 2 (a)).* One Players tab: lately, this week's claims, who steps in, then Health and the season leaders; `?tab=health` opens it.
-- **M32.6 Close.** Guide page (`docs/guide/team-health.md` or a new player-analysis page), journal, state.
+- **M32.6 Close.** *Done 2026-12-10:* Guide page `docs/guide/player-analysis.md` (with how they'll attack), journal, state; #82 and #83 merged.
 
 ## M34: Recent form (Austin, 2026-12-10; track `recent-form`)
 
@@ -702,7 +703,7 @@ Plan: `.notes/hub/plans/recent-form.md`. Show stats against recent play only whe
 Plan and findings: `.notes/hub/plans/market-gap.md`. Austin: where our lines and the market's differ a lot, is it information we under-weigh (key injuries, a missing star quarterback, a team much better under a new one)? Investigate first (MIN @ NE as the worked example), then fix what passes the ledger's gates. The market stays the yardstick, never an input (ADR 0013).
 
 - **M33.1 Study.** *Done 2026-12-10.* `scripts/market_gap_study.py` (`gap`, `shadow`, `injuries`): the Student before M33 walked forward against the market's line and the results, 2016-2025; the biggest 2026 disagreements group by group.
-- **M33.2 `strength.qb_delta`.** *Built 2026-12-10.* The starter against the quarterbacks behind the team's numbers (`features/qb.py`), into Quarterback at registry v9; ledger verdict `model`. Refit, backfill and the model-wave cutover after the merge.
+- **M33.2 `strength.qb_delta`.** *Built 2026-12-10.* The starter against the quarterbacks behind the team's numbers (`features/qb.py`), into Quarterback at registry v9; ledger verdict `model`. Merged 2026-12-10 (#85), cut over the same evening.
 - **M33.3 Recent-form candidates.** *Built 2026-12-10.* `features/recent.py`: `net_epa_l4`, `net_epa_l4_gap`, `qb_form_gap` in the store and the ledger, in no group (verdict `none`).
 - **M33.4 Re-test after the season.** `qb_form_gap` (form since a quarterback change; shadow −0.0002 on top of v9, no residual) and the upgrade case (a better starter returning: the member raises the team, the market doesn't follow) on the full 2026 season.
 

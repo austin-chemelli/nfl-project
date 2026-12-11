@@ -34,6 +34,19 @@ quarterbacks against a bad pass defense 26% against 21%. Wide receivers and tigh
 claims: a defense's record against receivers doesn't repeat from week to week, tight ends' odds
 move too little, and which receivers line up in the slot is only published after the season.
 
+## How they'll attack
+
+Some things about a defense repeat from week to week: where offenses throw on it compared with
+their own habits (short over the middle, behind the line, deep, to running backs), how often it
+blitzes or gets pressure, how many throws it contests. Each receiver has a style too: where his
+targets come from. The Preview shows each defense's standouts as short rows (the value and a dot
+for where it ranks in the league; e.g. MIA, Week 14: throws to running backs +4 points over what
+offenses usually do, the most in the league), and under them a grid of each top receiver's share
+of targets by area. A ▲ or ▼ marks the areas the defense gives up more or less, and the receiver
+who lives there is outlined; the full sentence is in the tooltip. Players ruled out are left off.
+In 2016-2025 these pairings didn't change a receiver's targets or yards,
+so the section reads as style, not a forecast.
+
 ## Key absences and who steps in
 
 Under the matchup claims, the Preview lists each team's key players who are out or in doubt.
