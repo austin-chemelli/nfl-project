@@ -25,3 +25,7 @@ Showing a persona and a fitted flavor for every approach doubled every table and
 - **Calibration stays.** Confidence is learned from history for every persona so the records are comparable; the persona's ranking of games is its own.
 - The Student is unchanged: its identity *is* the fitted weights.
 - The ensemble is the mean of the four approaches.
+
+## Amendment 2026-12-10: three lines (ADR 0039)
+
+Every approach is still locked, scored and published in the data, but only the model (`student`) is a public line on the site's pages; the Traditionalist, the Analyst and the Sharp are starting points on Build, with their records and "what history would change" there.

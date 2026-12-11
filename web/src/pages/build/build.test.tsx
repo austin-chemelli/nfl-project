@@ -7,10 +7,12 @@ import { gameLabel, headingShares } from './points'
 describe('Build page', () => {
   it('renders presets, sliders by heading and a result line against the market', async () => {
     renderRoute('/build')
-    expect(await screen.findByRole('button', { name: 'Blank (equal weights)' })).toBeInTheDocument()
-    for (const name of ['The Traditionalist', 'The Analyst', 'The Sharp', 'What the data says (The Student)']) {
-      expect(screen.getByRole('button', { name: name })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Blank \(equal weights\)Every group weighted the same/ })).toBeInTheDocument()
+    // each starting point says what it is and what it leans on (Austin, 2026-12-11)
+    for (const name of ['The Traditionalist', 'The Analyst', 'The Sharp', 'What the data says (the model)']) {
+      expect(within(screen.getByTestId('presets')).getByRole('button', { name: (n) => n.startsWith(name) })).toBeInTheDocument()
     }
+    expect(within(screen.getByTestId('presets')).getByRole('button', { name: /^The Sharp.*Leans on Quarterback/ })).toBeInTheDocument()
     expect(screen.getAllByText("Who's better").length).toBeGreaterThan(0)
     expect(screen.getByRole('slider', { name: /Quality/ })).not.toBeDisabled()
     // live-only groups can be weighted (they count in the live line) and say why history can't test them
@@ -21,7 +23,7 @@ describe('Build page', () => {
     // headline against the market (never a bare log loss)
     expect((await screen.findAllByText(/\d\.\d{3} \((\d\.\d{3} (better|worse) than|same as) the market\)/)).length).toBeGreaterThan(1)
     expect(screen.getByText('The market (vig removed)')).toBeInTheDocument()
-    expect(screen.getByText('Against The Student')).toBeInTheDocument()
+    expect(screen.getByText('Against the model')).toBeInTheDocument()
   })
 
   it('moving a slider rewrites the budget and the URL share string', async () => {
@@ -48,7 +50,7 @@ describe('Build page', () => {
 
   it('a preset sets the sliders, and the season link carries the weights', async () => {
     renderRoute('/build')
-    fireEvent.click(await screen.findByRole('button', { name: 'The Sharp' }))
+    fireEvent.click(within(await screen.findByTestId('presets')).getByRole('button', { name: /^The Sharp/ }))
     await waitFor(() => expect(screen.getByRole('slider', { name: /Quarterback/ })).toHaveValue('100'))
     const link = await screen.findAllByRole('link', { name: /See every \d{4} game with your weights/ })
     expect(link[0].getAttribute('href')).toMatch(/^\/season\/\d{4}\?set=yours&w=.*quarterback:100/)

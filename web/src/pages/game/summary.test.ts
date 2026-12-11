@@ -16,7 +16,7 @@ describe('summaryTiles', () => {
     const t = summaryTiles(game, meta, null)
     expect(t.map((x) => x.id)).toEqual(['pick', 'market', 'factor', 'edge'])
     expect(t.map((x) => x.tab)).toEqual(['approaches', 'approaches', 'preview', 'preview'])
-    expect(t[0]).toMatchObject({ value: expect.stringMatching(/^GB \d+%$/), sub: expect.stringMatching(/^the Student's line, (GB|CAR) −[\d.]+$|^the Student's line, pick'em$/), modelId: 'student' })
+    expect(t[0]).toMatchObject({ value: expect.stringMatching(/^GB \d+%$/), sub: expect.stringMatching(/^the model's line, (GB|CAR) −[\d.]+$|^the model's line, pick'em$/), modelId: 'student' })
     // every approach leans further toward GB than the market (divergence +5 to +8 pts)
     expect(t[1].value).toMatch(/pts more on GB|In line/)
   })
@@ -32,7 +32,7 @@ describe('summaryTiles', () => {
 
   it('pregame: the factor tile names the Student and says pts of win chance', () => {
     const f = summaryTiles(game, meta, null).find((x) => x.id === 'factor')
-    expect(f?.sub).toMatch(/^\d+\.\d win-chance pts toward (GB|CAR), Student$/)
+    expect(f?.sub).toMatch(/^\d+\.\d win-chance pts toward (GB|CAR), the model$/)
   })
 
   it('pregame: at a neutral site the home field tile carries the neutral discount, as the Preview chart does', () => {
@@ -40,7 +40,7 @@ describe('summaryTiles', () => {
     const contributions = { ...game.contributions, student: { ...c, home_field_pp: 7.1, groups: { venue_weather: { pp: -4.1, features: { 'environment.neutral_site': -4.1 } } } } }
     const f = summaryTiles({ ...game, neutral_site: true, contributions }, meta, null).find((x) => x.id === 'factor')
     expect(f).toMatchObject({ value: 'Home field' })
-    expect(f?.sub).toMatch(/^3\.0 win-chance pts toward \w+ \(7\.1, less 4\.1 for a neutral site\), Student$/)
+    expect(f?.sub).toMatch(/^3\.0 win-chance pts toward \w+ \(7\.1, less 4\.1 for a neutral site\), the model$/)
   })
 
   it('pregame: the biggest edge is never a context-only group', () => {
@@ -83,7 +83,7 @@ describe('summaryTiles', () => {
     expect(summaryTiles(g, meta, null).find((x) => x.id === 'absence')).toMatchObject({ value: 'B Receiver', sub: 'GB WR, doubtful · +2 more' })
   })
 
-  it('post-game: the game first and the approaches last', () => {
+  it('post-game: the game first and the model last', () => {
     const t = summaryTiles(final, meta, retro)
     expect(t.map((x) => x.id)).toEqual(['result', 'played', 'swing', 'surprise', 'right'])
     expect(t.every((x) => x.tab === 'retro')).toBe(true)
@@ -94,7 +94,7 @@ describe('summaryTiles', () => {
     expect(t[2]).toMatchObject({ label: 'Luck', sub: 'fumble bounces, kicks, returns', tab: 'retro' })
     expect(t[2].value).toBe(Math.abs(luck) < 0.5 ? 'Even' : `${luck >= 0 ? 'GB' : 'CAR'} +${Math.abs(luck).toFixed(1)} pts`)
     expect(t[3].sub).toMatch(/^(better|worse) than its season by \d\.\d\d EPA a (play|dropback|rush)$/)
-    expect(t[4]).toMatchObject({ value: '0 of 4', sub: 'best read: Traditionalist', modelId: 'traditionalist' })
+    expect(t[4]).toMatchObject({ label: 'Did the model call it?', value: 'Wrong', sub: expect.stringMatching(/^had GB \d+%$/), modelId: 'student', team: undefined })
   })
 
   it('post-game: the played-like tile on a retro from before schema 8, and a toss-up meter', () => {
@@ -114,7 +114,7 @@ describe('summaryTiles', () => {
 
   it('post-game: a tie has no "right" count', () => {
     const tie = { ...game, result: { home_score: 20, away_score: 20, margin: 0 } }
-    expect(summaryTiles(tie, meta, retro).find((x) => x.id === 'right')).toMatchObject({ value: '–', sub: 'a tie · best read: Traditionalist' })
+    expect(summaryTiles(tie, meta, retro).find((x) => x.id === 'right')).toMatchObject({ value: '–', sub: 'a tie' })
     expect(summaryTiles(tie, meta, null).find((x) => x.id === 'right')).toMatchObject({ value: '–', sub: 'a tie' })
     expect(summaryTiles(tie, meta, retro)[0].value).toBe('Tie')
   })
@@ -122,7 +122,7 @@ describe('summaryTiles', () => {
   it('post-game without a retro yet: what the game file can say', () => {
     const t = summaryTiles(final, meta, null)
     expect(t.map((x) => x.id)).toEqual(['result', 'right', 'pick', 'factor', 'pending'])
-    expect(t[1]).toMatchObject({ value: '0 of 4', sub: 'none picked the winner' })
+    expect(t[1]).toMatchObject({ value: 'Wrong', sub: expect.stringMatching(/^had GB \d+%$/), tab: 'approaches' })
   })
 })
 
@@ -137,11 +137,13 @@ describe('summaryTiles with the reader\'s own line as the headline', () => {
   it('names your line in the factor tile and leaves the default alone', () => {
     expect(summaryTiles(g, meta, null, 'you').find((x) => x.id === 'factor')?.sub).toMatch(/, your line$/)
     expect(summaryTiles(g, meta, null).find((x) => x.id === 'pick')).toMatchObject({ modelId: 'student' })
-    expect(summaryTiles(g, meta, null).find((x) => x.id === 'factor')?.sub).toMatch(/, Student$/)
+    expect(summaryTiles(g, meta, null).find((x) => x.id === 'factor')?.sub).toMatch(/, the model$/)
   })
-  it('counts only the published approaches as right, never the reader\'s own line', () => {
+  it('grades the model, with the reader\'s own line beside it, and never a persona', () => {
     const f = { ...g, models: { ...g.models, analyst: { ...you } }, result: { home_score: 20, away_score: 23, margin: -3 } }
-    const sub = summaryTiles(f, meta, null).find((x) => x.id === 'right')?.sub ?? ''
-    expect(sub).not.toMatch(/You/)
+    const tile = summaryTiles(f, meta, null).find((x) => x.id === 'right')
+    expect(tile).toMatchObject({ value: 'Wrong', modelId: 'student' })
+    expect(tile?.sub).toMatch(/; You right \(unofficial\)$/)
+    expect(tile?.sub).not.toMatch(/Analyst/)
   })
 })

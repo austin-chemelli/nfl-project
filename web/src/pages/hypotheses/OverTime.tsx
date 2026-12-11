@@ -54,7 +54,7 @@ export function OverTime({ h, itemKey, onPick }: { h: Hypotheses; itemKey: strin
   return (
     <Section
       title="Look at one thing over time"
-      help="Groups are the beliefs approaches weight; features are single measurements inside them. Each season is scored by a model trained only on earlier seasons, so nothing peeks ahead."
+      help="Groups are the parts of the game the model weighs; features are single measurements inside them. Each season is scored by a model trained only on earlier seasons, so nothing peeks ahead."
     >
       <p className="mb-3 max-w-3xl text-ink-2">
         How well one belief predicted, season by season.

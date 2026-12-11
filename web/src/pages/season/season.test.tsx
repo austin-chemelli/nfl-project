@@ -21,7 +21,7 @@ describe('Season page', () => {
     expect(screen.getAllByText('Picks right').length).toBeGreaterThan(0)
     expect(screen.getByText(/than the market\)|same as the market\)/)).toBeInTheDocument()
     // the Student is the default without ?w=
-    expect(screen.getByRole('heading', { name: /The Student, 2025/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /The model, 2025/ })).toBeInTheDocument()
     // 284 games + header row
     expect(gamesRows().length).toBe(284)
   })

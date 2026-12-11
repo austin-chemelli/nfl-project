@@ -7,8 +7,10 @@ order: 4
 
 # How a prediction is made
 
-Each game gets a win chance for the home team and a spread, from each of four approaches. They all
-start from the same measurements and differ only in how much they trust each kind.
+Each game gets a win chance for the home team and a spread from **the model**. The site shows it
+beside the market's and, once a reader has built one, their own (three lines, ADR 0039). Three
+starting points on the Build page, the Traditionalist, the Analyst and the Sharp, go through the
+same steps with different weights; they are locked and graded too, but shown only on Build.
 
 ## The steps
 
@@ -17,7 +19,7 @@ start from the same measurements and differ only in how much they trust each kin
 flowchart TD
   M["Measurements for each team<br/>(EPA, Elo, rest, injuries, ...)"] --> D["Home minus away,<br/>scaled against the league"]
   D --> G["Rolled up into groups:<br/>Quality, Offense, Defense,<br/>Quarterback, Health, Form, ..."]
-  G --> W["Each approach weighs the groups"]
+  G --> W["The model weighs the groups<br/>(learned from past results)"]
   H["Home field<br/>(zero at a neutral site)"] --> W
   NW["News adjustment<br/>at most 1.5 points"] --> W
   W --> P["Win chance and spread"]
@@ -38,16 +40,17 @@ flowchart TD
 3. **Groups.** The gaps roll up into 16 groups, such as Offense or Health. Inside a group, history
    decides how much each measurement counts. Four groups (coaching and scheme) are shown on the
    site but never weighted.
-4. **Approaches.** Each approach puts its own weights on the groups:
+4. **Weights.** The model starts with every group equal and lets past results set the weights,
+   then calibrates its confidence, using only seasons before the one being predicted. (Its id in
+   the code is `student`.) The starting points on Build put their own weights on the same groups,
+   adjusted lightly toward history:
    - **The Traditionalist** trusts the record, momentum, rest and travel, and the home crowd.
    - **The Analyst** trusts efficiency per play and quarterback play, and treats streaks as noise.
    - **The Sharp** thinks like a professional bettor: quarterback play, efficiency, and where the
      line is moving, while fading streaks and hype.
-   - **The Student** starts with every group equal and lets past results set the weights. It is
-     the headline line.
 
-   Each approach's weights are then adjusted lightly toward what history supports, and its
-   confidence is calibrated, using only seasons before the one being predicted.
+   A reader's own line on Build uses the same groups with weights they choose, scored in their
+   browser and never part of the record.
 5. **Home field and news.** Home field is learned from the last ten seasons and is zero at a
    neutral site. The week's news adds at most 1.5 points either way
    ([How the week's news is gathered](the-weeks-news.md)).
@@ -55,14 +58,14 @@ flowchart TD
    (a 52% favorite is about a 1-point favorite; a 75% favorite about 9).
 
 The market's own prediction (the line and the moneyline odds) is never an input. Only its
-*movement* is, and that is capped at a small share of each approach. If the market were an input,
+*movement* is, and that is capped at a small share of each line. If the market were an input,
 comparing against it would mean nothing.
 
 ## A real example: Houston at Pittsburgh, Week 13
 
 Locked Saturday 2026-12-05 at 12:08 ET. The market had Houston favored, with Pittsburgh's chance at
-45% (a 2-point underdog). The Student gave Pittsburgh **52%**, a 1-point favorite. Here is where the
-Student's 52% came from, in rough percentage points:
+45% (a 2-point underdog). The model gave Pittsburgh **52%**, a 1-point favorite. Here is where the
+model's 52% came from, in rough percentage points:
 
 | Group | Toward | Points | Why |
 |---|---|---|---|
@@ -75,8 +78,8 @@ Student's 52% came from, in rough percentage points:
 | News | HOU | −0.9 | Two Pittsburgh role players hurt; a must-win for Houston |
 | Everything else | PIT | +1.3 | Rest, special teams, overall quality |
 
-That nets out to about +2.4 points above even: 52%. The other approaches ranged from 53% (the
-Analyst) to 64% (the Sharp). Pittsburgh won 13–10.
+That nets out to about +2.4 points above even: 52%. The starting points on Build ranged from 53%
+(the Analyst) to 64% (the Sharp). Pittsburgh won 13–10.
 
 The file that was committed to GitHub at the lock holds every game's numbers from every model, and
 a SHA-256 fingerprint beside it proves it hasn't been edited:
@@ -84,7 +87,7 @@ a SHA-256 fingerprint beside it proves it hasn't been edited:
 
 ## Where it lives
 
-The approaches' weights and the reasons for them are short files, one per approach, in
+The model's and the starting points' weights and the reasons for them are short files, one each, in
 [approaches/configs](../../src/nfl/approaches/configs/). The lock is
 [lock.py](../../src/nfl/lock.py). New measurements get into a group only by passing the tests in
 [How a new idea gets in](testing-new-ideas.md).

@@ -1,6 +1,6 @@
 /** A muted tag: is this number in the line, or only shown as context (ADR 0031)? Hover or focus for the sentence. */
 const WORDS = {
-  scored: { text: 'in the line', tip: 'The approaches weigh this.' },
+  scored: { text: 'in the line', tip: 'The model weighs this.' },
   context: { text: 'shown, not scored', tip: "Context: it didn't earn a weight in the backtest." },
 } as const
 

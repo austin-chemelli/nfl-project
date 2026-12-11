@@ -7,8 +7,8 @@ import { TexasBox } from './TexasBox'
 const POOLS: Record<string, string> = {
   every_favorite: 'Every favorite',
   every_underdog: 'Every underdog',
-  model_picks: "The Student's picks",
-  model_leans_5: "The Student's leans of 5+ points",
+  model_picks: "The model's picks",
+  model_leans_5: "The model's leans of 5+ points",
 }
 
 /** What the same bets return at a book, a worse book, and an exchange. */

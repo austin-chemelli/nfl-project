@@ -4,15 +4,15 @@
  * unit-tested.
  *
  * Before kickoff: the pick, how it sits against the market, what drives the pick, and the key
- * absence (or the biggest edge when no one is out). How the approaches split lives on their tab.
- * After the game: upset or not, how the approaches did, whether the play matched the result, which
- * way the swing plays went, and the biggest surprise against a team's season.
+ * absence (or the biggest edge when no one is out).
+ * After the game: upset or not, whether the model (and the reader's own line) called it, whether the
+ * play matched the result, which way the swing plays went, and the biggest surprise against a team's
+ * season. Only the model and the reader's line are named (M35, three lines).
  */
 import type { Efficiency, Game, Meta, RetroGame, TeamRetro } from '../../data/contract'
 import { pct, spreadLabel } from '../../lib/format'
 import { countsAsEdge, edgePct, groupOf } from '../../lib/meta'
-import { APPROACHES, HEADLINE, SHORT } from '../../lib/models'
-import { theNameLower } from '../../lib/models'
+import { HEADLINE, SHORT, theNameLower } from '../../lib/models'
 import { deservedView, homeFieldPp, injuryRank, neutralDiscount, sortInjuries } from './helpers'
 import { etStamp, fmtPts } from './line'
 
@@ -68,15 +68,20 @@ function resultTile(g: Game, tab: TabId): TileSpec {
     : { id: 'result', label: 'Result', value: 'Favorite won', sub: `${w} was ${pct(pW)} in the market ${marketWhen(g)}`, tab, team: w }
 }
 
-/** "Analyst, Student and You". */
-const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
-
-/** How many approaches picked the winner, from the game file's picks. */
-function approachesRight(g: Game): { right: string[]; n: number } {
+/**
+ * Did the model call it, and the reader's line beside it when saved (M35). `right` is null on a tie or
+ * with no pick; the published model is what the tile is about, the reader's line only its sub line.
+ */
+export function calledTile(g: Game, tab: TabId): TileSpec {
   const w = winnerOf(g)
-  const ps = APPROACHES.filter((a) => a !== 'you' && g.models[a]?.p_home != null) // the published four; yours is in the retro's table
-  const right = w == null ? [] : ps.filter((a) => fav(g.models[a].p_home, g.home, g.away) === w)
-  return { right: right.map((a) => SHORT[a]), n: ps.length }
+  const label = `Did ${theNameLower(HEADLINE)} call it?`
+  const p = g.models[HEADLINE]?.p_home
+  const you = g.models.you?.p_home
+  const yours = you == null || w == null ? '' : `; ${SHORT.you} ${fav(you, g.home, g.away) === w ? 'right' : 'wrong'} (unofficial)`
+  if (w == null) return { id: 'right', label, value: '–', sub: 'a tie', tab }
+  if (p == null) return { id: 'right', label, value: '–', sub: 'no forecast for this game', tab }
+  const ok = fav(p, g.home, g.away) === w
+  return { id: 'right', label, value: ok ? 'Right' : 'Wrong', sub: `had ${fav(p, g.home, g.away)} ${favPct(p)}${yours}`, tab, modelId: HEADLINE, team: ok ? w : undefined }
 }
 
 // ------------------------------------------------------------------------------------- pregame
@@ -145,7 +150,7 @@ export function factorTile(g: Game, meta: Meta, headline: string = HEADLINE): Ti
   // at a neutral site, home field's parts: "(7.0, less 4.9 for a neutral site)"
   const off = neutralDiscount(g, c)
   const parts = top.name === 'Home field' && off !== 0 && c.home_field_pp != null ? ` (${c.home_field_pp.toFixed(1)}, less ${Math.abs(off).toFixed(1)} for a neutral site)` : ''
-  return { id: 'factor', label: 'Biggest factor', value: top.name, sub: `${Math.abs(top.pp).toFixed(1)} win-chance pts toward ${top.pp >= 0 ? g.home : g.away}${parts}, ${headline === 'you' ? 'your line' : SHORT[headline]}`, tab: 'preview', team: top.pp >= 0 ? g.home : g.away }
+  return { id: 'factor', label: 'Biggest factor', value: top.name, sub: `${Math.abs(top.pp).toFixed(1)} win-chance pts toward ${top.pp >= 0 ? g.home : g.away}${parts}, ${headline === 'you' ? 'your line' : theNameLower(headline)}`, tab: 'preview', team: top.pp >= 0 ? g.home : g.away }
 }
 
 /** Position weight for "key": the injury file has no importance field, so the position stands in for it. */
@@ -190,18 +195,8 @@ function edgeTile(g: Game, meta: Meta): TileSpec | null {
 // ------------------------------------------------------------------------------------ finished
 
 function finishedTiles(g: Game, r: RetroGame): TileSpec[] {
-  const approaches = r.predictions.filter((p) => p.kind === 'approach')
-  const right = approaches.filter((p) => p.right)
-  const best = r.predictions.find((p) => p.best)
   const pl = r.played_like
   const plP = pl.favored === r.home ? pl.p_home : 1 - pl.p_home
-  const tie = winnerOf(g) == null
-  const right_ = {
-    id: 'right', label: 'Approaches right', tab: 'retro' as const,
-    value: tie || approaches.length === 0 ? '–' : `${right.length} of ${approaches.length}`,
-    sub: [tie ? 'a tie' : null, best ? `best read: ${best.label.replace(/^The /, '')}` : 'no approach forecasts'].filter(Boolean).join(' · '),
-    modelId: best?.model_id,
-  }
   const tiles: TileSpec[] = [
     resultTile(g, 'retro'),
     deservedTile(r) ?? (plP - 0.5 < TOSS_UP
@@ -215,7 +210,7 @@ function finishedTiles(g: Game, r: RetroGame): TileSpec[] {
   ]
   const s = surpriseTile(r)
   if (s) tiles.push(s)
-  tiles.push(right_) // the game first, the approaches last
+  tiles.push(calledTile(g, 'retro')) // the game first, the forecast last
   return tiles
 }
 
@@ -289,13 +284,9 @@ function surpriseTile(r: RetroGame): TileSpec | null {
 
 /** A final game whose retro isn't built yet: what can be said from the game file. */
 function finishedNoRetroTiles(g: Game, meta: Meta, headline: string): TileSpec[] {
-  const { right, n } = approachesRight(g)
-  const tie = winnerOf(g) == null
   return [
     resultTile(g, 'approaches'),
-    tie || n === 0
-      ? { id: 'right', label: 'Approaches right', value: '–', sub: tie ? 'a tie' : 'no approach forecasts', tab: 'approaches' }
-      : { id: 'right', label: 'Approaches right', value: `${right.length} of ${n}`, sub: right.length ? joinNames(right) : 'none picked the winner', tab: 'approaches' },
+    calledTile(g, 'approaches'),
     pickTile(g, headline),
     factorTile(g, meta, headline),
     { id: 'pending', label: 'Retrospective', value: 'Coming', sub: 'built the morning after a game', tab: 'approaches' },

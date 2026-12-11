@@ -2,6 +2,10 @@
 
 Only the text between the markers is touched. Two tables: the live record (graded locks,
 is_backfill=false) and the 2005–2025 backtest summary with season-bootstrap CIs. Idempotent.
+
+Three lines (M35, ADR 0039): the tables list the model (the `student` line) against the market and the
+naive references. The persona lines are still locked, graded and committed in the lock files; a
+sentence says so and points to the site's Build page, where their records are shown.
 """
 
 from __future__ import annotations
@@ -14,24 +18,17 @@ from nfl.config import Paths
 
 START = "<!-- scorecard:start -->"
 END = "<!-- scorecard:end -->"
-SHOW = [
-    "market_baseline",
-    "traditionalist",
-    "analyst",
-    "sharp",
-    "student",
-    "elo_v0",
-    "home_naive",
-]
+SHOW = ["market_baseline", "student", "elo_v0", "home_naive"]
 LABELS = {
     "market_baseline": "Market (vig-free moneyline)",
-    "traditionalist": "The Traditionalist",
-    "analyst": "The Analyst",
-    "sharp": "The Sharp",
-    "student": "The Student",
-    "elo_v0": "Elo",
-    "home_naive": "Home team 57%",
+    "student": "The model",
+    "elo_v0": "Elo (reference)",
+    "home_naive": "Home team 57% (reference)",
 }
+PERSONAS_NOTE = (
+    "The Traditionalist, the Analyst and the Sharp, the starting points on the site's Build page, "
+    "are still locked, graded and committed in the lock files every week; their records are on Build."
+)
 
 
 def section(paths: Paths) -> str:
@@ -83,7 +80,7 @@ def section(paths: Paths) -> str:
                 else f"{d:+.4f} ({r['d_lo'][0]:+.4f} to {r['d_hi'][0]:+.4f})"
             )
             out.append(f"| {LABELS[mid]} | {r['n_games'][0]:,} | {r['log_loss'][0]:.4f} | {ci} |")
-    out += ["", END]
+    out += ["", PERSONAS_NOTE, "", END]
     return "\n".join(out)
 
 

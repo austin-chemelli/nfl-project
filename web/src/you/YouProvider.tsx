@@ -7,7 +7,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { useDiyMatrix, useMeta } from '../data/api'
 import { normalize } from '../diy'
-import { APPROACHES, HEADLINE, setYouName } from '../lib/models'
+import { HEADLINE, LINES, setYouName } from '../lib/models'
 import { LinesContext, NO_LINES, YOU, type Lines } from './current'
 import { calibrate, capLive, customLine, LIVE_ONLY, youWeights } from './line'
 import { migrate, updateSaved, useSaved } from './store'
@@ -45,7 +45,7 @@ export function YouProvider({ children }: { children: ReactNode }) {
       saved,
       status: 'ready',
       headline: saved.is_default ? YOU : HEADLINE,
-      approaches: APPROACHES,
+      approaches: LINES,
       you: {
         name: saved.name,
         points: migration.points,

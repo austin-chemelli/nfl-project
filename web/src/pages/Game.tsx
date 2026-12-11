@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { FinePrint } from '../components/FinePrint'
 import { Condensed, SummaryStrip, Tile } from '../components/SummaryStrip'
-import { Tabs, type TabDef } from '../components/Tabs'
+import { Tabs, useSetTab, type TabDef } from '../components/Tabs'
 import { Card, ErrorBox, Loaded, Loading, Page } from '../components/ui'
 import { useGame, useMeta, useRetro, isNotFound } from '../data/api'
 import type { Game, Meta, RetroGame } from '../data/contract'
-import { Injuries, ApproachesVsMarket, MatchupsSection, Tendencies, TaleOfTheTape, Why } from './game/Sections'
+import { Injuries, ApproachesVsMarket, DisagreeHistory, MatchupsSection, Tendencies, TaleOfTheTape } from './game/Sections'
 import { GameHeader, GameTitle, PinnedResult } from './game/Header'
 import { YourPick } from '../components/YourPick'
 import { NarrativeSection } from './game/Narrative'
@@ -27,7 +27,7 @@ const STATUS_TEXT: Record<string, string> = {
   locked: 'Locked: recorded before kickoff.',
   backfill: 'Backfill: finished game scored after the fact by frozen models.',
   pregame: 'Not locked: no lock was recorded before kickoff, so this is what the models said an hour before kickoff, using only data known then. Not part of the live record.',
-  none: 'No approach forecasts for this game yet: it has not been locked or scored.',
+  none: 'No forecast for this game yet: it has not been locked or scored.',
 }
 
 /** "2026_08_CAR_GB" -> CAR @ GB so the title shows before the data arrives. */
@@ -69,15 +69,18 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
   const final = g.result != null
   const rq = useRetro(g.game_id, final)
   const [strip, setStrip] = useState<HTMLDivElement | null>(null)
+  const [params] = useSearchParams()
   // wait for the retro (a final game's default tab depends on it); a 404 just means not built yet
   if (final && rq.isPending) return <Loading what="game" shape="game" />
   const retro: RetroGame | null = rq.isSuccess ? rq.data : null
   const retroError = rq.isError && !isNotFound(rq.error) ? rq.error : null
   const { status } = gameStatus(g)
 
+  // A finished game has two views (Austin, 2026-12-11): what happened (the retro, by default) and the
+  // pre-game tabs, looked back on. `?tab=retro` or no tab is the retro; any pre-game tab id is the other.
+  const hasRetro = Boolean(retro || retroError)
+  const retroBody = retro ? <TabBody><Retro r={retro} you={g.models.you} calls={<StrongCallsOutcome g={g} />} /></TabBody> : <ErrorBox error={retroError} />
   const tabs: TabDef[] = []
-  if (retro || retroError)
-    tabs.push({ id: 'retro', label: 'What happened', content: retro ? <TabBody><Retro r={retro} you={g.models.you} calls={<StrongCallsOutcome g={g} />} /></TabBody> : <ErrorBox error={retroError} /> })
   tabs.push(
     {
       id: 'preview',
@@ -87,7 +90,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
           <PreviewHub g={g} meta={meta} />
           <FinePrint>
             {g.edge_cards && <p>{EDGE_NOTE}</p>}
-            <p>"Who has the edge" bars come from a fit on past seasons, not from any approach, so they are context rather than a forecast. They add up only approximately: the effects overlap.</p>
+            <p>"Who has the edge" bars are the model's: how much each part of the game moves its pick. They add up only approximately to the pick: the effects overlap and the final probability is calibrated.</p>
             <p>Probabilities are the models' estimates, not advice.</p>
           </FinePrint>
         </TabBody>
@@ -123,16 +126,16 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
   tabs.push(
     {
       id: 'approaches',
-      label: 'Approaches',
+      label: 'Model vs market',
       content: (
         <TabBody>
-          <Differ g={g} meta={meta} />
           <ApproachesVsMarket g={g} meta={meta} />
-          <Why g={g} meta={meta} />
+          <Differ g={g} meta={meta} />
+          <DisagreeHistory g={g} />
           <FinePrint>
             <p>{STATUS_TEXT[status] ?? status}</p>
-            <p>Probabilities are the models' estimates, not advice. The market is the reference every approach is compared with, never an input.</p>
-            <p>The pieces in "why they lean" add up only approximately to the total: the effects overlap and the final probability is also calibrated.</p>
+            <p>Probabilities are the models' estimates, not advice. The market is the reference the model is compared with, never an input.</p>
+            <p>What moves the model's pick, group by group, is on the Preview.</p>
           </FinePrint>
         </TabBody>
       ),
@@ -184,6 +187,8 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
     },
   )
 
+  const raw = params.get('tab')
+  const retroView = hasRetro && (raw == null || !tabs.some((t) => t.id === raw))
   const tiles = summaryTiles(g, meta, retro, headline)
   return (
     <>
@@ -196,16 +201,72 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
       <YourPick g={g} size="page" />
       <SummaryStrip ref={setStrip} label="Game summary">
         {tiles.map((t) => (
-          <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} tab={tabs.some((x) => x.id === t.tab) ? t.tab : undefined} modelId={t.modelId} accent={t.team === g.home ? 'var(--team-home)' : t.team === g.away ? 'var(--team-away)' : undefined} />
+          <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} tab={tabs.some((x) => x.id === t.tab) || (hasRetro && t.tab === 'retro') ? t.tab : undefined} modelId={t.modelId} accent={t.team === g.home ? 'var(--team-home)' : t.team === g.away ? 'var(--team-away)' : undefined} />
         ))}
       </SummaryStrip>
-      <Tabs label="Game sections" tabs={tabs} default={retro ? 'retro' : 'preview'} />
+      {hasRetro && <ViewSwitch retro={retroView} />}
+      {retroView ? (
+        <div data-testid="retro-view">{retroBody}</div>
+      ) : (
+        <>
+          {hasRetro && <PregameNote />}
+          <Tabs label="Game sections" tabs={tabs} default="preview" sticky offset={final ? PINNED : 0} lead={hasRetro ? <BackToRetro /> : undefined} />
+        </>
+      )}
       <p className="text-[12px] text-ink-3">Fan-made, not affiliated with the NFL. Not betting advice.</p>
     </>
   )
 }
 
 const EDGE_NOTE = '"Where each team has the edge" picks the battles where a team\'s unit ranks in the top half and at least eight places above the other team\'s matching unit this season, and shows how often teams in its spot (underdogs, favorites, or both sides of close games) won since 2006, overall and when they won that battle. It is history, not a forecast: the chance at the top doesn\'t move. Passing and early downs partly describe the result itself, so their win rates overstate what leaning on them buys. Hover a battle\'s name for how well it repeats from week to week: turnovers and red-zone finishing barely do.'
+
+const PINNED = 36 // the pinned result line (`Condensed`, h-9) under the header on a finished game
+
+/** After the game or before kickoff: the two views of a finished game, as one switch above them. */
+function ViewSwitch({ retro }: { retro: boolean }) {
+  const setTab = useSetTab()
+  const opt = (on: boolean, id: string, title: string, sub: string) => (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setTab(id)}
+      className={`flex min-w-0 flex-col rounded-lg border px-3 py-2 text-left ${on ? 'border-[var(--accent)] bg-accent/10' : 'border-line bg-surface-1 hover:bg-surface-2'}`}
+    >
+      <span className={`text-[15px] ${on ? 'font-semibold text-ink' : 'font-medium text-ink-2'}`}>{title}</span>
+      <span className="text-[12.5px] text-ink-3">{sub}</span>
+    </button>
+  )
+  return (
+    <div role="group" aria-label="Which view of the game" data-testid="view-switch" className="grid grid-cols-2 gap-2">
+      {opt(retro, 'retro', 'After the game', 'What happened, and how the forecasts did')}
+      {opt(!retro, 'preview', 'Before kickoff', 'The preview, the line and the model, looked back on')}
+    </div>
+  )
+}
+
+function PregameNote() {
+  const setTab = useSetTab()
+  return (
+    <p data-testid="pregame-note" className="m-0 rounded-md border border-dashed border-line px-3 py-2 text-[13px] text-ink-2">
+      Looking back: this is the pre-game view, what the site showed before kickoff. The game is over.{' '}
+      <button type="button" onClick={() => setTab('retro')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">What happened →</button>
+    </p>
+  )
+}
+
+/** In the sticky tab row of a finished game's pre-game view: the way back to the retro from anywhere down the page. */
+function BackToRetro() {
+  const setTab = useSetTab()
+  return (
+    <button
+      type="button"
+      onClick={() => { setTab('retro'); window.scrollTo({ top: 0 }) }}
+      className="mr-1 whitespace-nowrap rounded-full border border-line bg-surface-1 px-2.5 py-0.5 text-[12.5px] text-ink-2 hover:text-ink"
+    >
+      ← What happened
+    </button>
+  )
+}
 
 function TabBody({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-8">{children}</div>

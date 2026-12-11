@@ -37,15 +37,15 @@ export function Headline({ mine, baselines }: { mine: Evaluation; baselines: Bas
         <StatTile label="Against the market" help={VS_HELP} value={rel(o.delta, mkt).replace(' than the market', '')} sub={llVsMarket(o.log_loss, mkt)} />
         <StatTile label="Picks right" help="A pick is the team you gave more than a 50% chance. The market's own favorite is the comparison." value={pct(o.accuracy, 1)} sub={`market ${pct(o.market_accuracy, 1)}`} />
         <StatTile
-          label="Against The Student"
-          help="The Student weights every group equally to start and learns only from past results, refitting each year. Beating it means your opinions added something the data alone did not."
+          label="Against the model"
+          help="The model learns its weights from past results, starting from equal weights and refitting each year. Beating it means your opinions added something the data alone did not."
           value={stu?.log_loss != null ? `${Math.abs(o.log_loss - stu.log_loss).toFixed(3)} ${o.log_loss < stu.log_loss ? 'better' : 'worse'}` : '–'}
-          sub={stu?.log_loss != null && stu.market_log_loss != null ? `Student: ${llVsMarket(stu.log_loss, stu.market_log_loss)}` : undefined}
+          sub={stu?.log_loss != null && stu.market_log_loss != null ? `Model: ${llVsMarket(stu.log_loss, stu.market_log_loss)}` : undefined}
         />
       </div>
       <p className="mt-3 max-w-3xl">
         {verdict}
-        {ahead && ` You are ${ahead} the data-only Student, though ${o.n.toLocaleString('en-US')} games over ${o.seasons} seasons cannot rank close approaches.`}
+        {ahead && ` You are ${ahead} the model, which learns its weights from past results, though ${o.n.toLocaleString('en-US')} games over ${o.seasons} seasons cannot rank close approaches.`}
       </p>
       <p className="mt-1 text-[13px] text-ink-3">
         Your log loss has a 90% range of {o.ll_lo.toFixed(3)} to {o.ll_hi.toFixed(3)} (resampling whole seasons).
@@ -88,7 +88,7 @@ export function Headline({ mine, baselines }: { mine: Evaluation; baselines: Bas
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[13px] text-ink-3">The approaches here use their stated weights, so their numbers differ slightly from the tracker, where the public lines are lightly fitted to history.</p>
+      <p className="mt-2 text-[13px] text-ink-3">The starting points here use their stated weights, so their numbers differ slightly from their cards below and the tracker, where the locked lines are lightly fitted to history.</p>
     </>
   )
 }

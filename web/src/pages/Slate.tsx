@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Help } from '../components/Help'
 import { Loaded, Page } from '../components/ui'
 import { useMeta } from '../data/api'
@@ -13,8 +13,9 @@ export default function SlatePage() {
       docTitle={params.season && params.week ? `Week ${params.week}, ${params.season}` : 'This week'}
       lede={
         <>
-          Five forecasting approaches pick every NFL game before kickoff and are scored in public against the betting market.{' '}
-          <Help text="The Student learns from results instead of a persona. It was chosen as the headline pick before the season; the Tracker shows which approach leads now." />
+          Our model picks every NFL game before kickoff, scored in public against the betting market.{' '}
+          <Help text="The model learns how much each part of the game is worth from past results, refitting every season. The market is the reference it is scored against, never an input." />{' '}
+          <Link to="/build" className="text-accent hover:underline">Build your own line</Link> to join it.
         </>
       }
     >

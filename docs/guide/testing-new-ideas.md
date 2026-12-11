@@ -21,16 +21,16 @@ flowchart TD
   S -->|no| L["Luck: shown as luck,<br/>never a predictor"]
   S -->|yes| F{"2. Does it predict the<br/>second half beyond<br/>what we already have?"}
   F -->|no| X["Context only"]
-  F -->|yes| R{"3. Does it explain what<br/>the Student and the market<br/>both get wrong?"}
+  F -->|yes| R{"3. Does it explain what<br/>the model and the market<br/>both get wrong?"}
   R -->|no| X
-  R -->|yes| G{"4. Run the Student with it<br/>over every past season:<br/>is it more accurate?"}
+  R -->|yes| G{"4. Run the model with it<br/>over every past season:<br/>is it more accurate?"}
   G -->|no| X
-  G -->|yes| M["Joins its group<br/>in the public Student"]
+  G -->|yes| M["Joins its group<br/>in the public model"]
 ```
 
 The first three tests use team-seasons and are quick. The last one replays every season since 2016
 with and without the candidate, scoring each season with models trained only on earlier ones, and
-requires a clear improvement, not just a lucky one. A candidate that passes joins the public Student
+requires a clear improvement, not just a lucky one. A candidate that passes joins the public model
 at the next update, mid-season if needed.
 
 ## Results so far
@@ -45,7 +45,7 @@ at the next update, mid-season if needed.
 | Luck | 2 | Fumble luck: a team's first and second halves don't match at all (r = −0.07) |
 | No signal | 40 | Most of the rest, including "value of players missing" and recent form (the last four games) |
 
-Even the winners are small: adding the net matchup edge improved the Student's accuracy by about
+Even the winners are small: adding the net matchup edge improved the model's accuracy by about
 0.0003 in log loss, the quarterback comparison by 0.0011 (the scoring measure on [How the predictions are scored](keeping-score.md)).
 Real improvements are this small: most of what decides a football game can't be known before it.
 

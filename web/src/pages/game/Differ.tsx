@@ -1,7 +1,7 @@
 import { ModelBadge, Section } from '../../components/ui'
 import type { Game, Meta } from '../../data/contract'
 import { groupOf } from '../../lib/meta'
-import { theName, theNameLower } from '../../lib/models'
+import { isLine, theName, theNameLower } from '../../lib/models'
 import { useHeadline } from '../../you/current'
 import { STRONG_GAP, WHY, factorLines, gapSentence, liveGaps, outcome, whatIfLine, whoText } from './differ'
 
@@ -9,7 +9,7 @@ import { STRONG_GAP, WHY, factorLines, gapSentence, liveGaps, outcome, whatIfLin
 const subject = (model: string, lower = false) => (model === 'you' ? (lower ? 'your line' : 'Your line') : lower ? theNameLower(model) : theName(model))
 
 /**
- * Where the approaches differ from the market, and what could swing the game (ADR 0024). The strong calls
+ * Where the model (and the reader's line) differs from the market, and what could swing the game (ADR 0024; M35). The strong calls
  * were recorded at the lock with their reasons; the what-if is our model's own sensitivity to the
  * quarterback, rescored with the locked models. Nothing here is the market's view.
  */
@@ -19,13 +19,14 @@ export function Differ({ g, meta }: { g: Game; meta: Meta }) {
   const factors = factorLines(g.swings)
   const gaps = liveGaps(g, (id) => groupOf(meta, id)?.name ?? id)
   const strong = gaps.filter((x) => x.gap >= STRONG_GAP - 1e-9)
-  if (g.result != null && g.strong_calls.length === 0) return null // the retro tab tells the rest
-  if (g.strong_calls.length === 0 && gaps.length === 0 && qbs.length === 0 && factors.length === 0) return null
+  const calls = g.strong_calls.filter((c) => isLine(c.model_id)) // the personas' calls are on Build
+  if (g.result != null && calls.length === 0) return null // the retro tab tells the rest
+  if (calls.length === 0 && gaps.length === 0 && qbs.length === 0 && factors.length === 0) return null
   return (
-    <Section title="Where we differ from the market" help="An approach 10 or more points of win chance from the market is a strong call: the lock records it with its reasons, and it's graded after the game.">
-      {(g.strong_calls.length > 0 || strong.length > 0) ? (
+    <Section title="Where we differ from the market" help="The model 10 or more points of win chance from the market is a strong call: the lock records it with its reasons, and it's graded after the game.">
+      {(calls.length > 0 || strong.length > 0) ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {g.strong_calls.map((c) => (
+          {calls.map((c) => (
             <li key={`${c.model_id}-${c.lock_ts}`} className="rounded-md border border-line bg-surface-1 p-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
                 <ModelBadge modelId={c.model_id} />
@@ -45,7 +46,7 @@ export function Differ({ g, meta }: { g: Game; meta: Meta }) {
           ))}
         </ul>
       ) : gaps.length > 0 ? (
-        <p className="m-0 text-ink-2">Every approach is within 10 points of the market. The biggest gap: {subject(gaps[0].model, true)} {gapSentence(gaps[0])}</p>
+        <p className="m-0 text-ink-2">{gaps.length > 1 ? 'Both lines are' : `${subject(gaps[0].model)} is`} within 10 points of the market{gaps.length > 1 ? `. The bigger gap: ${subject(gaps[0].model, true)} ${gapSentence(gaps[0])}` : `: it ${gapSentence(gaps[0])}`}</p>
       ) : null}
       {qbs.map((s) => {
         const line = whatIfLine(g, s, headline)
@@ -69,7 +70,7 @@ export function Differ({ g, meta }: { g: Game; meta: Meta }) {
 
 /** On a finished game: each strong call and how it turned out. */
 export function StrongCallsOutcome({ g }: { g: Game }) {
-  const done = g.strong_calls.filter((c) => c.result != null)
+  const done = g.strong_calls.filter((c) => c.result != null && isLine(c.model_id))
   if (done.length === 0) return null
   return (
     <Section title="Strong calls on this game">

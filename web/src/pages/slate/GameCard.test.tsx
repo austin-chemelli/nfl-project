@@ -24,12 +24,12 @@ const show = (lines: Lines) =>
 describe('GameCard pick line', () => {
   it('leads with the Student by default', () => {
     show(NO_LINES)
-    expect(screen.getByText(/Student's pick: GB 70%/)).toBeInTheDocument()
+    expect(screen.getByText(/Model's pick: GB 70%/)).toBeInTheDocument()
   })
   it('says "Your line\'s pick" and tags it unofficial when the reader line leads', () => {
     show({ ...NO_LINES, headline: 'you' })
     expect(screen.getByText(/Your line's pick: CAR 70%/)).toBeInTheDocument()
     expect(screen.getAllByText('unofficial').length).toBeGreaterThan(0)
-    expect(screen.queryByText(/Student's pick/)).toBeNull()
+    expect(screen.queryByText(/Model's pick/)).toBeNull()
   })
 })

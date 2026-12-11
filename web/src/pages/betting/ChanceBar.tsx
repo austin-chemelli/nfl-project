@@ -7,7 +7,7 @@ import { pct } from '../../lib/format'
 export function ChanceBar({ market, student }: { market: number; student: number }) {
   const m = Math.max(0, Math.min(1, market)) * 100
   const s = Math.max(0, Math.min(1, student)) * 100
-  const label = `Market ${pct(market)}, Student ${pct(student)}`
+  const label = `Market ${pct(market)}, model ${pct(student)}`
   return (
     <div>
       <div role="img" aria-label={label} className="relative h-4">
@@ -27,7 +27,7 @@ export function ChanceBar({ market, student }: { market: number; student: number
         </span>
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-full bg-[var(--series-student)]" />
-          Student {pct(student)}
+          Model {pct(student)}
         </span>
       </div>
     </div>

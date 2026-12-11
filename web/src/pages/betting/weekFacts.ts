@@ -89,7 +89,7 @@ export function recordRows(w: BettingWeek): RecordRow[] {
     { name: 'Targets', history: (r.ranked_walk_forward ?? r.ranked)?.roi ?? null, live: live('target') },
     { name: 'Everything else', history: r.rest?.roi ?? null, live: null },
     { name: 'Stay away', history: r.avoid.roi, live: live('avoid') },
-    { name: "The Student's pick everywhere", history: r.model_pick.roi, live: null },
+    { name: "The model's pick everywhere", history: r.model_pick.roi, live: null },
   ]
 }
 

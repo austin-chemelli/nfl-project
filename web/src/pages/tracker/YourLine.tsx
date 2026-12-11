@@ -36,7 +36,7 @@ function Body({ data, you }: { data: Parameters<typeof yourRecord>[0]; you: YouL
       <p className="max-w-3xl text-ink-2">
         {all.you.n === 0
           ? `${name} has no scored games yet this season.`
-          : `Over ${all.you.n} games this season, ${name === 'You' ? 'your line' : name} scored ${all.you.logLoss == null ? '–' : all.you.logLoss.toFixed(3)} log loss, against ${all.student.logLoss == null ? '–' : all.student.logLoss.toFixed(3)} for the Student and ${all.market.logLoss == null ? '–' : all.market.logLoss.toFixed(3)} for the market.`}
+          : `Over ${all.you.n} games this season, ${name === 'You' ? 'your line' : name} scored ${all.you.logLoss == null ? '–' : all.you.logLoss.toFixed(3)} log loss, against ${all.student.logLoss == null ? '–' : all.student.logLoss.toFixed(3)} for the model and ${all.market.logLoss == null ? '–' : all.market.logLoss.toFixed(3)} for the market.`}
         <Unofficial />
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -49,14 +49,14 @@ function Body({ data, you }: { data: Parameters<typeof yourRecord>[0]; you: YouL
         <StatTile
           label="Picks right"
           value={picks(all.you)}
-          sub={`Student ${picks(all.student)}, market ${picks(all.market)}`}
+          sub={`Model ${picks(all.student)}, market ${picks(all.market)}`}
           help="The side each line favored; a pick of exactly 50% counts for nobody."
         />
         <StatTile label={`Since you saved (${saved})`} value={since.you.n ? `${since.you.n} games` : 'None yet'} sub={sinceTxt} help="Only games that kicked off after you saved: the part your weights could not have been shaped by." />
       </div>
       {since.you.n > 0 && (
         <p className="text-[13px] text-ink-2">
-          Since you saved, the Student was {picks(since.student)} right ({since.student.logLoss?.toFixed(3) ?? '–'}) and the market {picks(since.market)} ({since.market.logLoss?.toFixed(3) ?? '–'}).
+          Since you saved, the model was {picks(since.student)} right ({since.student.logLoss?.toFixed(3) ?? '–'}) and the market {picks(since.market)} ({since.market.logLoss?.toFixed(3) ?? '–'}).
         </p>
       )}
       <h3 className="mt-2 font-medium">Running log loss, by week</h3>
@@ -100,8 +100,8 @@ function Body({ data, you }: { data: Parameters<typeof yourRecord>[0]; you: YouL
       </DataTable>
       <FinePrint>
         <p>Unofficial: your line is scored in this browser. It is never locked, graded or added to the ledger, and no one else sees it.</p>
-        <p>It is built from the same inputs the Student read at its graded lock for each game, so it is comparable game for game.</p>
-        <p>The Student&apos;s lines before 2026-11-21 were its earlier model version (wave 2), while yours uses this season&apos;s groups. Weeks before the first public lock (Week 9) are backfill for both.</p>
+        <p>It is built from the same inputs the model read at its graded lock for each game, so it is comparable game for game.</p>
+        <p>The model&apos;s lines before 2026-11-21 were its earlier model version (wave 2), while yours uses this season&apos;s groups. Weeks before the first public lock (Week 9) are backfill for both.</p>
         <p>Your weights were set after seeing these results unless you saved before them, which is why &quot;since you saved&quot; is shown on its own. A few hundred games can&apos;t rank close lines.</p>
       </FinePrint>
     </Section>

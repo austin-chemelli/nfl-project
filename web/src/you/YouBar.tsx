@@ -3,6 +3,7 @@
  * way back; also says when a saved line is being refitted or was saved under older groups.
  */
 import { Link } from 'react-router'
+import { HEADLINE, theNameLower } from '../lib/models'
 import { useLines } from './current'
 import { setDefault } from './store'
 
@@ -34,7 +35,7 @@ export function YouBar() {
             </span>
           </span>
           <button type="button" onClick={() => setDefault(false)} className="rounded border border-line bg-surface-1 px-2 py-0.5 hover:bg-surface-2">
-            Lead with the Student
+            Lead with {theNameLower(HEADLINE)}
           </button>
         </>
       )}

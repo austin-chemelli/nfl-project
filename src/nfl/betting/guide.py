@@ -63,10 +63,10 @@ def _am(x: float | None) -> str:
 
 
 LABELS = {  # 2-4 words, the card's tag for each kind of side
-    ("heavy_fav", "lean"): "Big favorite, Student likes", ("heavy_fav", "same"): "Big favorite, Student agrees",
-    ("big_fav", "lean"): "Favorite, Student likes", ("big_fav", "same"): "Favorite, Student agrees",
-    ("coin", "lean"): "Coin flip, Student leans", ("coin", "same"): "Coin flip",
-    ("dog", "lean"): "Underdog the Student likes", ("dog", "same"): "Underdog, Student agrees",
+    ("heavy_fav", "lean"): "Big favorite, model likes", ("heavy_fav", "same"): "Big favorite, model agrees",
+    ("big_fav", "lean"): "Favorite, model likes", ("big_fav", "same"): "Favorite, model agrees",
+    ("coin", "lean"): "Coin flip, model leans", ("coin", "same"): "Coin flip",
+    ("dog", "lean"): "Underdog the model likes", ("dog", "same"): "Underdog, model agrees",
 }  # fmt: skip
 AVOID_LABELS = {"mid_fav": "Pricey favorite", "long": "Long shot", "big_gap": "Model too far off"}
 
@@ -76,7 +76,7 @@ def label(band: str, cell: str, why: str) -> str:
         return AVOID_LABELS[why]
     if (band, cell) in LABELS:
         return LABELS[(band, cell)]
-    return {"lean": "Student leans this way", "below": "Student likes it less"}.get(
+    return {"lean": "The model leans this way", "below": "The model likes it less"}.get(
         cell, "Fair price"
     )
 
@@ -127,7 +127,7 @@ def card(
     week: int,
     now: datetime,
     headline: str = "student",
-    model_name: str = "Student",
+    model_name: str = "The model",
 ) -> dict:
     """The week's card. `games`: the season with a tz-naive kickoff; `allrows`: the site's display
     rows (game_id, model_id, p_home, status); `wind`: game_id -> latest forecast mph."""

@@ -12,7 +12,7 @@ export function NewsEffect({ e }: { e: NewsEffectT | null }) {
       <p className="mb-0 mt-1 max-w-3xl text-[13px] text-ink-2">{t.lede}</p>
       <p className="m-0 mt-1 max-w-3xl text-[13px] text-ink-2">{t.verdict}</p>
       <FinePrint label="How the news is counted">
-        <p>The weights are declared, not learned: each is sized from what the same kind of news is worth on the depth chart, and the total is capped at 1.5 points a game. News can&apos;t be backtested, so it is judged live against a twin of the Student that never sees it.</p>
+        <p>The weights are declared, not learned: each is sized from what the same kind of news is worth on the depth chart, and the total is capped at 1.5 points a game. News can&apos;t be backtested, so it is judged live against a twin of the model that never sees it.</p>
       </FinePrint>
     </div>
   )

@@ -77,7 +77,7 @@ function WeekPage() {
   const q = useBettingWeek()
   useNoindex(BETTING_VISIBILITY.card !== 'public')
   return (
-    <Page title="This week's bets" lede="The best bets worth a look and the ones to skip, from the Student and the market.">
+    <Page title="This week's bets" lede="The best bets worth a look and the ones to skip, from the model and the market.">
       <Loaded q={q} what="betting card" shape="tracker">
         {(w) => <Body w={w} />}
       </Loaded>

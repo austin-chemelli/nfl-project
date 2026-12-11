@@ -39,37 +39,35 @@ describe('recapTiles with the reader line', () => {
   const you = { n: 10, right: 8, logLoss: 0.55, marketLogLoss: 0.62 }
   it('adds an unofficial tile beside the public ones, leaving the Student lead', () => {
     const t = recapTiles(recap(), undefined, { headline: 'student', week: you }).tiles
-    expect(t.map((x) => x.id)).toEqual(['best', 'market', 'right', 'you', 'upset', 'luck'])
-    expect(t[2]).toMatchObject({ value: '7 of 10', modelId: 'student' })
-    expect(t[3]).toMatchObject({ label: 'Your line (unofficial)', value: '8 of 10 right', sub: 'log loss 0.550' })
+    expect(t.map((x) => x.id)).toEqual(['market', 'right', 'you', 'upset', 'luck'])
+    expect(t[1]).toMatchObject({ value: '7 of 10', modelId: 'student' })
+    expect(t[2]).toMatchObject({ label: 'Your line (unofficial)', value: '8 of 10 right', sub: 'log loss 0.550' })
   })
   it('leads Picks right with yours when it is the headline', () => {
     const t = recapTiles(recap(), undefined, { headline: 'you', week: you }).tiles
-    expect(t[2]).toMatchObject({ value: '8 of 10', sub: 'You (unofficial); Student 7 of 10; market 6 of 10', modelId: 'you' })
+    expect(t[1]).toMatchObject({ value: '8 of 10', sub: 'You (unofficial); Model 7 of 10; market 6 of 10', modelId: 'you' })
   })
   it('adds nothing without a line', () => {
-    expect(recapTiles(recap(), undefined, { headline: 'student', week: null }).tiles.map((x) => x.id)).toEqual(['best', 'market', 'right', 'upset', 'luck'])
+    expect(recapTiles(recap(), undefined, { headline: 'student', week: null }).tiles.map((x) => x.id)).toEqual(['market', 'right', 'upset', 'luck'])
   })
 })
 
 describe('recapTiles', () => {
-  it('states the week in five tiles', () => {
+  it('states the week in four tiles: the model against the market first, no persona', () => {
     const { tiles: t, caption } = recapTiles(recap())
     expect(caption).toBeNull()
-    expect(t.map((x) => x.id)).toEqual(['best', 'market', 'right', 'upset', 'luck'])
-    expect(t[0]).toMatchObject({ value: 'Student', sub: '7 of 10 right, scored 0.600', modelId: 'student' })
-    expect(t[0].help).toMatch(/lower is better/)
-    expect(t[1]).toMatchObject({ value: 'Even with the market', sub: '2 of 4 ahead, about even' })
-    expect(t[1].help).toMatch(/Confidence counts/)
-    expect(t[2]).toMatchObject({ value: '7 of 10', sub: 'Student; market 6 of 10', modelId: 'student' })
-    expect(t[3]).toMatchObject({ value: 'NYG @ HOU', sub: 'winner was 20% in the market' })
-    expect(t[4]).toMatchObject({ value: 'HOU', sub: '+5.6 pts of pure luck' })
+    expect(t.map((x) => x.id)).toEqual(['market', 'right', 'upset', 'luck'])
+    expect(t[0]).toMatchObject({ label: 'The model vs the market', value: 'Scored better', sub: 'log loss 0.600, 0.018 better', modelId: 'student' })
+    expect(t[0].help).toMatch(/Confidence counts/)
+    expect(t[1]).toMatchObject({ value: '7 of 10', sub: 'Model; market 6 of 10', modelId: 'student' })
+    expect(t[2]).toMatchObject({ value: 'NYG @ HOU', sub: 'winner was 20% in the market' })
+    expect(t[3]).toMatchObject({ value: 'HOU', sub: '+5.6 pts of pure luck' })
   })
-  it('beat / trailed by the average gap, with the direction printed', () => {
-    const m = (gaps: number[]) => recap({ models: ['student', 'analyst', 'sharp', 'traditionalist'].map((id, i) => model(id, 'approach', 5, 0.6, gaps[i], i + 1)) })
-    expect(recapTiles(m([-0.02, -0.02, -0.02, 0.02])).tiles[1]).toMatchObject({ value: 'Scored better', sub: '3 of 4 ahead, 0.010 better' })
-    // three slightly ahead and one far behind: worse on average, whatever the count says
-    expect(recapTiles(m([-0.001, -0.002, -0.001, 0.1])).tiles[1]).toMatchObject({ value: 'Scored worse', sub: '3 of 4 ahead, 0.024 worse' })
+  it('the model\'s own gap, even within the noise, whatever the personas did', () => {
+    const m = (gap: number) => recap({ models: ['student', 'analyst'].map((id, i) => model(id, 'approach', 5, 0.6, i === 0 ? gap : -0.2, i + 1)) })
+    expect(recapTiles(m(0.03)).tiles[0]).toMatchObject({ value: 'Scored worse', sub: 'log loss 0.600, 0.030 worse' })
+    expect(recapTiles(m(0.001)).tiles[0]).toMatchObject({ value: 'Even', sub: 'log loss 0.600, about even' })
+    expect(recapTiles(recap({ models: [] })).tiles[0]).toMatchObject({ value: '–', sub: 'no finished games' })
   })
   it('says how few games the tiles rest on once, in a caption, while the week is being played', () => {
     const one = recap({ games: ['2026_09_JAX_BAL'], upsets: [] })
@@ -93,28 +91,29 @@ describe('Recap', () => {
     renderRoute('/week/2026/8', fixturesWithResults([8]))
     const region = await screen.findByRole('region', { name: 'Week 8 recap' })
     const strip = within(region).getByRole('group', { name: 'Week 8 summary' })
-    expect(within(strip).getByText('Traditionalist')).toBeInTheDocument()
+    expect(within(strip).queryByText('Traditionalist')).toBeNull()
     expect(within(strip).getByText('Scored worse')).toBeInTheDocument()
     expect(within(strip).getByText('CAR @ GB')).toBeInTheDocument()
     expect(within(strip).getByText('CAR')).toBeInTheDocument()
     const details = within(region).getByText('Full recap').closest('details') as HTMLDetailsElement
     expect(details.open).toBe(false)
     await userEvent.click(within(region).getByText('Full recap'))
-    expect(within(details).getByText('0.612')).toBeInTheDocument()
+    expect(within(details).getByText('0.644')).toBeInTheDocument() // the Student's week
+    expect(within(details).queryByText('0.612')).toBeNull() // the Traditionalist's is on Build, not here
     expect(within(details).getAllByRole('link', { name: 'CAR @ GB' })[0]).toHaveAttribute('href', '/game/2026_08_CAR_GB')
     expect(within(details).getByRole('link', { name: 'GB' })).toHaveAttribute('href', '/game/2026_08_CAR_GB')
     expect(within(details).getByText(/rank here says almost nothing/)).toBeInTheDocument()
   })
 
-  it('lists the bold calls under the confidence line, each linked to its game', async () => {
+  it('lists the model\'s bold calls under the confidence line, each linked to its game', async () => {
     renderRoute('/week/2026/8', fixturesWithResults([8]))
     const region = await screen.findByRole('region', { name: 'Week 8 recap' })
     await userEvent.click(within(region).getByText('Full recap'))
     expect(within(region).getByRole('heading', { name: 'Bold calls' })).toBeInTheDocument()
     expect(within(region).getByText(/pays for confidence both ways/)).toBeInTheDocument()
-    expect(within(region).getByText(/The Sharp gave Arizona Cardinals 91% and they won: 0\.60 better/)).toBeInTheDocument()
+    // the week's best call was the Sharp's: a persona's call isn't listed outside Build
+    expect(within(region).queryByText(/The Sharp gave Arizona Cardinals/)).toBeNull()
     expect(within(region).getByText(/The Student gave Green Bay Packers 72% and they lost: 0\.59 worse/)).toBeInTheDocument()
-    expect(within(region).getByRole('link', { name: 'ARI @ DAL' })).toHaveAttribute('href', '/game/2026_08_ARI_DAL')
   })
 
   it('renders a recap without bold calls (week 5 predates them) and hides the block', async () => {

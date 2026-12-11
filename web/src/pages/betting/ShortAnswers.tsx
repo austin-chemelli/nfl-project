@@ -26,10 +26,10 @@ export function ShortAnswers({ m }: { m: BettingMath }) {
       </Answer>
 
       <Answer q="What should I stay away from?" a="Middle favorites, long shots, and big disagreements with the market.">
-        {`−120 to −185: ${signedPct(r.mid_fav.roi)}. +185 or longer: ${signedPct(r.long.roi)}. Student ${pts(r.limits.lean_max)}+ points above the market: ${signedPct(r.big_gap.roi)}.`}
+        {`−120 to −185: ${signedPct(r.mid_fav.roi)}. +185 or longer: ${signedPct(r.long.roi)}. Model ${pts(r.limits.lean_max)}+ points above the market: ${signedPct(r.big_gap.roi)}.`}
       </Answer>
 
-      <Answer q="Why not bet the Student's pick in every game?" a="It still loses, because the price already counts the pick.">
+      <Answer q="Why not bet the model's pick in every game?" a="It still loses, because the price already counts the pick.">
         {`Won ${pct(r.model_pick.win_rate)} of the time, returned ${signedPct(r.model_pick.roi)} on ${r.model_pick.n.toLocaleString('en-US')} bets.`}
       </Answer>
 

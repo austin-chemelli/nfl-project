@@ -95,7 +95,7 @@ function Games({ meta, games, week, league }: { meta: Meta; games: GameRow[]; we
       if (v === 'kickoff') n.delete('sort')
       else n.set('sort', v)
       return n
-    }, { replace: true })
+    }, { replace: true, preventScrollReset: true })
   const viewLink = new URLSearchParams(params)
   if (table) viewLink.delete('view')
   else viewLink.set('view', 'table')
@@ -105,7 +105,7 @@ function Games({ meta, games, week, league }: { meta: Meta; games: GameRow[]; we
     <>
       <Section
         title={`Week ${week}`}
-        help="Each card is one game: the dots are the five approaches and their average, the gray line is the betting market."
+        help="Each card is one game: the dot is the model's chance for the home team (and yours, once you build one), the gray line is the betting market."
         aside={
           <div className="flex flex-wrap items-center gap-3">
             <Segmented label="Sort games" value={options.some((o) => o.value === sort) ? sort : 'kickoff'} options={options} onChange={setSort} />
@@ -157,6 +157,7 @@ function CardKey() {
         <span aria-hidden className="inline-block h-3 w-0.5 bg-[var(--series-market)] opacity-60" /> Market
       </span>
       <span>· dots: left is the away side, right the home side</span>
+      {!approaches.includes('you') && <Link to="/build" className="text-accent hover:underline">Build your own line →</Link>}
     </span>
   )
 }
@@ -164,10 +165,10 @@ function CardKey() {
 function Legend() {
   return (
     <p className="max-w-3xl">
-      Shaded cell with ▲/▼ (table view): the approach is {Math.round(DIVERGE * 100)}+ points more on the home (▲) or away (▼) side than the market. ✓/✗: right or
+      Shaded cell with ▲/▼ (table view): the line is {Math.round(DIVERGE * 100)}+ points more on the home (▲) or away (▼) side than the market. ✓/✗: right or
       wrong about the winner. <b>Preview</b> = scored now, not a lock; <b>locked</b> = recorded before kickoff; <b>not locked</b> = no lock was
       recorded, scored as of an hour before kickoff; <b>backfill</b> = finished game scored after the fact by frozen models; – = not scored yet.
-      A card's sentence names the approach furthest from the market, or how the five split, or how they did once the game is final; an upset is a winner the market
+      A card's sentence says how the model sits against the market, or whether it called the game once it is final; an upset is a winner the market
       gave under 45%.
     </p>
   )

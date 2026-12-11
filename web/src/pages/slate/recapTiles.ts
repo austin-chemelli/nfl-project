@@ -1,7 +1,7 @@
 /** The week recap's summary tiles, built from the recap alone (pure, unit-tested). */
 import type { WeekRecap } from '../../data/contract'
 import { dash, pct } from '../../lib/format'
-import { APPROACHES, HEADLINE, SHORT } from '../../lib/models'
+import { HEADLINE, SHORT, theName } from '../../lib/models'
 import type { YouWeek } from './helpers'
 
 export type RecapTile = { id: string; label: string; value: string; sub: string; modelId?: string; help?: string }
@@ -21,22 +21,15 @@ export function recapTiles(r: WeekRecap, total?: number, mine: { headline: strin
   const tiles: RecapTile[] = []
   const done = r.games.length
   const caption = total != null && done < total ? `Week ${r.week} so far: ${done} of ${total} games final` : null
-  const best = r.models.find((m) => m.model_id === r.best_model)
-  tiles.push(
-    best
-      ? { id: 'best', label: 'Best approach', value: SHORT[best.model_id] ?? best.label, sub: `${best.right} of ${best.n} right, scored ${best.log_loss.toFixed(3)}`, modelId: best.model_id, help: 'Score is log loss, how surprised the forecast was by the results: lower is better.' }
-      : { id: 'best', label: 'Best approach', value: dash, sub: 'no finished games' },
-  )
-  const ap = r.models.filter((m) => (APPROACHES as readonly string[]).includes(m.model_id) && m.vs_market != null)
-  if (ap.length > 0) {
-    const ahead = ap.filter((m) => m.vs_market! < 0).length
-    const gap = ap.reduce((a, m) => a + m.vs_market!, 0) / ap.length
-    // decided by the average gap (negative = better)
-    const value = Math.abs(gap) < NOISE ? 'Even with the market' : gap < 0 ? 'Scored better' : 'Scored worse'
-    const avg = Math.abs(gap) < NOISE ? 'about even' : `${Math.abs(gap).toFixed(3)} ${gap < 0 ? 'better' : 'worse'}`
-    tiles.push({ id: 'market', label: 'Forecast score vs market', value, sub: `${ahead} of ${ap.length} ahead, ${avg}`, help: 'Average log loss gap to the market across the approaches; lower is better. Confidence counts, not just picks.' })
-  }
+  // the model against the market this week (M35: the personas' weeks are on Build, not ranked here)
   const line = r.models.find((m) => m.model_id === HEADLINE)
+  const label = `${theName(HEADLINE)} vs the market`
+  if (line?.vs_market != null) {
+    const gap = line.vs_market
+    const value = Math.abs(gap) < NOISE ? 'Even' : gap < 0 ? 'Scored better' : 'Scored worse'
+    const by = Math.abs(gap) < NOISE ? 'about even' : `${Math.abs(gap).toFixed(3)} ${gap < 0 ? 'better' : 'worse'}`
+    tiles.push({ id: 'market', label, value, sub: `log loss ${line.log_loss.toFixed(3)}, ${by}`, modelId: HEADLINE, help: 'Log loss, how surprised the forecast was by the results: lower is better. Confidence counts, not just picks.' })
+  } else tiles.push({ id: 'market', label, value: dash, sub: done > 0 ? 'no market line' : 'no finished games' })
   const mk = r.models.find((m) => m.model_id === 'market_baseline')
   const name = SHORT[HEADLINE]
   const you = mine?.week ?? null

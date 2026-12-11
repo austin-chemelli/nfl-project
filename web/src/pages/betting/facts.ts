@@ -43,7 +43,7 @@ export const ROWS: Row[] = [
   ['mid_fav', '−120 to −185'],
   ['long', '+185 or longer'],
   ['big_gap', 'Big disagreement'],
-  ['model_pick', "The Student's pick everywhere"],
+  ['model_pick', "The model's pick everywhere"],
 ]
 
 /** The rows the weekly page's track record shows: the ranking, the rest, the skips. */
@@ -51,6 +51,6 @@ export const HISTORY_ROWS: Row[] = [
   ['ranked_walk_forward', 'Targets (re-ranked each season)'],
   ['rest', 'Everything else'],
   ['avoid', 'Stay away'],
-  ['model_pick', "The Student's pick everywhere"],
+  ['model_pick', "The model's pick everywhere"],
 ]
 

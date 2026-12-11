@@ -20,3 +20,7 @@ The evidence: 13 of the 26 coaching and scheme features exist, and none reaches 
 - The Student's "learns only from results" is no longer quite true, and its description says so.
 - Removing weak groups leaves less for the approaches to disagree about.
 - Special teams adds little predictive signal: overall value ranks 20th of the 21 features that reach "matters". It is in the model because it belongs in the picture of a game.
+
+## Amendment 2026-12-10: three lines (ADR 0039)
+
+The Student is now the only model line the pages show, named "the model"; the site compares it with the market and the reader's own line.

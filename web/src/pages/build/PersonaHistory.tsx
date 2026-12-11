@@ -3,12 +3,13 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Help } from '../../components/Help'
 import { DataTable, Section, Segmented, td, th } from '../../components/ui'
 import type { Meta } from '../../data/contract'
-import { colorVar } from '../../lib/models'
+import { colorVar, PERSONAS } from '../../lib/models'
 import { groupName, helpFor } from '../../lib/meta'
-import { calibrationScaleSentence, personaHistoryHeadline } from './helpers'
+import { calibrationScaleSentence, personaHistoryHeadline } from '../tracker/helpers'
 
+/** Persona vs public line vs history, per starting point (moved from the tracker to Build, M35). */
 export function PersonaHistory({ meta }: { meta: Meta }) {
-  const apps = meta.approaches
+  const apps = PERSONAS.flatMap((id) => meta.approaches.filter((a) => a.id === id))
   const [sel, setSel] = useState(apps[0]?.id ?? '')
   const a = apps.find((x) => x.id === sel)
   if (!a) return null
@@ -25,9 +26,9 @@ export function PersonaHistory({ meta }: { meta: Meta }) {
   return (
     <Section
       title="What history would change"
-      help="Every approach spreads 100 attention points over the same feature groups. The persona chose its split by belief; history's split is what the data alone would choose."
+      help="Every starting point spreads 100 attention points over the same groups. The persona chose its split by belief; history's split is what the data alone would choose. The public line is the persona lightly fitted and calibrated, which is what is locked and scored."
     >
-      <Segmented label="Approach" value={sel} onChange={setSel} options={apps.map((x) => ({ value: x.id, label: x.name.replace(/^The /, '') }))} />
+      <Segmented label="Starting point" value={sel} onChange={setSel} options={apps.map((x) => ({ value: x.id, label: x.name.replace(/^The /, '') }))} />
       <p className="mt-3 font-medium"><Help text={a.blurb}>{a.name}</Help></p>
       {head && <p className="mt-1">{head}</p>}
       {scale && <p className="mt-1 text-[13px] text-ink-2">{scale}</p>}

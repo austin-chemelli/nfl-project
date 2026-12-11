@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useCustomSeason, useRecap, useSlate } from '../../data/api'
 import type { Meta } from '../../data/contract'
 import { Help } from '../../components/Help'
-import { HEADLINE, SHORT } from '../../lib/models'
+import { HEADLINE, SHORT, theNameLower } from '../../lib/models'
 import { useHeadline, useLines } from '../../you/current'
 import { Unofficial } from '../../you/YouBar'
 import { gameStatus, weekHref, youWeek } from './helpers'
@@ -26,7 +26,7 @@ export function LastWeek({ meta, season, week }: { meta: Meta; season: number; w
     <p className="text-[14px] text-ink-2">
       <Link to={weekHref(meta, season, week)} className="text-accent hover:underline">
         Last week{replay ? ' (backfill)' : ''}: {mine && <>{SHORT.you} {mine.right} of {mine.n} right <Unofficial />, </>}
-        {SHORT[HEADLINE]} {line.right} of {line.n} right, market {mk.right} of {mk.n}.
+        {theNameLower(HEADLINE)} {line.right} of {line.n} right, market {mk.right} of {mk.n}.
       </Link>
       <Help text={replay ? "Not a live record: these games had no lock, so the picks were scored after the fact." : 'Picks come from the locks; results are scored after the games.'} />
     </p>

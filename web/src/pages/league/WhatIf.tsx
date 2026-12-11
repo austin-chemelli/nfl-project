@@ -171,7 +171,7 @@ export function WhatIfPanel({ file, scenario, decided, source, nPicks, onChange 
           {copied ? 'Link copied' : 'Copy link'}
         </button>
         <span className="text-[12px] text-ink-3 sm:ml-auto">
-          {decided.size} of {file.games.length} decided; the rest from the {source === 'student' ? "Student's" : "market's"} chances
+          {decided.size} of {file.games.length} decided; the rest from the {source === 'student' ? "model's" : "market's"} chances
         </span>
       </div>
       {body}

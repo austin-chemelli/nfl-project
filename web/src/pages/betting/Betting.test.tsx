@@ -45,7 +45,7 @@ describe('Betting math, on the Method page', () => {
   it('lists the price bands, the fee table and the Texas box with its links', async () => {
     renderRoute('/method?tab=betting')
     expect(await screen.findByRole('group', { name: /Heavy favorite \(−400 or shorter\): −1\.3%/ })).toBeInTheDocument()
-    expect(screen.getByText("The Student's leans of 5+ points")).toBeInTheDocument()
+    expect(screen.getByText("The model's leans of 5+ points")).toBeInTheDocument()
     expect(screen.getByText('Betting from Texas (not legal advice)')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Texas Tribune, 2026-05-01' })).toHaveAttribute('href', 'https://www.texastribune.org/')
     expect(screen.queryByText(/Shopping for the best price/)).toBeNull()
@@ -103,11 +103,11 @@ describe("This week's bets page", () => {
     expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent?.split(' ')[0])).toEqual(['MIN', 'DAL', 'KC', 'BUF', 'DEN'])
     for (const c of cards) {
       expect(within(c).getByRole('img', { name: /^Grade [ABC]$/ })).toBeInTheDocument()
-      expect(within(c).getByRole('img', { name: /^Market \d+%, Student \d+%$/ })).toBeInTheDocument()
+      expect(within(c).getByRole('img', { name: /^Market \d+%, model \d+%$/ })).toBeInTheDocument()
     }
     const min = cards[0]
     expect(within(min).getByRole('img', { name: 'Grade B' })).toBeInTheDocument()
-    expect(within(min).getByRole('img', { name: 'Market 39%, Student 40%' })).toBeInTheDocument()
+    expect(within(min).getByRole('img', { name: 'Market 39%, model 40%' })).toBeInTheDocument()
     expect(within(min).getByText('Underdog, Student agrees')).toBeInTheDocument()
     // the price now as exchange cents (+145 -> 41¢), no "too short" badge on a target
     expect(within(min).getByText(/about 41¢ on an exchange/)).toBeInTheDocument()
@@ -140,13 +140,13 @@ describe("This week's bets page", () => {
     const slate = (await screen.findByRole('heading', { level: 2, name: 'The slate' }, { timeout: 15000 })).closest('section')!
     const rows = within(slate).getAllByRole('listitem')
     expect(rows).toHaveLength(13)
-    expect(within(slate).getAllByRole('img', { name: /^Home win chance: market \d+%, Student \d+%$/ })).toHaveLength(13)
+    expect(within(slate).getAllByRole('img', { name: /^Home win chance: market \d+%, model \d+%$/ })).toHaveLength(13)
     expect(within(slate).getAllByText('target')).toHaveLength(5)
     expect(within(slate).getAllByText('skip').length).toBeGreaterThan(3)
     const dal = within(slate).getByRole('listitem', { name: 'TEN at DAL' })
-    expect(within(dal).getByRole('img')).toHaveAccessibleName('Home win chance: market 77%, Student 80%')
+    expect(within(dal).getByRole('img')).toHaveAccessibleName('Home win chance: market 77%, model 80%')
     expect(within(slate).getByText(/Each team's win chance by the betting market/)).toBeInTheDocument()
-    expect(within(slate).getByText(/Where the Student would split it/)).toBeInTheDocument()
+    expect(within(slate).getByText(/Where the model would split it/)).toBeInTheDocument()
     expect(within(dal).getByText('77%')).toBeInTheDocument()
   })
 
@@ -291,6 +291,6 @@ describe("This week's bets page", () => {
     expect(screen.getByRole('cell', { name: 'Avoids' })).toBeInTheDocument()
     await user.click(screen.getByText('Show the numbers'))
     expect(screen.getByRole('row', { name: /Targets \(re-ranked each season\) 1,305/ })).toBeInTheDocument()
-    expect(screen.getByRole('row', { name: /The Student's pick everywhere/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /The model's pick everywhere/ })).toBeInTheDocument()
   })
 })

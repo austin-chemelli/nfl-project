@@ -103,31 +103,31 @@ describe('Tracker page', () => {
     expect(await screen.findByText(/Not betting advice; small samples/)).toBeInTheDocument()
   })
 
-  it('backtest tab: backtest rows and the persona-vs-history view', async () => {
+  it('backtest tab: the model and the references; the persona-vs-history view moved to Build (M35)', async () => {
     renderRoute('/tracker?tab=backtest')
     const h = await screen.findByRole('heading', { name: /Backtest: how far/ })
     const section = h.closest('section')!
-    expect(within(section).getAllByText(/Student/).length).toBeGreaterThan(0)
+    expect(within(section).getAllByText(/Model/).length).toBeGreaterThan(0)
     expect(within(section).queryByText(/Ensemble/)).toBeNull()
+    for (const p of ['Traditionalist', 'Analyst', 'Sharp']) expect(within(section).queryByText(p)).toBeNull()
     expect(within(section).getAllByText(/\d+ seasons, up to [\d,]+ games a line/).length).toBeGreaterThan(0)
     expect(screen.getAllByText('ahead of the market', { exact: false }).length).toBeGreaterThan(0)
     expect(screen.queryByText(/the opposite of the season chart/)).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /What history would change/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /What history would change/ })).toBeNull()
     expect(screen.getByRole('heading', { name: /Log loss by season/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /When an approach disagrees with the market/ })).toBeInTheDocument()
-    expect(screen.getByText(/History would move \d+ of the \w+'s 100 attention points/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /When the model disagrees with the market/ })).toBeInTheDocument()
   })
 
   it('calibration tab: a verdict per line', async () => {
     renderRoute('/tracker?tab=calibration')
-    const row = (await screen.findAllByText('Analyst'))[0].closest('tr')!
+    const row = (await screen.findAllByText('Model'))[0].closest('tr')!
     expect(within(row).getByText(/^(Well calibrated|Overconfident by \d+ pts|Underconfident by \d+ pts|Too few to judge)$/)).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader', { name: /Verdict/ }).length).toBe(1)
   })
 
-  it('backtest tab: the disagreement table for the selected approach, with no chart', async () => {
+  it('backtest tab: the model\'s disagreement table, with no chart', async () => {
     renderRoute('/tracker?tab=backtest')
-    const h = await screen.findByRole('heading', { name: /When an approach disagrees with the market/ })
+    const h = await screen.findByRole('heading', { name: /When the model disagrees with the market/ })
     const section = h.closest('section')!
     expect(within(section).getByRole('columnheader', { name: 'Disagreement' })).toBeInTheDocument()
     expect(within(section).getByRole('columnheader', { name: 'Log loss vs market' })).toBeInTheDocument()
@@ -135,11 +135,10 @@ describe('Tracker page', () => {
     expect(section.querySelector('.recharts-wrapper')).toBeNull()
   })
 
-  it('the disagreement table opens on the headline line', async () => {
+  it('the disagreement table is the model\'s, with no switch to a persona', async () => {
     renderRoute('/tracker?tab=backtest')
-    const h = await screen.findByRole('heading', { name: /When an approach disagrees with the market/ })
-    const group = within(h.closest('section')!).getByRole('radiogroup', { name: 'Approach' })
-    expect(within(group).getByRole('radio', { name: 'Student' })).toHaveAttribute('aria-checked', 'true')
+    const h = await screen.findByRole('heading', { name: /When the model disagrees with the market/ })
+    expect(within(h.closest('section')!).queryByRole('radiogroup')).toBeNull()
   })
 
   it('backtest rows leave out the global diagnostic', async () => {
@@ -169,10 +168,11 @@ describe('Tracker page', () => {
 
   it('bets tab: says how the lines did, with the bankroll, the returns and the seasons', async () => {
     renderRoute('/tracker?tab=bets')
-    expect(await screen.findByText(/^Every approach lost money in the backtest; the Sharp lost least/)).toBeInTheDocument()
+    expect(await screen.findByText(/^In the backtest, the model (lost|is up)/)).toBeInTheDocument()
     for (const name of ['Bankroll over time', 'Return per bet', 'Season by season']) expect(screen.getByRole('heading', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Lines to show' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: /Sharp/ })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Model/ })).toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: /Sharp/ })).toBeNull()
   })
 
   it('shows CLV only once a live bet has one', () => {

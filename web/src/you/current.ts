@@ -4,7 +4,7 @@
  */
 import { createContext, useContext } from 'react'
 import type { GroupWeights } from '../diy'
-import { APPROACHES, HEADLINE } from '../lib/models'
+import { HEADLINE, LINES } from '../lib/models'
 import type { LineParams } from './line'
 import type { Migration, SavedApproach } from './store'
 
@@ -28,11 +28,11 @@ export interface Lines {
   status: 'none' | 'ready' | 'calibrating' | 'unavailable'
   /** the line pages lead with: the reader's own when saved as the default, else the Student */
   headline: string
-  /** the approaches to list, "you" last when ready */
+  /** the lines to list besides the market (the model, then "you" when ready; M35) */
   approaches: readonly string[]
 }
 
-const SERVER = APPROACHES.filter((a) => a !== YOU)
+const SERVER = LINES.filter((a) => a !== YOU)
 
 export const NO_LINES: Lines = { you: null, saved: null, status: 'none', headline: HEADLINE, approaches: SERVER }
 

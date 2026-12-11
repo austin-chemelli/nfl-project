@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ModelBadge } from '../../components/ui'
 import type { Tracker } from '../../data/contract'
-import { APPROACHES, colorVar, dashArray } from '../../lib/models'
+import { colorVar, dashArray, isLine } from '../../lib/models'
 import { bankrollRows, liveNote } from './bets'
 import { label } from './names'
 
@@ -13,7 +13,7 @@ const units = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).t
 /** Running paper profit by season, against what the bookmaker's cut alone would have taken. */
 export function Bankroll({ rows, ids }: { rows: Row[]; ids: string[] }) {
   const chart = useMemo(() => bankrollRows(rows), [rows])
-  const [shown, setShown] = useState<string[]>(() => ids.filter((m) => (APPROACHES as readonly string[]).includes(m)))
+  const [shown, setShown] = useState<string[]>(() => ids.filter((m) => isLine(m)))
   const toggle = (m: string) => setShown((s) => (s.includes(m) ? s.filter((x) => x !== m) : [...s, m]))
   const seasons = chart.map((r) => r.season)
   const start = seasons[0]

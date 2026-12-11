@@ -3,7 +3,7 @@ import type { DriveTip } from '../../charts'
 import type { Contribution, DeservedFactor, Drive, Efficiency, Game, GradedPick, Meta, RetroGame, Tendency, WpPlay, WpSeries } from '../../data/contract'
 import { fmtEff, fmtUnit, kickoffEt, pct } from '../../lib/format'
 import { countsAsEdge, edgePct, groupOf, helpFor, isContextOnly, memberOf } from '../../lib/meta'
-import { APPROACHES, SHORT } from '../../lib/models'
+import { LINES, SHORT } from '../../lib/models'
 
 export const QB_STATUS: Record<number, string> = { 0: 'healthy starter', 1: 'questionable / limited / new', 2: 'backup or unknown' }
 
@@ -14,13 +14,13 @@ export function ordinal(n: number): string {
   return `${r}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[r % 10] ?? 'th'}`
 }
 
-/** Row order for the approach picker / dot strip. */
+/** Row order for the line picker: the model, then the reader's own (M35; the personas are on Build). */
 export const contribOrder = (contrib: Record<string, Contribution>) =>
-  APPROACHES.filter((m) => m in contrib)
+  LINES.filter((m) => m in contrib)
 
-/** References, then the four approaches (global is diagnostic, hidden). */
+/** The market, the model, the reader's line, then Elo as a reference (global is diagnostic, the personas are on Build). */
 export function dotModels(models: Game['models']): string[] {
-  return ['market_baseline', 'elo_v0', ...APPROACHES].filter((m) => models[m]?.p_home != null)
+  return ['market_baseline', ...LINES, 'elo_v0'].filter((m) => models[m]?.p_home != null)
 }
 
 // ------------------------------------------------------------------------------ contributions
@@ -46,6 +46,27 @@ export function featureContribRows(group: Contribution['groups'][string], meta: 
     .filter((e): e is [string, number] => e[1] != null)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .map(([f, pp]) => ({ feature: f, label: featureLabel(meta, f), help: helpFor(meta, f), pp }))
+}
+
+/**
+ * One line's push per group with the features inside each, for the expandable bars (LeanBars). On a
+ * neutral site the neutral-site discount moves from Venue & weather onto Home field, as on the Preview.
+ */
+export function leanRows(g: Game, meta: Meta, id: string): { id: string; name: string; help: string; pp: number; features: { feature: string; label: string; help: string; pp: number }[] }[] {
+  const cm = g.contributions[id]
+  if (!cm) return []
+  const disc = neutralDiscount(g, cm)
+  return contributionItems(cm, meta).map((i) => {
+    const grp = i.id === 'home_field' ? null : cm.groups[i.id]
+    let features = grp ? featureContribRows(grp, meta) : []
+    let pp = i.pp
+    if (disc && i.id === 'home_field') pp += disc
+    if (disc && i.id === 'venue_weather') {
+      pp -= disc
+      features = features.filter((f) => f.feature !== 'environment.neutral_site')
+    }
+    return { id: i.id, name: i.name, help: i.help, pp, features }
+  })
 }
 
 export function featureLabel(meta: Meta, feature: string): string {

@@ -18,7 +18,7 @@ function GameRow({ g, file }: { g: LeagueGame; file: LeagueFile }) {
           Week {g.week}
           {g.kickoff && ` · ${kickoffEt(g.kickoff)}`}
           {g.p_market != null && ` · Market ${g.p_market >= 0.5 ? g.home : g.away} ${pct(Math.max(g.p_market, 1 - g.p_market))}`}
-          {g.p_student != null && ` · Student ${g.p_student >= 0.5 ? g.home : g.away} ${pct(Math.max(g.p_student, 1 - g.p_student))}`}
+          {g.p_student != null && ` · Model ${g.p_student >= 0.5 ? g.home : g.away} ${pct(Math.max(g.p_student, 1 - g.p_student))}`}
         </span>
       </div>
       {lines.length === 0 ? (
