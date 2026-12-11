@@ -117,7 +117,9 @@ describe('Game page', () => {
     // key news: the storyline, each team's top research notes, the most-cited matchup
     const news = screen.getByTestId('teaser-news')
     expect(news).toHaveTextContent(/^Both teams are coming off losses/)
-    expect(within(screen.getByTestId('news-CAR')).getByText(/Moton \(RT\) broke his fibula/)).toBeInTheDocument()
+    // injuries are Key absences' job: Key news keeps form, scheme and coaching (Austin, 2026-12-11)
+    expect(within(screen.getByTestId('news-CAR')).queryByText(/Moton \(RT\) broke his fibula/)).toBeNull()
+    expect(within(screen.getByTestId('news-CAR')).getByText(/Carolina allowed 258 rushing yards/)).toBeInTheDocument()
     expect(within(screen.getByTestId('news-GB')).getAllByRole('listitem').length).toBeGreaterThan(0)
     expect(news).toHaveTextContent(/The most-cited matchup: Carolina's run defense/)
     const line = screen.getByTestId('teaser-line')
@@ -125,8 +127,8 @@ describe('Game page', () => {
     // the spread and the total as from -> now strips, labelled from the record
     expect(within(line).getByRole('img', { name: /^Spread: (GB|CAR) −[\d.]+(, unchanged| when first seen, (GB|CAR) −[\d.]+ now)$/ })).toBeInTheDocument()
     expect(within(line).getByRole('img', { name: /^Total: [\d.]+/ })).toBeInTheDocument()
-    expect(within(screen.getByTestId('teaser-tape')).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(hub).getByTestId('live-only')).toBeInTheDocument() // the live readings stay with the bars
+    expect(within(screen.getByTestId('teaser-tape')).getAllByTestId(/^gap-/)).toHaveLength(4) // the four widest gaps, on the league band
+    expect(within(hub).getByTestId('outside-model')).toBeInTheDocument() // readings the model doesn't weigh, apart from the bars
     for (const [name, tab] of [
       ['The model against the market →', 'Model vs market'],
       ['Unit ranks and habits →', 'Matchups'],
@@ -141,14 +143,16 @@ describe('Game page', () => {
     }
   })
 
-  it('"Who has the edge" shows the live-only parts as bars of their own', async () => {
+  it('"Who has the edge" lists the readings the model doesn\'t weigh as text, not bars', async () => {
     renderRoute('/game/2026_08_CAR_GB')
     await screen.findByRole('heading', { name: /^Who has the edge/ })
-    const live = screen.getByTestId('live-only')
-    expect(within(live).getByText('This week only')).toBeInTheDocument()
-    for (const name of ['Market behavior', 'Buzz', 'Line movement', 'Public betting on the home team', 'Media sentiment', 'Hype']) expect(within(live).getAllByText(name).length).toBeGreaterThan(0) // the fixture has every reading
-    expect(within(live).getAllByText('51% on GB').length).toBeGreaterThan(0)
-    expect(within(live).getAllByText('0.0 pts').length).toBeGreaterThan(0) // no line move is a zero bar, not words
+    expect(screen.queryByTestId('live-only')).toBeNull()
+    const out = screen.getByTestId('outside-model')
+    expect(within(out).getByText('Not in the model')).toBeInTheDocument()
+    for (const name of ['Public betting on the home team', 'Media sentiment', 'Hype']) expect(within(out).getByText(name)).toBeInTheDocument()
+    expect(within(out).getByText(/51% on GB/)).toBeInTheDocument()
+    expect(within(out).queryByRole('img')).toBeNull() // no bars
+    expect(screen.queryByText(/The biggest mismatch/)).toBeNull() // the edge cards carry the ranks
   })
 
   it('the line has its own tab, with each book and a flag when they disagree', async () => {
