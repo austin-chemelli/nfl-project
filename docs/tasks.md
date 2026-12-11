@@ -713,6 +713,6 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 
 - **M35.1 Lines.** `LINES` and `PERSONAS` in `web/src/lib/models.ts`; every comparison view (slate cards and table, the game's model tab, "Why it leans", "Where we differ", the summary and retro tiles, the retro forecasts, the recap, the tracker's tabs) lists Market, the model and You, with Elo and home 57% as references.
 - **M35.2 Build.** Starting points: a card per persona (weights with reasons, this season and the backtest, strong calls, paper bets, "Start from"), "What history would change" (from the tracker), where they split this week.
-- **M35.3 Names.** "The model" everywhere in the web; the site's display name "I Suck at Sports Betting" (title, og tags, nav, page titles); new recap sentences say "The model gave…".
+- **M35.3 Names.** "The model" everywhere in the web; the site's display name "NFL Forecasts" (title, og tags, nav, page titles); new recap sentences say "The model gave…".
 - **M35.4 Record.** The tracker and the README scorecard (`nfl readme`) list the model, the market, Elo and home 57%, with one line saying the personas still lock and grade, linking to Build.
 - **M35.5 Docs.** ADR 0039 (amends 0004 and 0018), CLAUDE.md's "What this is", Method page, README prose, `docs/site.md`, Guide pages `how-a-prediction-is-made.md` and `keeping-score.md`.

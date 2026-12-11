@@ -2,7 +2,7 @@
 title: How the NFL project works
 ---
 
-A weekly NFL preview site, "I Suck at Sports Betting" ([nfl-project-prod.web.app](https://nfl-project-prod.web.app)),
+A weekly NFL preview site, "NFL Forecasts" ([nfl-project-prod.web.app](https://nfl-project-prod.web.app)),
 that predicts every game, explains why, and keeps score in public. Every game is shown through
 three lines: **the market** (the yardstick: never fed into a prediction), **the model** (which
 learns its weights only from past results) and **your own**, which a reader builds on the Build

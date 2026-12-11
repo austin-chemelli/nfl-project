@@ -6,7 +6,7 @@ import { pct } from '../lib/format'
 import { Help } from './Help'
 import { DataError } from '../data/api'
 
-const SITE = 'I Suck at Sports Betting'
+const SITE = 'NFL Forecasts'
 
 export function Page({ title, docTitle, lede, kicker, children }: { title: ReactNode; docTitle?: string; lede?: ReactNode; kicker?: ReactNode; children: ReactNode }) {
   const name = docTitle ?? (typeof title === 'string' ? title : null)

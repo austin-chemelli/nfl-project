@@ -81,13 +81,13 @@ describe('Slate page', () => {
   it('titles the tab for the page', async () => {
     renderRoute('/')
     await screen.findByRole('link', { name: /^CAR\s*@\s*GB\s*\S/ })
-    expect(document.title).toBe('This week · I Suck at Sports Betting')
+    expect(document.title).toBe('This week · NFL Forecasts')
   })
 
   it('titles the tab for an explicit week', async () => {
     renderRoute('/week/2026/9')
     await screen.findByText(/No slate for 2026 week 9/)
-    expect(document.title).toBe('Week 9, 2026 · I Suck at Sports Betting')
+    expect(document.title).toBe('Week 9, 2026 · NFL Forecasts')
   })
 
   it('shows last week\'s line on the current week only', async () => {

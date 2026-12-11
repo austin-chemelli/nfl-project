@@ -13,12 +13,12 @@ Constraints: the personas' lock rows, lock files, strong calls and paper bets ar
 3. **The site's name** ("NFL approaches" names the framing being left). (a) Keep it until M19; (b) an interim plain name; (c) M19's candidate display name now.
 
 ## Decision
-1(b), 2(a), 3(c) (Austin).
+1(b), 2(a), 3(c) then 3(b) on 2026-12-11 with "NFL Forecasts" (Austin).
 
 - **Three lines** wherever lines are shown or compared: Market, the model (the `student` id, shown as "the model" / "Model"), and You when the reader has saved one (ADR 0034). Elo and the home-57% line stay as references on the tracker, the retro and the recap. The reader's default line (ADR 0034) chooses between the model and You.
 - **The personas are starting points on Build.** One card each: who it is, its weights with the reason for each, how it has done this season and in the backtest, its strong calls and paper-bet return, and "Start from" to load its weights. "What history would change" (persona vs history, from the tracker) and "where they split this week" live there too. The tracker says in one line that they are still locked and graded every week and links to their records on Build; the README says the same under its tables.
 - **Nothing is deleted and no model changes.** Every persona keeps locking, grading and committing exactly as before; `src/nfl/approaches/`, the features and the candidates are untouched. The site data still carries every line: this is a change of what the pages read, not of what is published. Strong-call sentences recorded at a lock keep their wording ("The Student has…"); recap sentences built from this change on say "The model gave…".
-- **The site is called "I Suck at Sports Betting"** (display name; the domain and the repo stay as they are, M19). The description makes the joke about how hard the market is to beat, not about betting.
+- **The site is called "NFL Forecasts"** for now (display name; the domain and the repo stay as they are, M19). Austin first took M19's candidate "I Suck at Sports Betting" (3c) and changed it on 2026-12-11 to a plain interim name, as in 3(b), until the final name is decided. The description says the model mostly loses to the market.
 - The Season view (`/season/:year`) is part of building and keeps the personas as weight sets. The Streamlit explorer is untouched (local, disposable).
 
 ## Consequences

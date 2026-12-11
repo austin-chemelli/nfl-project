@@ -1,4 +1,4 @@
-# I Suck at Sports Betting
+# NFL Forecasts
 
 A weekly NFL preview and prediction tool (this repo: `nfl-project`), built to be educational first and market-aware second. Site: <https://nfl-project-prod.web.app>.
 

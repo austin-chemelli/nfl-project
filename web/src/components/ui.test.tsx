@@ -44,11 +44,11 @@ describe('Swatch and ModelBadge', () => {
 describe('Page document title', () => {
   it('uses the title, a docTitle, or just the site name', () => {
     const { rerender } = render(<Page title="Tracker">x</Page>)
-    expect(document.title).toBe('Tracker · I Suck at Sports Betting')
+    expect(document.title).toBe('Tracker · NFL Forecasts')
     rerender(<Page title={<span>CAR @ GB</span>} docTitle="CAR @ GB, Week 8">x</Page>)
-    expect(document.title).toBe('CAR @ GB, Week 8 · I Suck at Sports Betting')
+    expect(document.title).toBe('CAR @ GB, Week 8 · NFL Forecasts')
     rerender(<Page title={<span>Game</span>}>x</Page>)
-    expect(document.title).toBe('I Suck at Sports Betting')
+    expect(document.title).toBe('NFL Forecasts')
   })
 })
 
