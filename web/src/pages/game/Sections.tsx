@@ -120,7 +120,7 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
       {cur === 'you' && <p className="mb-2 text-[13px] text-ink-3">Your line&apos;s breakdown is by group; it has no per-feature detail.</p>}
       <LeanBars key={cur} rows={rows} home={g.home} away={g.away} domain={domain} />
       <p className="mt-2 max-w-3xl text-[12.5px] text-ink-3">
-        These are the {cur === 'you' ? 'weights you set' : 'model\u2019s own weights'}. The Preview&apos;s &ldquo;Who has the edge&rdquo; bars price each part by history alone, so their numbers differ.
+        {cur === 'you' ? 'These are the weights you set.' : 'The same numbers as the Preview\u2019s \u201cWho has the edge\u201d, with the features inside each group.'}
       </p>
       {opts.length > 1 && (
       <DataTable summary={`${theName(opts[0])} and ${opts[1] === 'you' ? 'your line' : theNameLower(opts[1])}, side by side`}>

@@ -100,11 +100,12 @@ describe('Game page', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Overlay an approach' })).toBeNull()
     expect(container.querySelector('[data-testid="overlay"]')).toBeNull()
     expect(container.textContent).not.toMatch(/Global/)
+    // one set of numbers: the model's pick heads the edge bars (Austin, 2026-12-11)
+    expect(screen.getByTestId('model-pick')).toHaveTextContent(/^The model gives (CAR|GB) \d+% to win/)
     const hub = screen.getByTestId('preview-hub')
     const order = [...hub.querySelectorAll('h2, section[data-testid^="teaser-"] h3')].map((h) => h.textContent)
     expect(order).toEqual([
       expect.stringMatching(/^Who has the edge/),
-      expect.stringMatching(/^The model's read/),
       expect.stringMatching(/^Where each team has the edge/),
       expect.stringMatching(/^Key news/),
       'The line',

@@ -90,7 +90,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
           <PreviewHub g={g} meta={meta} />
           <FinePrint>
             {g.edge_cards && <p>{EDGE_NOTE}</p>}
-            <p>"Who has the edge" bars come from a fit on past seasons, not from the model, so they are context rather than a forecast. They add up only approximately: the effects overlap.</p>
+            <p>"Who has the edge" bars are the model's: how much each part of the game moves its pick. They add up only approximately to the pick: the effects overlap and the final probability is calibrated.</p>
             <p>Probabilities are the models' estimates, not advice.</p>
           </FinePrint>
         </TabBody>

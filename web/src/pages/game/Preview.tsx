@@ -1,34 +1,57 @@
 /**
- * The game page's default tab before kickoff: the matchup itself, approach-free. One bar per part of
- * the game, as long as history says that edge is worth, then the live-only parts history can't price
- * (Market behavior, Buzz) as their raw readings. How the model reads the same parts is on its
- * tab. The bars come from the Global fit, a diagnostic, so the name never appears here.
+ * The game page's default tab before kickoff: who has the edge, as the model weighs it (Austin,
+ * 2026-12-11: one set of numbers on the page, not history's and the model's side by side). One bar per
+ * part of the game the model uses, labelled with how lopsided this matchup is next to every game since
+ * 2005, then the live-only readings (Market behavior, Buzz) as their raw values. Every group with its
+ * features is on the model's tab; what history alone says about each feature is on Hypotheses.
  */
 import { Help } from '../../components/Help'
+import { useSetTab } from '../../components/Tabs'
 import { DivergingBars, TipNote, TipRow, TipTitle } from '../../charts'
 import { DataTable, Section, td, th } from '../../components/ui'
 import type { Game, Meta } from '../../data/contract'
-import { ptsFor, ptsToward } from '../../lib/format'
+import { pct, ptsFor, ptsToward } from '../../lib/format'
 import { edgePct } from '../../lib/meta'
+import { HEADLINE } from '../../lib/models'
 import { liveBars, liveOnlyGroups, liveReady, previewRows, type LiveBar } from './helpers'
 import { NewsLine } from './NewsLine'
 import { Edges } from './Sections'
 
+/** "The model gives CLE 70% to win, 9 points more on CLE than the market." */
+function pickSentence(g: Game): string | null {
+  const p = g.models[HEADLINE]?.p_home
+  if (p == null) return null
+  const team = p >= 0.5 ? g.home : g.away
+  const mkt = g.market?.p_home ?? null
+  const gap = mkt == null ? null : 100 * (p - mkt)
+  const vs = gap == null ? '' : Math.abs(gap) < 1 ? ', about where the market is' : `, ${Math.abs(gap).toFixed(0)} points more on ${gap > 0 ? g.home : g.away} than the market`
+  return `The model gives ${team} ${pct(p >= 0.5 ? p : 1 - p)} to win${vs}.`
+}
+
 export function Preview({ g, meta }: { g: Game; meta: Meta }) {
-  if (!g.contributions.global) return (<><NewsLine g={g} /><Edges g={g} meta={meta} /></>)
-  const rows = previewRows(g, meta, null)
+  const setTab = useSetTab() // before the early return: hooks keep their order
+  if (!g.contributions.global || !g.contributions[HEADLINE]) return (<><NewsLine g={g} /><Edges g={g} meta={meta} /></>)
+  // the model's push per part (with the neutral-site discount on home field), the edge labels from the matchup
+  const rows = previewRows(g, meta, HEADLINE).filter((r) => r.overlay != null).map((r) => ({ ...r, pp: r.overlay }))
   const live = liveOnlyGroups(g, meta)
   const bars = liveBars(g, meta).filter((b) => b.lean != null) // a reading the week hasn't produced isn't a row
   const domain = Math.max(1, ...rows.map((r) => Math.abs(r.pp ?? 0))) * 1.25
   const side = (v: number) => (v >= 0 ? 'var(--team-home)' : 'var(--team-away)')
+  const pick = pickSentence(g)
   return (
     <Section
       title="Who has the edge"
-      help="Each bar is what that edge was worth in past games, in points (percentage points of win chance). The label under each name compares this matchup with every game since 2005."
+      help="Each bar is how much that part of the game moves the model's pick, in points (percentage points of win chance). The label under each name compares this matchup with every game since 2005."
+      aside={
+        <button type="button" onClick={() => setTab('approaches')} className="cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">
+          Every group and its features →
+        </button>
+      }
     >
       <NewsLine g={g} />
+      {pick && <p className="mb-1 mt-0 max-w-3xl text-[14px] text-ink" data-testid="model-pick">{pick}</p>}
       <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
-        How much each part of the game favors {g.away} or {g.home}, priced by history alone, in win-chance points. The model&apos;s own read is below.
+        How much each part of the game pushes that pick toward {g.away} or {g.home}, in win-chance points.
       </p>
       <DivergingBars
         leftLabel={`toward ${g.away}`}
@@ -51,7 +74,7 @@ export function Preview({ g, meta }: { g: Game; meta: Meta }) {
           tip: (
             <>
               <TipTitle note={r.help}>{r.name}</TipTitle>
-              {r.pp != null && <TipRow color={side(r.pp)} value={ptsFor(r.pp)} label={`win chance toward ${r.pp >= 0 ? g.home : g.away}, by history`} />}
+              {r.pp != null && <TipRow color={side(r.pp)} value={ptsFor(r.pp)} label={`win chance toward ${r.pp >= 0 ? g.home : g.away}, in the model`} />}
               {r.pct != null && r.edge !== 'about even' && <TipNote>Bigger than {edgePct(r.pct)}% of matchups since 2005.</TipNote>}
             </>
           ),
@@ -95,7 +118,7 @@ function LiveBars({ bars }: { bars: LiveBar[] }) {
           <Help text="Readings from this week's lines and news. Read which way a bar leans, not its length next to the bars above.">This week only</Help>
         </h3>
       </div>
-      <p className="mb-2 mt-1 max-w-3xl text-[13px] text-ink-2">No history to price these, so each bar has its own scale.</p>
+      <p className="mb-2 mt-1 max-w-3xl text-[13px] text-ink-2">Raw readings from this week's lines and news, each bar on its own scale.</p>
       <DivergingBars
         domain={1.6} // the longest bar stops short of the edge, so its label always fits
         format={() => ''}

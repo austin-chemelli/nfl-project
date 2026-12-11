@@ -13,10 +13,8 @@ import { BackupRow, ClaimCard } from '../../components/PlayerAnalysis'
 import { sortBackups } from '../../lib/playerAnalysis'
 import { Section } from '../../components/ui'
 import type { Game, HealthStarter, Meta, Narrative } from '../../data/contract'
-import { pct, spreadLabel } from '../../lib/format'
-import { HEADLINE } from '../../lib/models'
-import { dayOf, impactMarker, leanRows, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
-import { LeanBars } from './LeanBars'
+import { spreadLabel } from '../../lib/format'
+import { dayOf, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
 import { hasLine } from './TheLine'
 import { disagrees } from './books'
 import { Preview } from './Preview'
@@ -370,42 +368,11 @@ export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
   )
 }
 
-const MODEL_ROWS = 4
-
-/**
- * The model at a glance (Austin, 2026-12-11): its pick against the market and the few groups that push
- * it most. Every group, with the features inside each, is on the model's tab.
- */
-export function ModelTeaser({ g, meta }: { g: Game; meta: Meta }) {
-  const m = g.models[HEADLINE]
-  const rows = leanRows(g, meta, HEADLINE)
-  if (m?.p_home == null || rows.length === 0) return null
-  const team = m.p_home >= 0.5 ? g.home : g.away
-  const p = m.p_home >= 0.5 ? m.p_home : 1 - m.p_home
-  const mkt = g.market?.p_home ?? null
-  const gap = mkt == null ? null : 100 * (m.p_home - mkt)
-  return (
-    <Section
-      title="The model's read"
-      help="The model's pick and the parts of the game that move it most, using the model's own weights. The bars above price each part by history alone, so the numbers differ."
-      aside={<More tab="approaches">Every group and its features</More>}
-    >
-      <p className="mb-3 mt-0 max-w-3xl text-[14px] text-ink" data-testid="model-teaser">
-        The model gives <b>{team} {pct(p)}</b> to win
-        {gap != null && (Math.abs(gap) < 1 ? ', about where the market is' : `, ${Math.abs(gap).toFixed(0)} points more on ${gap > 0 ? g.home : g.away} than the market`)}
-        . What moves it most:
-      </p>
-      <LeanBars rows={rows} home={g.home} away={g.away} openable={false} limit={MODEL_ROWS} testid="model-teaser-bars" />
-    </Section>
-  )
-}
-
 export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
   const line = hasLine(g)
   return (
     <div className="flex flex-col gap-10" data-testid="preview-hub">
       <Preview g={g} meta={meta} />
-      <ModelTeaser g={g} meta={meta} />
       <Lately g={g} />
       <EdgeCardsSection g={g} />
       <PlayersSection g={g} />
