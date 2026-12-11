@@ -5,19 +5,16 @@
  * tab. The bars come from the Global fit, a diagnostic, so the name never appears here.
  */
 import { Help } from '../../components/Help'
-import { useSetTab } from '../../components/Tabs'
 import { DivergingBars, TipNote, TipRow, TipTitle } from '../../charts'
 import { DataTable, Section, td, th } from '../../components/ui'
 import type { Game, Meta } from '../../data/contract'
 import { ptsFor, ptsToward } from '../../lib/format'
 import { edgePct } from '../../lib/meta'
-import { HEADLINE, theName } from '../../lib/models'
 import { liveBars, liveOnlyGroups, liveReady, previewRows, type LiveBar } from './helpers'
 import { NewsLine } from './NewsLine'
 import { Edges } from './Sections'
 
 export function Preview({ g, meta }: { g: Game; meta: Meta }) {
-  const setTab = useSetTab() // before the early return: hooks keep their order
   if (!g.contributions.global) return (<><NewsLine g={g} /><Edges g={g} meta={meta} /></>)
   const rows = previewRows(g, meta, null)
   const live = liveOnlyGroups(g, meta)
@@ -31,8 +28,7 @@ export function Preview({ g, meta }: { g: Game; meta: Meta }) {
     >
       <NewsLine g={g} />
       <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
-        How much each part of the game favors {g.away} or {g.home}, priced by history, in win-chance points.{' '}
-        <button type="button" onClick={() => setTab('approaches')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">{theName(HEADLINE)}&apos;s reading →</button>
+        How much each part of the game favors {g.away} or {g.home}, priced by history alone, in win-chance points. The model&apos;s own read is below.
       </p>
       <DivergingBars
         leftLabel={`toward ${g.away}`}

@@ -48,6 +48,27 @@ export function featureContribRows(group: Contribution['groups'][string], meta: 
     .map(([f, pp]) => ({ feature: f, label: featureLabel(meta, f), help: helpFor(meta, f), pp }))
 }
 
+/**
+ * One line's push per group with the features inside each, for the expandable bars (LeanBars). On a
+ * neutral site the neutral-site discount moves from Venue & weather onto Home field, as on the Preview.
+ */
+export function leanRows(g: Game, meta: Meta, id: string): { id: string; name: string; help: string; pp: number; features: { feature: string; label: string; help: string; pp: number }[] }[] {
+  const cm = g.contributions[id]
+  if (!cm) return []
+  const disc = neutralDiscount(g, cm)
+  return contributionItems(cm, meta).map((i) => {
+    const grp = i.id === 'home_field' ? null : cm.groups[i.id]
+    let features = grp ? featureContribRows(grp, meta) : []
+    let pp = i.pp
+    if (disc && i.id === 'home_field') pp += disc
+    if (disc && i.id === 'venue_weather') {
+      pp -= disc
+      features = features.filter((f) => f.feature !== 'environment.neutral_site')
+    }
+    return { id: i.id, name: i.name, help: i.help, pp, features }
+  })
+}
+
 export function featureLabel(meta: Meta, feature: string): string {
   return memberOf(meta, feature)?.label ?? feature.split('.').slice(1).join('.').replace(/_/g, ' ') ?? feature
 }

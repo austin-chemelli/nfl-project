@@ -1,6 +1,6 @@
 import { TeamLink } from '../../components/TeamLink'
 import { useState } from 'react'
-import { DivergingBars, Dumbbell, FaceOff, HabitList, HabitRule, MatchupBand, ProbStrip } from '../../charts'
+import { Dumbbell, FaceOff, HabitList, HabitRule, MatchupBand, ProbStrip } from '../../charts'
 import { DepthField, DepthFieldKey, FacingField } from '../../charts/DepthField'
 import { FormationKey, FormationMap } from '../../charts/FormationMap'
 import { outLine } from '../../lib/health'
@@ -9,7 +9,7 @@ import { InjuryReport } from './InjuryReport'
 import { Help } from '../../components/Help'
 import { Card, DataTable, ModelBadge, Section, Segmented, TableScroll, td, th } from '../../components/ui'
 import type { Game, KeyPlayer, Meta } from '../../data/contract'
-import { fmtUnit, pct, pts, ptsFor, ptsSide, ptsToward, spreadLabel } from '../../lib/format'
+import { fmtUnit, pct, pts, ptsSide, spreadLabel } from '../../lib/format'
 import { approachOf, groupOf } from '../../lib/meta'
 import { isScored, splitFeature } from '../../lib/scored'
 import { ScoredTag } from '../../components/ScoredTag'
@@ -17,8 +17,9 @@ import { isReference, SHORT, theName, theNameLower } from '../../lib/models'
 import { Link } from 'react-router'
 import { Unofficial } from '../../you/YouBar'
 import { useHeadline } from '../../you/current'
+import { LeanBars } from './LeanBars'
 import {
-  byUnit, contribOrder, contributionItems, dotModels, edgeRows, featureContribRows, marketSource, previewRows, tape, tendencyBlocks,
+  byUnit, contribOrder, dotModels, edgeRows, leanRows, marketSource, tape, tendencyBlocks,
 } from './helpers'
 
 // ----------------------------------------------------------------- the model and you vs market (M35)
@@ -100,20 +101,15 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
   }
   const cur = contrib[sel] ? sel : opts[0]
   const cm = contrib[cur]
-  const items = contributionItems(cm, meta)
-  // What history says each part is worth (the Preview's bars), outlined on the same rows; none for
-  // the live-only groups, which history can't price.
-  const history = new Map(previewRows(g, meta, null).map((r) => [r.id, r.pp]))
-  // on a neutral site the Preview moves the neutral-site discount from Venue & weather onto Home
-  // field; read the approach the same way so its bars line up with the outline
-  const moved = g.neutral_site ? new Map(previewRows(g, meta, cur).map((r) => [r.id, r.overlay])) : null
-  const value = (id: string, pp: number) => (moved && (id === 'home_field' || id === 'venue_weather') ? moved.get(id) ?? pp : pp)
-  // One scale for both lines so switching doesn't rescale the bars.
-  const domain = Math.max(1, ...opts.flatMap((o) => contributionItems(contrib[o], meta).map((i) => Math.abs(i.pp))), ...[...history.values()].map((v) => Math.abs(v ?? 0))) * 1.25
-  const groups = Object.keys(cm.groups).sort((a, b) => Math.abs(cm.groups[b].pp ?? 0) - Math.abs(cm.groups[a].pp ?? 0))
+  // one scale for both lines so switching doesn't rescale the bars
+  const all = opts.flatMap((o) => leanRows(g, meta, o))
+  const domain = Math.max(1, ...all.map((r) => Math.abs(r.pp)), ...all.flatMap((r) => r.features.map((f) => Math.abs(f.pp)))) * 1.1
+  const rows = leanRows(g, meta, cur)
   return (
-    <Section title="Why it leans the way it does" help="How much each piece of the picture moves the pick, in points of the home team's win chance. Live-only parts have no history to outline.">
-      <p className="mb-3 max-w-3xl text-[13px] text-ink-2">What pushes {opts.length > 1 ? 'each' : `${theNameLower(cur)}'s`} pick, in points of win chance.</p>
+    <Section title="Why it leans the way it does" help="How much each part of the game moves the pick, in points of the home team's win chance, using this line's own weights.">
+      <p className="mb-3 max-w-3xl text-[13px] text-ink-2">
+        What pushes {opts.length > 1 ? 'each' : `${theNameLower(cur)}'s`} pick, in points of win chance. Click a group to see the features inside it.
+      </p>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {opts.length > 1 && <Segmented label="Line" value={cur} onChange={setSel} options={opts.map((o) => ({ value: o, label: SHORT[o] ?? o }))} />}
         <span className="text-[13px] text-ink-2">
@@ -122,65 +118,10 @@ export function Why({ g, meta }: { g: Game; meta: Meta }) {
         <Help text={approachOf(meta, cur)?.blurb} />
       </div>
       {cur === 'you' && <p className="mb-2 text-[13px] text-ink-3">Your line&apos;s breakdown is by group; it has no per-feature detail.</p>}
-      {history.size > 0 && (
-        <p className="mb-1 flex items-center gap-1.5 text-[12px] text-ink-3">
-          <span aria-hidden className="inline-block h-2.5 w-5 rounded-sm border border-[var(--text-muted)]" /> what history says, as on the Preview
-        </p>
-      )}
-      <DivergingBars
-        leftLabel={`toward ${g.away}`}
-        rightLabel={`toward ${g.home}`}
-        domain={domain}
-        format={ptsFor}
-        leftColor="var(--team-away)"
-        rightColor="var(--team-home)"
-        overlayName="history"
-        rows={items.map((i) => {
-          const h = history.get(i.id) ?? null
-          return {
-            key: i.id, label: i.name, value: value(i.id, i.pp), overlay: h,
-            title: `${i.name}: ${ptsToward(value(i.id, i.pp), g.home, g.away)}${h != null ? `; history says ${ptsToward(h, g.home, g.away)}` : ''}${i.help ? `. ${i.help}` : ''}`,
-          }
-        })}
-      />
-      <h3 className="mt-4 mb-1 text-[15px] font-semibold">Inside each group</h3>
-      <div className="flex flex-col gap-1">
-        {groups.map((k) => {
-          const grp = cm.groups[k]
-          const fs = featureContribRows(grp, meta)
-          return (
-            <details key={k} className="rounded-md border border-line bg-surface-1 px-3 py-1.5">
-              <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2">
-                <span>
-                  <Help text={groupOf(meta, k)?.description}>{groupOf(meta, k)?.name ?? k}</Help>
-                </span>
-                <span className="tabular text-[13px] text-ink-2">{ptsToward(grp.pp, g.home, g.away)}</span>
-              </summary>
-              <div className="mt-2">
-                {fs.length === 0 ? (
-                  <p className="text-[13px] text-ink-3">No feature-level detail.</p>
-                ) : (
-                  <TableScroll>
-                    <table className="w-full border-collapse text-[14px]">
-                      <thead>
-                        <tr><th className={th}>Feature</th><th className={th}>Push (points of win chance)</th></tr>
-                      </thead>
-                      <tbody>
-                        {fs.map((f) => (
-                          <tr key={f.feature}>
-                            <td className={td}><Help text={f.help}>{f.label}</Help></td>
-                            <td className={`${td} tabular`}>{ptsToward(f.pp, g.home, g.away)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </TableScroll>
-                )}
-              </div>
-            </details>
-          )
-        })}
-      </div>
+      <LeanBars key={cur} rows={rows} home={g.home} away={g.away} domain={domain} />
+      <p className="mt-2 max-w-3xl text-[12.5px] text-ink-3">
+        These are the {cur === 'you' ? 'weights you set' : 'model\u2019s own weights'}. The Preview&apos;s &ldquo;Who has the edge&rdquo; bars price each part by history alone, so their numbers differ.
+      </p>
       {opts.length > 1 && (
       <DataTable summary={`${theName(opts[0])} and ${opts[1] === 'you' ? 'your line' : theNameLower(opts[1])}, side by side`}>
         <table className="w-full border-collapse text-[14px]">

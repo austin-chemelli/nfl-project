@@ -1,6 +1,6 @@
-/** Previous / next game of the same week, above the matchup banner; keeps the open tab. Neutral colors: on a game, color means the team. */
+/** Previous / next game of the same week, above the matchup banner; a new game opens on its first tab (Austin, 2026-12-11). Neutral colors: on a game, color means the team. */
 import { useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useMeta, useSlate } from '../../data/api'
 import { weekHref } from '../slate/helpers'
 import { arrowStepsGames, gameHref, slateNeighbours, weekOf, type NavGame } from './gameNav'
@@ -9,12 +9,10 @@ export function GameNav({ id }: { id: string | undefined }) {
   const wk = weekOf(id)
   const slate = useSlate(wk?.season, wk?.week)
   const meta = useMeta()
-  const [params] = useSearchParams()
   const nav = useNavigate()
-  const tab = params.get('tab')
   const n = id && slate.data ? slateNeighbours(slate.data.games, id) : null
-  const prev = n?.prev ? gameHref(n.prev.game_id, tab) : null
-  const next = n?.next ? gameHref(n.next.game_id, tab) : null
+  const prev = n?.prev ? gameHref(n.prev.game_id, null) : null
+  const next = n?.next ? gameHref(n.next.game_id, null) : null
 
   useEffect(() => {
     if (!prev && !next) return

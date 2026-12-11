@@ -136,12 +136,23 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
   const settledTotal = Object.values(weights).some((v) => v !== 0)
   const mine = useMemo(() => (settledTotal ? evaluate(weights, matrix, { maxSeason }) : null), [weights, matrix, maxSeason, settledTotal])
 
-  const presets: { id: string; label: string; points: GroupWeights }[] = [
-    ...(savedPoints ? [{ id: 'saved', label: `Your saved approach (${saved?.name})`, points: savedPoints }] : []),
-    { id: 'blank', label: 'Blank (equal weights)', points: blankPoints(active) },
-    ...PERSONAS.map((id) => ({ id, label: personaName(meta, matrix, id), points: pointsFromWeights(personaWeights(id, matrix), matrix.groups) })),
-    { id: 'student', label: 'What the data says (the model)', points: pointsFromWeights(matrix.student_fitted[String(lastSeason)]?.W ?? {}, matrix.groups) },
+  // each starting point says what it is (Austin, 2026-12-11): the persona's belief in a line and what it leans on
+  const presets: { id: string; label: string; about: string; leans?: string; points: GroupWeights }[] = [
+    ...(savedPoints ? [{ id: 'saved', label: `Your saved approach (${saved?.name})`, about: 'The weights you saved last.', points: savedPoints }] : []),
+    { id: 'blank', label: 'Blank (equal weights)', about: 'Every group weighted the same: start from nothing.', points: blankPoints(active) },
+    ...PERSONAS.map((id) => {
+      const a = meta.approaches.find((x) => x.id === id)
+      return {
+        id,
+        label: personaName(meta, matrix, id),
+        about: a ? `${a.blurb.split(/[.:]/)[0]}.` : '',
+        leans: a?.emphasis.length ? a.emphasis.map((g) => meta.groups.groups.find((x) => x.id === g)?.name ?? g).join(', ') : undefined,
+        points: pointsFromWeights(personaWeights(id, matrix), matrix.groups),
+      }
+    }),
+    { id: 'student', label: 'What the data says (the model)', about: 'The weights the model learned from past results.', points: pointsFromWeights(matrix.student_fitted[String(lastSeason)]?.W ?? {}, matrix.groups) },
   ]
+  const toStartingPoints = () => document.getElementById('starting-points')?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' })
   const shares = Object.fromEntries(Object.entries(liveWeights).map(([g, v]) => [g, 100 * Math.abs(v)]))
   const rows = headingShares(liveWeights, groups, meta.groups.headings)
 
@@ -149,13 +160,18 @@ function Builder({ meta, matrix }: { meta: Meta; matrix: DiyMatrix }) {
     <>
       <div id="build-top" className="scroll-mt-20" />
       <Section title="Start from">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="presets">
           {presets.map((p) => (
-            <button key={p.id} type="button" onClick={() => update(p.points)} className="rounded-md border border-line bg-surface-1 px-3 py-1.5 text-[14px] hover:bg-surface-2">
-              {p.label}
+            <button key={p.id} type="button" onClick={() => update(p.points)} className="flex flex-col rounded-md border border-line bg-surface-1 px-3 py-2 text-left hover:bg-surface-2">
+              <span className="text-[14px] font-medium text-ink">{p.label}</span>
+              {p.about && <span className="mt-0.5 text-[12.5px] leading-snug text-ink-2">{p.about}</span>}
+              {p.leans && <span className="mt-0.5 text-[12px] text-ink-3">Leans on {p.leans}</span>}
             </button>
           ))}
         </div>
+        <button type="button" onClick={toStartingPoints} className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">
+          What the Traditionalist, the Analyst and the Sharp believe, with their weights and records ↓
+        </button>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
