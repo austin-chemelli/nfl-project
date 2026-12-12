@@ -1,0 +1,1105 @@
+{
+ "code_version": "2b0dd1e",
+ "conventions": "p_home = home win probability; spread_home > 0 = home favored (points)",
+ "data_snapshot": "20261212T170221Z",
+ "games": [
+  {
+   "away": "ATL",
+   "game_id": "2026_14_ATL_CLE",
+   "home": "CLE",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.6051,
+    "source": "odds_api",
+    "spread_home": 3.0,
+    "total": 36.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.6287,
+     "spread_home": 4.4351
+    },
+    "elo_v0": {
+     "p_home": 0.6808,
+     "spread_home": 5.2644
+    },
+    "global": {
+     "p_home": 0.6856,
+     "spread_home": 6.5279
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.6051,
+     "spread_home": 3.0
+    },
+    "sharp": {
+     "p_home": 0.5853,
+     "spread_home": 2.9081
+    },
+    "student": {
+     "p_home": 0.6946,
+     "spread_home": 6.8722
+    },
+    "student.core": {
+     "p_home": 0.6631,
+     "spread_home": 5.6822
+    },
+    "traditionalist": {
+     "p_home": 0.7863,
+     "spread_home": 10.7135
+    }
+   },
+   "news": {
+    "pts": 1.19,
+    "reasons": [
+     {
+      "input": "narrative.qb_status",
+      "pts": 0.5,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": 0.4,
+      "team": "away",
+      "value": 2.0
+     },
+     {
+      "input": "news.starters_ruled_out",
+      "pts": 0.4,
+      "team": "away",
+      "value": 2.0
+     },
+     {
+      "input": "news.starters_ruled_out",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 40.5448
+   }
+  },
+  {
+   "away": "CHI",
+   "game_id": "2026_14_CHI_MIA",
+   "home": "MIA",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.0921,
+    "source": "odds_api",
+    "spread_home": -15.5,
+    "total": 41.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.1441,
+     "spread_home": -14.339
+    },
+    "elo_v0": {
+     "p_home": 0.1423,
+     "spread_home": -12.4825
+    },
+    "global": {
+     "p_home": 0.1506,
+     "spread_home": -13.9588
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.0921,
+     "spread_home": -15.5
+    },
+    "sharp": {
+     "p_home": 0.1967,
+     "spread_home": -11.5209
+    },
+    "student": {
+     "p_home": 0.1209,
+     "spread_home": -15.7993
+    },
+    "student.core": {
+     "p_home": 0.1379,
+     "spread_home": -14.7093
+    },
+    "traditionalist": {
+     "p_home": 0.1009,
+     "spread_home": -17.2288
+    }
+   },
+   "news": {
+    "pts": -1.09,
+    "reasons": [
+     {
+      "input": "narrative.qb_status",
+      "pts": -1.0,
+      "team": "home",
+      "value": 2.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 40.9479
+   }
+  },
+  {
+   "away": "DEN",
+   "game_id": "2026_14_DEN_NYJ",
+   "home": "NYJ",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.4098,
+    "source": "odds_api",
+    "spread_home": -3.0,
+    "total": 43.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.4568,
+     "spread_home": -1.4631
+    },
+    "elo_v0": {
+     "p_home": 0.2425,
+     "spread_home": -7.9132
+    },
+    "global": {
+     "p_home": 0.4402,
+     "spread_home": -2.0322
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.4098,
+     "spread_home": -3.0
+    },
+    "sharp": {
+     "p_home": 0.4795,
+     "spread_home": -0.6954
+    },
+    "student": {
+     "p_home": 0.4027,
+     "spread_home": -3.3262
+    },
+    "student.core": {
+     "p_home": 0.4067,
+     "spread_home": -3.1862
+    },
+    "traditionalist": {
+     "p_home": 0.4316,
+     "spread_home": -2.3264
+    }
+   },
+   "news": {
+    "pts": -0.14,
+    "reasons": [
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.15,
+      "team": "home",
+      "value": 0.5
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 44.6503
+   }
+  },
+  {
+   "away": "HOU",
+   "game_id": "2026_14_HOU_WAS",
+   "home": "WAS",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.4009,
+    "source": "odds_api",
+    "spread_home": -3.0,
+    "total": 45.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.4887,
+     "spread_home": -0.381
+    },
+    "elo_v0": {
+     "p_home": 0.4425,
+     "spread_home": -1.6044
+    },
+    "global": {
+     "p_home": 0.5021,
+     "spread_home": 0.0704
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.4009,
+     "spread_home": -3.0
+    },
+    "sharp": {
+     "p_home": 0.5125,
+     "spread_home": 0.4215
+    },
+    "student": {
+     "p_home": 0.5085,
+     "spread_home": 0.2882
+    },
+    "student.core": {
+     "p_home": 0.5085,
+     "spread_home": 0.2882
+    },
+    "traditionalist": {
+     "p_home": 0.5427,
+     "spread_home": 1.4492
+    }
+   },
+   "news": {
+    "pts": 0.0,
+    "reasons": [
+     {
+      "input": "narrative.motivation",
+      "pts": -0.15,
+      "team": "away",
+      "value": 0.5
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.15,
+      "team": "home",
+      "value": 0.5
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 46.3373
+   }
+  },
+  {
+   "away": "IND",
+   "game_id": "2026_14_IND_PHI",
+   "home": "PHI",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T01:07:14Z",
+    "p_home_vigfree": 0.583,
+    "source": "odds_api",
+    "spread_home": 3.0,
+    "total": 42.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.5471,
+     "spread_home": 1.5981
+    },
+    "elo_v0": {
+     "p_home": 0.6359,
+     "spread_home": 3.8757
+    },
+    "global": {
+     "p_home": 0.5618,
+     "spread_home": 2.1014
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.583,
+     "spread_home": 3.0
+    },
+    "sharp": {
+     "p_home": 0.5954,
+     "spread_home": 3.2592
+    },
+    "student": {
+     "p_home": 0.5278,
+     "spread_home": 0.9429
+    },
+    "student.core": {
+     "p_home": 0.5337,
+     "spread_home": 1.1429
+    },
+    "traditionalist": {
+     "p_home": 0.497,
+     "spread_home": -0.1023
+    }
+   },
+   "news": {
+    "pts": -0.2,
+    "reasons": [
+     {
+      "input": "news.starters_ruled_out",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 41.217
+   }
+  },
+  {
+   "away": "KC",
+   "game_id": "2026_14_KC_CIN",
+   "home": "CIN",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.4344,
+    "source": "odds_api",
+    "spread_home": -2.5,
+    "total": 48.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.4538,
+     "spread_home": -1.5676
+    },
+    "elo_v0": {
+     "p_home": 0.4923,
+     "spread_home": -0.2141
+    },
+    "global": {
+     "p_home": 0.4739,
+     "spread_home": -0.8846
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.4344,
+     "spread_home": -2.5
+    },
+    "sharp": {
+     "p_home": 0.4776,
+     "spread_home": -0.7599
+    },
+    "student": {
+     "p_home": 0.4514,
+     "spread_home": -1.649
+    },
+    "student.core": {
+     "p_home": 0.4661,
+     "spread_home": -1.149
+    },
+    "traditionalist": {
+     "p_home": 0.4853,
+     "spread_home": -0.498
+    }
+   },
+   "news": {
+    "pts": -0.5,
+    "reasons": [
+     {
+      "input": "narrative.qb_status",
+      "pts": -0.5,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": 0.2,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 49.8801
+   }
+  },
+  {
+   "away": "NO",
+   "game_id": "2026_14_NO_CAR",
+   "home": "CAR",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.6847,
+    "source": "odds_api",
+    "spread_home": 5.5,
+    "total": 45.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.7322,
+     "spread_home": 8.364
+    },
+    "elo_v0": {
+     "p_home": 0.7062,
+     "spread_home": 6.0947
+    },
+    "global": {
+     "p_home": 0.7076,
+     "spread_home": 7.3774
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.6847,
+     "spread_home": 5.5
+    },
+    "sharp": {
+     "p_home": 0.7274,
+     "spread_home": 8.1662
+    },
+    "student": {
+     "p_home": 0.7638,
+     "spread_home": 9.6997
+    },
+    "student.core": {
+     "p_home": 0.7617,
+     "spread_home": 9.6097
+    },
+    "traditionalist": {
+     "p_home": 0.7706,
+     "spread_home": 10.0021
+    }
+   },
+   "news": {
+    "pts": 0.09,
+    "reasons": [
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 43.0356
+   }
+  },
+  {
+   "away": "TB",
+   "game_id": "2026_14_TB_BAL",
+   "home": "BAL",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.5534,
+    "source": "odds_api",
+    "spread_home": 2.5,
+    "total": 43.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.5339,
+     "spread_home": 1.1483
+    },
+    "elo_v0": {
+     "p_home": 0.5411,
+     "spread_home": 1.1454
+    },
+    "global": {
+     "p_home": 0.5439,
+     "spread_home": 1.4882
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.5534,
+     "spread_home": 2.5
+    },
+    "sharp": {
+     "p_home": 0.5407,
+     "spread_home": 1.379
+    },
+    "student": {
+     "p_home": 0.4897,
+     "spread_home": -0.3503
+    },
+    "student.core": {
+     "p_home": 0.4982,
+     "spread_home": -0.0603
+    },
+    "traditionalist": {
+     "p_home": 0.4632,
+     "spread_home": -1.2487
+    }
+   },
+   "news": {
+    "pts": -0.29,
+    "reasons": [
+     {
+      "input": "news.starters_ruled_out",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 43.8644
+   }
+  },
+  {
+   "away": "TEN",
+   "game_id": "2026_14_TEN_DET",
+   "home": "DET",
+   "kickoff_utc": "2026-12-13T18:00:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.8045,
+    "source": "odds_api",
+    "spread_home": 10.0,
+    "total": 53.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.8442,
+     "spread_home": 13.66
+    },
+    "elo_v0": {
+     "p_home": 0.8892,
+     "spread_home": 14.4715
+    },
+    "global": {
+     "p_home": 0.8475,
+     "spread_home": 13.8462
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.8045,
+     "spread_home": 10.0
+    },
+    "sharp": {
+     "p_home": 0.8153,
+     "spread_home": 12.1201
+    },
+    "student": {
+     "p_home": 0.8398,
+     "spread_home": 13.4156
+    },
+    "student.core": {
+     "p_home": 0.8523,
+     "spread_home": 14.1256
+    },
+    "traditionalist": {
+     "p_home": 0.8586,
+     "spread_home": 14.4988
+    }
+   },
+   "news": {
+    "pts": -0.71,
+    "reasons": [
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.6,
+      "team": "home",
+      "value": 3.0
+     },
+     {
+      "input": "news.starters_ruled_out",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 48.8371
+   }
+  },
+  {
+   "away": "LAC",
+   "game_id": "2026_14_LAC_LV",
+   "home": "LV",
+   "kickoff_utc": "2026-12-13T21:05:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.6047,
+    "source": "odds_api",
+    "spread_home": 3.0,
+    "total": 43.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.5907,
+     "spread_home": 3.0951
+    },
+    "elo_v0": {
+     "p_home": 0.6604,
+     "spread_home": 4.6225
+    },
+    "global": {
+     "p_home": 0.6141,
+     "spread_home": 3.9143
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.6047,
+     "spread_home": 3.0
+    },
+    "sharp": {
+     "p_home": 0.5215,
+     "spread_home": 0.7269
+    },
+    "student": {
+     "p_home": 0.6659,
+     "spread_home": 5.7868
+    },
+    "student.core": {
+     "p_home": 0.6529,
+     "spread_home": 5.3068
+    },
+    "traditionalist": {
+     "p_home": 0.7807,
+     "spread_home": 10.4551
+    }
+   },
+   "news": {
+    "pts": 0.48,
+    "reasons": [
+     {
+      "input": "narrative.qb_status",
+      "pts": 0.5,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "away",
+      "value": -0.3
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 44.3453
+   }
+  },
+  {
+   "away": "LA",
+   "game_id": "2026_14_LA_SF",
+   "home": "SF",
+   "kickoff_utc": "2026-12-13T21:25:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.6827,
+    "source": "odds_api",
+    "spread_home": 5.5,
+    "total": 46.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.6701,
+     "spread_home": 5.9419
+    },
+    "elo_v0": {
+     "p_home": 0.6889,
+     "spread_home": 5.5232
+    },
+    "global": {
+     "p_home": 0.6141,
+     "spread_home": 3.9169
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.6827,
+     "spread_home": 5.5
+    },
+    "sharp": {
+     "p_home": 0.706,
+     "spread_home": 7.3135
+    },
+    "student": {
+     "p_home": 0.6592,
+     "spread_home": 5.5404
+    },
+    "student.core": {
+     "p_home": 0.6598,
+     "spread_home": 5.5604
+    },
+    "traditionalist": {
+     "p_home": 0.6131,
+     "spread_home": 3.8803
+    }
+   },
+   "news": {
+    "pts": -0.02,
+    "reasons": [
+     {
+      "input": "narrative.qb_status",
+      "pts": 0.5,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.4,
+      "team": "home",
+      "value": 2.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.21,
+      "team": "away",
+      "value": 0.7
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 48.9991
+   }
+  },
+  {
+   "away": "NYG",
+   "game_id": "2026_14_NYG_SEA",
+   "home": "SEA",
+   "kickoff_utc": "2026-12-13T21:25:00Z",
+   "market": {
+    "as_of": "2026-12-12T17:03:27Z",
+    "p_home_vigfree": 0.7864,
+    "source": "odds_api",
+    "spread_home": 9.0,
+    "total": 40.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.7409,
+     "spread_home": 8.7229
+    },
+    "elo_v0": {
+     "p_home": 0.7647,
+     "spread_home": 8.1895
+    },
+    "global": {
+     "p_home": 0.7169,
+     "spread_home": 7.7438
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.7864,
+     "spread_home": 9.0
+    },
+    "sharp": {
+     "p_home": 0.752,
+     "spread_home": 9.1907
+    },
+    "student": {
+     "p_home": 0.7176,
+     "spread_home": 7.7731
+    },
+    "student.core": {
+     "p_home": 0.7118,
+     "spread_home": 7.5431
+    },
+    "traditionalist": {
+     "p_home": 0.7282,
+     "spread_home": 8.1991
+    }
+   },
+   "news": {
+    "pts": 0.23,
+    "reasons": [
+     {
+      "input": "narrative.injury_impact",
+      "pts": 0.2,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.15,
+      "team": "home",
+      "value": 0.5
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.12,
+      "team": "away",
+      "value": 0.4
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 42.8669
+   }
+  },
+  {
+   "away": "BUF",
+   "game_id": "2026_14_BUF_GB",
+   "home": "GB",
+   "kickoff_utc": "2026-12-14T01:20:00Z",
+   "market": {
+    "as_of": "2026-12-12T01:07:14Z",
+    "p_home_vigfree": 0.4336,
+    "source": "odds_api",
+    "spread_home": -2.5,
+    "total": 51.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.4199,
+     "spread_home": -2.7278
+    },
+    "elo_v0": {
+     "p_home": 0.3553,
+     "spread_home": -4.1402
+    },
+    "global": {
+     "p_home": 0.4421,
+     "spread_home": -1.9668
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.4336,
+     "spread_home": -2.5
+    },
+    "sharp": {
+     "p_home": 0.4424,
+     "spread_home": -1.9563
+    },
+    "student": {
+     "p_home": 0.4265,
+     "spread_home": -2.4999
+    },
+    "student.core": {
+     "p_home": 0.4289,
+     "spread_home": -2.4199
+    },
+    "traditionalist": {
+     "p_home": 0.4667,
+     "spread_home": -1.1278
+    }
+   },
+   "news": {
+    "pts": -0.08,
+    "reasons": [
+     {
+      "input": "narrative.motivation",
+      "pts": 0.21,
+      "team": "home",
+      "value": 0.7
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.2,
+      "team": "home",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 48.3871
+   }
+  },
+  {
+   "away": "PIT",
+   "game_id": "2026_14_PIT_JAX",
+   "home": "JAX",
+   "kickoff_utc": "2026-12-15T01:15:00Z",
+   "market": {
+    "as_of": "2026-12-12T01:07:14Z",
+    "p_home_vigfree": 0.7213,
+    "source": "odds_api",
+    "spread_home": 6.5,
+    "total": 38.5
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.7078,
+     "spread_home": 7.3841
+    },
+    "elo_v0": {
+     "p_home": 0.6038,
+     "spread_home": 2.9274
+    },
+    "global": {
+     "p_home": 0.6978,
+     "spread_home": 6.9942
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.7213,
+     "spread_home": 6.5
+    },
+    "sharp": {
+     "p_home": 0.7485,
+     "spread_home": 9.0425
+    },
+    "student": {
+     "p_home": 0.6602,
+     "spread_home": 5.577
+    },
+    "student.core": {
+     "p_home": 0.6656,
+     "spread_home": 5.777
+    },
+    "traditionalist": {
+     "p_home": 0.5944,
+     "spread_home": 3.225
+    }
+   },
+   "news": {
+    "pts": -0.2,
+    "reasons": [
+     {
+      "input": "narrative.injury_impact",
+      "pts": -0.4,
+      "team": "home",
+      "value": 2.0
+     },
+     {
+      "input": "narrative.injury_impact",
+      "pts": 0.2,
+      "team": "away",
+      "value": 1.0
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     },
+     {
+      "input": "narrative.motivation",
+      "pts": 0.09,
+      "team": "home",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 45.1339
+   }
+  }
+ ],
+ "lock_ts": "2026-12-12T17:08:56Z",
+ "odds_snapshot": "20261212T170327Z",
+ "schema_version": "1",
+ "season": 2026,
+ "slot": "sat",
+ "week": 14
+}
