@@ -72,7 +72,7 @@ gcloud run jobs execute nfl-lock-thu --region us-central1 --args="lock,thu,--dry
 gcloud run jobs executions list --job nfl-weekly-refresh --region us-central1
 gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="nfl-lock-thu"' --limit 50 --freshness 1d
 gcloud scheduler jobs list --location us-central1               # ENABLED / PAUSED
-gcloud storage rsync -r gs://nfl-project-prod-data ./data       # pull the cloud's data root down (never push)
+gcloud storage rsync -r gs://nfl-project-prod-data ./data       # pull the cloud's data root down (never push); on a root that worktrees share, pull only raw/ and curated/ (a full pull overwrites marts/site, which dev servers read)
 ```
 
 - **Retrospectives** (ADR 0016) run daily at 07:00 ET (`nfl-retro`), followed by `nfl grade` and `nfl site` so the tracker counts finished live games the next morning (paper bets still settle in Tuesday's refresh). By hand, locally: `uv run nfl retro daily` (fetches nflverse, curates the current season only, builds what is missing or stale) or `uv run nfl retro build [--season S] [--week W] [game_id...] [--force]` on the data already on disk (then `uv run nfl publish --bucket nfl-project-prod-site` to ship). In the cloud: `gcloud run jobs execute nfl-retro --region us-central1 --wait`. If it says the expectations file is missing, `uv run nfl retro expectations` (the daily job builds it itself when absent). Retros are derived and safe to rebuild; only 2026 is published.
