@@ -1,0 +1,79 @@
+{
+ "code_version": "02c6224",
+ "conventions": "p_home = home win probability; spread_home > 0 = home favored (points)",
+ "data_snapshot": "20261217T140242Z",
+ "games": [
+  {
+   "away": "SF",
+   "game_id": "2026_15_SF_LAC",
+   "home": "LAC",
+   "kickoff_utc": "2026-12-18T01:15:00Z",
+   "market": {
+    "as_of": "2026-12-17T14:04:16Z",
+    "p_home_vigfree": 0.1643,
+    "source": "odds_api",
+    "spread_home": -10.5,
+    "total": 51.0
+   },
+   "models": {
+    "analyst": {
+     "p_home": 0.2193,
+     "spread_home": -10.4559
+    },
+    "elo_v0": {
+     "p_home": 0.1635,
+     "spread_home": -11.3437
+    },
+    "global": {
+     "p_home": 0.2222,
+     "spread_home": -10.3227
+    },
+    "home_naive": {
+     "p_home": 0.57,
+     "spread_home": 2.0
+    },
+    "market_baseline": {
+     "p_home": 0.1643,
+     "spread_home": -10.5
+    },
+    "sharp": {
+     "p_home": 0.3079,
+     "spread_home": -6.774
+    },
+    "student": {
+     "p_home": 0.2053,
+     "spread_home": -11.1097
+    },
+    "student.core": {
+     "p_home": 0.2072,
+     "spread_home": -11.0197
+    },
+    "traditionalist": {
+     "p_home": 0.2277,
+     "spread_home": -10.0767
+    }
+   },
+   "news": {
+    "pts": -0.09,
+    "reasons": [
+     {
+      "input": "narrative.motivation",
+      "pts": -0.09,
+      "team": "away",
+      "value": 0.3
+     }
+    ]
+   },
+   "student_total": {
+    "sd": 13.4238,
+    "total": 49.7063
+   }
+  }
+ ],
+ "lock_ts": "2026-12-17T14:10:20Z",
+ "odds_snapshot": "20261217T140416Z",
+ "schema_version": "1",
+ "season": 2026,
+ "slot": "thu",
+ "week": 15
+}
