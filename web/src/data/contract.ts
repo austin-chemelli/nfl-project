@@ -791,6 +791,26 @@ export const TrendsFile = z.looseObject({
 })
 export type TrendsFile = z.infer<typeof TrendsFile>
 
+// ------------------------------------------------------------------------------ stat splits (M37)
+// Mirrors src/nfl/stat_splits.py: a season number beside the same number over a smaller sample, only
+// where they clearly differ. qb and last4 sit under a tale-of-the-tape feature; usage under a player.
+export const StatSplit = z.looseObject({
+  kind: z.string(), // qb | last4 | usage
+  team: z.string(),
+  feature: z.string().optional(), // qb, last4: the tape feature it sits under
+  phase: z.string().optional(),
+  player: nstr.optional(), player_id: nstr.optional(), // qb: the usual starter; usage: who sits
+  mate: z.string().optional(), mate_id: z.string().optional(), unit: z.string().optional(), // usage
+  value: nnum, other: nnum, games: num, games_other: num,
+  direction: z.string().optional(),
+  sentence: z.string(),
+  sub: nstr.default(null),
+  label_text: nstr.default(null), // what history says about splits like this one
+})
+export type StatSplit = z.infer<typeof StatSplit>
+export const GameSplits = z.looseObject({ as_of_week: num, home: z.array(StatSplit), away: z.array(StatSplit) })
+export type GameSplits = z.infer<typeof GameSplits>
+
 export const Game = GameRow.extend({
   contributions: z.record(z.string(), Contribution),
   edges: z.record(z.string(), z.looseObject({ favors: nstr, strength_pct: nnum })),
@@ -816,6 +836,7 @@ export const Game = GameRow.extend({
   edge_cards: z.array(EdgeSide).nullable().default(null), // both teams' levers; null without a line
   lean: Lean.nullable().default(null), // the ledger's use candidates against the market (M25.6)
   form: GameForm.nullable().default(null).catch(null), // recent form, upcoming games only (M34): context
+  splits: GameSplits.nullable().default(null).catch(null), // stat splits, upcoming games only (M37): context
 })
 
 // --------------------------------------------------------------------------- retrospective
@@ -1637,6 +1658,7 @@ export const TeamFile = z.looseObject({
   leaders: TeamLeaders.nullable().default(null), // M31.7, ADR 0036: season leaders over games played
   analysis: TeamAnalysis.nullable().default(null), // M32: lately, this week's claims, who steps in
   form: TeamForm.nullable().default(null).catch(null), // M34: recent form going into the coming week
+  splits: z.array(StatSplit).default([]).catch([]), // M37: stat splits going into the coming week
 })
 export type TeamFile = z.infer<typeof TeamFile>
 export type TeamUnit = z.infer<typeof TeamUnit>
