@@ -718,3 +718,11 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 - **M35.3 Names.** "The model" everywhere in the web; the site's display name "NFL Forecasts" (title, og tags, nav, page titles); new recap sentences say "The model gave…".
 - **M35.4 Record.** The tracker and the README scorecard (`nfl readme`) list the model, the market, Elo and home 57%, with one line saying the personas still lock and grade, linking to Build.
 - **M35.5 Docs.** ADR 0039 (amends 0004 and 0018), CLAUDE.md's "What this is", Method page, README prose, `docs/site.md`, Guide pages `how-a-prediction-is-made.md` and `keeping-score.md`.
+
+## M38: Key news (Austin, 2026-12-17; track `key-news`)
+
+Plan and findings: `.notes/hub/plans/key-news.md`. Austin: the Key news section and the narrative job "doesnt seem super impactful"; research first, then build what he picks. Hard limits: research only as headless Claude Code on the Max login (ADR 0030); any change to how news reaches the forecast is a model change (Austin's yes, a note to the master); code decides what is stored.
+
+- **M38.1 Measure today's job.** *Done 2026-12-17.* Weeks 9-15 (199 records): a recap of last week more than news (29% of claims about the last game; 271 of 272 key absences already on the official report or a reserve list); the capped adjustment helped on 56 finished games (−0.0079 log loss [−0.0139, −0.0018]; 21 better, 9 worse); "backup or unknown" at quarterback flags healthy starters (7 of 20 at the locks); records a median 30 h before kickoff; the late-status pass never ran. Scripts in `.notes/key-news/`.
+- **M38.2 Plan.** Five decisions for Austin: what the research asks (a "what's different this week" brief, prompt `claude_v3`), the unknown-QB fix, timing (the late-status timer), the page ("What's new", ranked, with why it matters), the cap left alone with the news record shown.
+- **M38.3 Build.** What Austin picks; a prompt change is compared old vs new on the same saved games before production.
