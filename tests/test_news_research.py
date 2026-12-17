@@ -46,7 +46,7 @@ def rec(**over):
 
 def test_schema_v1_v2_v3_all_parse_and_v3_fields_default():
     d = nar.example()
-    assert nar.SCHEMA_VERSION == "3" and nar.PROMPT_VERSION == "narrative_v4"
+    assert nar.SCHEMA_VERSION == "4" and nar.PROMPT_VERSION == "narrative_v4"
     for v in ("1", "2", "3"):
         d["schema_version"] = v
         for side in ("home", "away"):  # a v1/v2 record has none of the v3 fields
@@ -56,7 +56,7 @@ def test_schema_v1_v2_v3_all_parse_and_v3_fields_default():
         assert r.home.qb_named_starter is None and r.home.starters_ruled_out == []
         assert r.away.coach_fired_this_week is False and r.pass_kind == "full"
     with pytest.raises(ValueError):
-        nar.GameNarrative.model_validate({**d, "schema_version": "4"})
+        nar.GameNarrative.model_validate({**d, "schema_version": "5"})
     assert rec().home.qb_named_starter == "Josh Allen"
 
 
@@ -291,7 +291,7 @@ def test_status_only_merge_keeps_the_record_and_stamps_a_new_known_as_of(tmp_pat
     assert run.ok and run.stored, run.error
     new = json.loads(run.stored.read_text())
     assert new["pass_kind"] == "status" and new["producer"] == "claude_max"
-    assert new["prompt_version"] == "claude_status_v1" and new["schema_version"] == "3"
+    assert new["prompt_version"] == "claude_status_v2" and new["schema_version"] == "4"
     assert new["known_as_of"] == "2026-10-30T12:00:00"
     assert new["known_as_of"] != base.known_as_of.isoformat()
     # status fields replaced

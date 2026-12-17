@@ -55,7 +55,7 @@ def compare(a: dict, b: dict, run_at: datetime) -> pl.DataFrame:
     rows = []
     for side in ("home", "away"):
         for r in TEAM_RATINGS:
-            x, y = float(a[side][r]), float(b[side][r])
+            x, y = float(a[side][r] or 0), float(b[side][r] or 0)  # v4: a null QB status is 0
             rows.append((a["season"], a["week"], a["game_id"], a[side]["team"], r, x, y, agrees(r, x, y), run_at))  # fmt: skip
     for r in GAME_RATINGS:
         x, y = float(a[r]), float(b[r])
