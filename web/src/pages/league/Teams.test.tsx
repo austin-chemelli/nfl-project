@@ -26,7 +26,7 @@ describe('Teams tab', () => {
     expect(screen.getByText(/^Every team on any two measures, entering its next game/)).toBeInTheDocument()
     expect(pressed()).toEqual(['Offense vs defense'])
     expect(last.props!.points).toHaveLength(32)
-    expect(last.props!.y.flip).toBe(true)
+    expect(last.props!.y.flip).toBe(false) // unit scores: higher is better on both sides (M36)
     expect(last.props!.x.flip).toBe(false)
     expect(last.props!.quadrants![1]).toBe('Good on both sides')
   })
@@ -49,15 +49,15 @@ describe('Teams tab', () => {
   it('swaps the axes with the button, templating the captions, and keeps ?tab=', async () => {
     await open('/league?tab=teams')
     await userEvent.click(screen.getByRole('button', { name: 'Swap axes' }))
-    expect(last.props!.x.title).toBe('Defense EPA')
-    expect(last.props!.x.flip).toBe(true)
+    expect(last.props!.x.title).toBe('Defense')
+    expect(last.props!.x.flip).toBe(false)
     expect(screen.getByRole('tab', { name: 'Team charts' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('groups the selector options by feature group', async () => {
     await open('/league')
     const groups = within(screen.getByLabelText('Y axis')).getAllByRole('group').map((g) => g.getAttribute('label'))
-    expect(groups.slice(0, 3)).toEqual(['Quality', 'Offense', 'Defense'])
+    expect(groups.slice(0, 3)).toEqual(['Unit ranks', 'Quality', 'Offense'])
   })
 
   it('opens the panel on ?team=KC with game links, the next game, and a close control', async () => {
@@ -85,7 +85,7 @@ describe('Teams tab', () => {
     expect(tip.getByText('Kansas City Chiefs')).toBeInTheDocument()
     // the record is the standings' (league.json: 6-1), not teams.json's last feature build (5-2)
     expect(tip.getByText('AFC West · 6–1')).toBeInTheDocument()
-    expect(tip.getByText(/Offense EPA · 5th of 32/)).toBeInTheDocument()
+    expect(tip.getByText(/Offense · 6th of 32/)).toBeInTheDocument()
     expect(tip.getByText('Through Week 8 · tap for games')).toBeInTheDocument()
   })
 
@@ -147,8 +147,8 @@ describe('Teams tab', () => {
   it('keeps the other axis out of each list, so a measure cannot sit on both', async () => {
     await open('/league')
     const options = within(screen.getByLabelText('X axis')).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
-    expect(options).not.toContain('strength.epa_def')
-    expect(options).toContain('strength.epa_off')
+    expect(options).not.toContain('unit.def')
+    expect(options).toContain('unit.off')
   })
 
   it('shows the legend only for conference colors; a team dot carries its own label', async () => {

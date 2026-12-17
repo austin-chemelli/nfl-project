@@ -327,17 +327,19 @@ def ranks_frame(n=20, weeks=6, season=2022, seed=3):
 
 
 def test_team_ranks_are_point_in_time_and_best_is_first():
-    df, _ = ranks_frame()
+    from .test_units import units_for
+
+    df = units_for(ranks_frame()[0])
     base = P.team_ranks(df, 2022, 5)
     assert P.team_ranks(df, 2022, 3) == {}  # before MIN_RANK_WEEK
     # the as-of week and later change nothing
     later = df.filter(pl.col("week") >= 5).with_columns(
-        [pl.lit(99.0).alias(c.stat) for c in P.CONDITIONS]
+        pl.lit(99, dtype=pl.Int64).alias("expl_all")
     )
     assert P.team_ranks(pl.concat([df.filter(pl.col("week") < 5), later]), 2022, 5) == base
     # an earlier week does
     moved = df.with_columns(
-        pl.when(pl.col("week") == 4).then(99.0).otherwise(pl.col("explosives")).alias("explosives")
+        pl.when(pl.col("week") == 4).then(99).otherwise(pl.col("expl_all")).alias("expl_all")
     )
     assert P.team_ranks(moved, 2022, 5) != base
     # rank 1 = best: most explosives, fewest giveaways; a defense is best when it allowed least
@@ -490,8 +492,11 @@ def test_edge_sides_levers_use_the_role_history_and_met_reads_only_the_game_row(
         "away_team": t0,
         "spread_line": 3.0,
     }
-    sides = P.edge_sides(g, 7, frame)
-    ranks = P.team_ranks(frame, 2022, 7)
+    from .test_units import units_for
+
+    units = units_for(df)
+    sides = P.edge_sides(g, 7, frame, units)
+    ranks = P.team_ranks(units, 2022, 7)
     for s in sides:
         cells = {
             c.condition: c

@@ -25,20 +25,20 @@ describe('Teams tab: rank table', () => {
 
   it('sorts from a header button, reports aria-sort, and flips on a second press', async () => {
     const { table } = await open()
-    const head = within(table).getByRole('columnheader', { name: /Defense EPA/ })
+    const head = within(table).getByRole('columnheader', { name: /^Defense/ })
     expect(head).toHaveAttribute('aria-sort', 'none')
     await userEvent.click(within(head).getByRole('button'))
-    expect(head).toHaveAttribute('aria-sort', 'ascending') // lower defense EPA is better, so best first is ascending
+    expect(head).toHaveAttribute('aria-sort', 'descending') // a unit score: higher is better, so best first is descending
     expect(within(table).getByRole('columnheader', { name: /^Team/ })).toHaveAttribute('aria-sort', 'none')
     const first = names(table)
     await userEvent.click(within(head).getByRole('button'))
-    expect(head).toHaveAttribute('aria-sort', 'descending')
+    expect(head).toHaveAttribute('aria-sort', 'ascending')
     expect(names(table)[0]).toBe(first[first.length - 1])
   })
 
   it('is reachable and operable from the keyboard', async () => {
     const { table } = await open()
-    const head = within(table).getByRole('columnheader', { name: /Offense EPA/ })
+    const head = within(table).getByRole('columnheader', { name: /^Offense▲?▼?$/ })
     within(head).getByRole('button').focus()
     await userEvent.keyboard('{Enter}')
     expect(head).toHaveAttribute('aria-sort', 'descending')

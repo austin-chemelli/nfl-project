@@ -914,6 +914,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
     today = _safe(_today, {}, paths, now)
     matchup_ctx = _safe(_matchup_ctx, None, paths)  # ADR 0028: Engine and ledger, once per build
     conditions = _safe(_conditions_frame, None, paths)
+    unit_rows = _safe(_units_frame, None, paths)  # M36: the unit ranks, one definition everywhere
     leaner = _safe(_leaner, None, paths)  # ADR 0028, M25.6: market leans from the ledger
     lean_rows: list[tuple[dict, dict | None]] = []
     totals_by_game, totals_record = _totals(paths, games)
@@ -963,10 +964,10 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
                 print(f"site: {g['game_id']}: lineup disagrees with the injury report: {c}")
             detail["today"] = today.get(g["game_id"])
             detail["form"] = _game_form(form, form_teams, g, now)  # M34: upcoming games only
-            detail["matchups"] = _safe(game_matchups, None, matchup_ctx, g, conditions)
-            detail["paths"] = _safe(game_paths, None, conditions, g)
+            detail["matchups"] = _safe(game_matchups, None, matchup_ctx, g, unit_rows)
+            detail["paths"] = _safe(game_paths, None, conditions, g, unit_rows)
             detail["paths_outcome"] = _safe(game_paths_outcome, None, conditions, g)
-            detail["edge_cards"] = _safe(game_edge_cards, None, conditions, g)
+            detail["edge_cards"] = _safe(game_edge_cards, None, conditions, g, unit_rows)
             detail["lean"] = _safe(game_lean, None, leaner, g)
             lean_rows.append((g, detail["lean"]))
             detail["expected_score"] = _safe(
@@ -1036,7 +1037,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
     except (Exception, pl.exceptions.PanicException) as e:  # noqa: BLE001
         print(f"site: betting files failed, continuing: {e!r}")
     try:  # additive page data (ADR 0019): a failure must never stop the site build
-        teams = teams_file(feats, games, now, current_week)
+        teams = teams_file(feats, games, now, current_week, unit_rows)
         if teams is not None:
             _write(site / "teams.json", teams, compact=True)  # 236 KB at indent=1, 178 KB compact
     except Exception as e:  # noqa: BLE001
@@ -1635,6 +1636,12 @@ def _conditions_frame(paths: Paths) -> pl.DataFrame:
     return upset.load_conditions(catalog.connect(paths))
 
 
+def _units_frame(paths: Paths) -> pl.DataFrame:
+    from nfl import catalog, units
+
+    return units.load(catalog.connect(paths))
+
+
 def _matchup_row(r: dict) -> dict:
     return {
         "split": r["split"], "label": r["label"], "chooser": r["chooser"], "has_edge": r["has_edge"],
@@ -1717,16 +1724,17 @@ FACE_OFF_GAP = 8  # rank places for one side to "have the edge"; the same bar as
 _RANKS_CACHE: dict[tuple[int, int], dict] = {}
 
 
-def face_off(cond: pl.DataFrame | None, season: int, week: int, offense: str, defense: str):
-    """Rows of (offense rank, defense rank) on each FACE_OFF stat, season to date before `week`.
+def face_off(units: pl.DataFrame | None, season: int, week: int, offense: str, defense: str):
+    """Rows of (offense rank, defense rank) on each FACE_OFF stat, season to date before `week`, from
+    the `unit_game` model (M36: per play; passing and running are the unit ranks of nfl.units).
     [] when the ranks aren't ready (before Week 4) or a team is missing. Teams are site codes."""
     from nfl import paths as upset
 
-    if cond is None:
+    if units is None:
         return []
     key = (season, week)
     if key not in _RANKS_CACHE:
-        _RANKS_CACHE[key] = upset.team_ranks(cond, season, week)
+        _RANKS_CACHE[key] = upset.team_ranks(units, season, week)
     ranks = _RANKS_CACHE[key]
     o, d = ranks.get(upset._code(offense)), ranks.get(upset._code(defense))
     if not o or not d:
@@ -1745,7 +1753,57 @@ def face_off(cond: pl.DataFrame | None, season: int, week: int, offense: str, de
     return rows
 
 
-def game_matchups(ctx, g: dict, cond: pl.DataFrame | None = None) -> dict | None:
+SCHED_EDGE = 5  # a unit's schedule is worth a sentence among the five toughest or easiest
+_UNIT_TABLE_CACHE: dict[tuple[int, int], dict] = {}
+FACED = {  # what a unit has faced, in words
+    "pass_off": "pass defenses", "pass_def": "passing offenses",
+    "run_off": "run defenses", "run_def": "run games",
+}  # fmt: skip
+
+
+def schedule_notes(
+    units: pl.DataFrame | None, season: int, week: int, offense: str, defense: str
+) -> list[str]:
+    """Template sentences for a face-off side (M36, Austin 2026-12-17: the rank isn't adjusted for
+    opponents, so say when a unit's schedule was among the five toughest or easiest), with the
+    unit's rank against average opponents beside it. [] before the ranks are ready."""
+    from nfl import units as U
+    from nfl.paths import ordinal
+
+    if units is None:
+        return []
+    key = (season, week)
+    if key not in _UNIT_TABLE_CACHE:
+        _UNIT_TABLE_CACHE[key] = U.table(units, season, week)
+    tbl = _UNIT_TABLE_CACHE[key]
+    out = []
+    for team, ids in ((offense, ("pass_off", "run_off")), (defense, ("pass_def", "run_def"))):
+        rows = U.for_team(tbl, team) or {}
+        for uid in ids:
+            r = rows.get(uid)
+            if r is None or r.sched_rank is None:
+                continue
+            if r.sched_rank <= SCHED_EDGE:
+                k, word = r.sched_rank, "toughest"
+            elif r.sched_rank > r.of - SCHED_EDGE:
+                k, word = r.of - r.sched_rank + 1, "easiest"
+            else:
+                continue
+            which = f"the {word}" if k == 1 else f"the {ordinal(k)}-{word}"
+            if r.adj_rank is None:
+                adj = ""
+            elif r.adj_rank == r.rank:
+                adj = "; it ranks the same against average opponents"
+            else:
+                adj = f"; against average opponents it ranks {ordinal(r.adj_rank)}"
+            out.append(
+                f"{team}'s {U.BY_ID[uid].noun} ({ordinal(r.rank)}) has faced {which} "
+                f"{FACED[uid]} so far{adj}."
+            )
+    return out
+
+
+def game_matchups(ctx, g: dict, units: pl.DataFrame | None = None) -> dict | None:
     """The game's `matchups` section; None before Week 3. A past game and an upcoming one both read
     the game's own week (the engine reads weeks before it). Only rows with an edge are kept (the
     context rows went, Austin 2026-11-12); `face_off` ranks each side's units from Week 4."""
@@ -1759,31 +1817,36 @@ def game_matchups(ctx, g: dict, cond: pl.DataFrame | None = None) -> dict | None
         {
             "offense": sd["offense"], "defense": sd["defense"],
             "rows": [_matchup_row(r) for r in sd["rows"] if r["split"] not in hide and r["has_edge"]],
-            "face_off": face_off(cond, int(g["season"]), week, sd["offense"], sd["defense"]),
+            "face_off": face_off(units, int(g["season"]), week, sd["offense"], sd["defense"]),
+            "schedule": schedule_notes(units, int(g["season"]), week, sd["offense"], sd["defense"]),
         }
         for sd in edges["sides"]
     ]  # fmt: skip
     return {"as_of_week": edges["as_of_week"], "sides": sides, "lede": matchups_lede(sides)}
 
 
-def game_paths(cond: pl.DataFrame | None, g: dict) -> dict | None:
+def game_paths(
+    cond: pl.DataFrame | None, g: dict, units: pl.DataFrame | None = None
+) -> dict | None:
     """`paths`: how the underdog wins, as of the game's week; None without a line or a dog."""
     from nfl import paths as upset
 
     if cond is None:
         return None
-    p = upset.upset_paths(g, int(g["week"]), cond)
+    p = upset.upset_paths(g, int(g["week"]), cond, units)
     return None if p is None else p.to_dict()
 
 
-def game_edge_cards(cond: pl.DataFrame | None, g: dict) -> list[dict] | None:
+def game_edge_cards(
+    cond: pl.DataFrame | None, g: dict, units: pl.DataFrame | None = None
+) -> list[dict] | None:
     """`edge_cards`: both teams' levers as of the game's week, the underdog first; None without a
     line. After the game each card says which of its levers the team won (`met`)."""
     from nfl import paths as upset
 
     if cond is None:
         return None
-    sides = upset.edge_sides(g, int(g["week"]), cond)
+    sides = upset.edge_sides(g, int(g["week"]), cond, units)
     if sides is None:
         return None
     if g.get("result") is None:  # not final here: no checks, even if the model already has the game

@@ -20,7 +20,7 @@ describe('Teams tab: compare', () => {
     expect(section.style.getPropertyValue('--team-away-light')).toMatch(/^#/)
     expect(section.style.getPropertyValue('--team-home-dark')).toMatch(/^#/)
     const details = Array.from(section.querySelectorAll('details'))
-    expect(details.map((d) => d.querySelector('summary .font-medium')!.textContent)).toEqual(['Quality', 'Offense', 'Defense', 'Form', 'Coaching', 'Defensive scheme'])
+    expect(details.map((d) => d.querySelector('summary .font-medium')!.textContent)).toEqual(['Unit ranks', 'Quality', 'Offense', 'Defense', 'Form', 'Coaching', 'Defensive scheme'])
     expect(details.filter((d) => d.open)).toHaveLength(1)
     expect(details[0].open).toBe(true)
     expect(section.querySelectorAll('li')).toHaveLength(fixture.features.length)

@@ -8,8 +8,8 @@ export const PRESETS: Preset[] = [
   {
     id: 'offense-defense',
     chip: 'Offense vs defense',
-    x: 'strength.epa_off',
-    y: 'strength.epa_def',
+    x: 'unit.off',
+    y: 'unit.def',
     quadrants: ['Defense carries them', 'Good on both sides', 'Struggling both ways', 'Offense carries them'],
   },
   {
@@ -33,16 +33,16 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'pass-rush-offense',
-    chip: 'Passing vs rushing offense',
-    x: 'strength.epa_pass_off',
-    y: 'strength.epa_rush_off',
+    chip: 'Passing vs running offense',
+    x: 'unit.pass_off',
+    y: 'unit.run_off',
     quadrants: ['Run game carries it', 'Move it both ways', 'Stalled both ways', 'Passing carries it'],
   },
   {
     id: 'pass-rush-defense',
     chip: 'Pass vs run defense',
-    x: 'strength.epa_pass_def',
-    y: 'strength.epa_rush_def',
+    x: 'unit.pass_def',
+    y: 'unit.run_def',
     quadrants: ['Stop the run only', 'Stop both', 'Stop neither', 'Stop the pass only'],
   },
   {

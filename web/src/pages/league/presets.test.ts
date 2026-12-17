@@ -19,7 +19,7 @@ describe('presets', () => {
   })
 
   it('finds a preset by its pair, in order', () => {
-    expect(presetFor('strength.epa_off', 'strength.epa_def')?.id).toBe('offense-defense')
-    expect(presetFor('strength.epa_def', 'strength.epa_off')).toBeUndefined()
+    expect(presetFor('unit.off', 'unit.def')?.id).toBe('offense-defense')
+    expect(presetFor('unit.def', 'unit.off')).toBeUndefined()
   })
 })

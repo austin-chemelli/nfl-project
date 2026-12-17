@@ -9,6 +9,7 @@ import { fmtProb, winsRange } from '../league/playoffs'
 import { Spark } from '../league/Spark'
 import { hasSpark } from '../league/context'
 import { TeamLately } from './Lately'
+import { UNITS, adjustedText, partsText, scheduleText } from '../../lib/units'
 import { extremes, pctOf, standing, type Extreme, type Standing } from './overview'
 
 function Section({ title, lede, help, children }: { title: string; lede?: ReactNode; help?: string; children: ReactNode }) {
@@ -114,6 +115,41 @@ function Group({ title, rows, team }: { title: string; rows: Extreme[]; team: Te
   )
 }
 
+/** M36: each unit's one rank, its three parts, the figure against average opponents and the schedule when it stands out. */
+function Units({ team, file }: { team: TeamsFile['teams'][string]; file: TeamsFile }) {
+  const rows = UNITS.flatMap((m) => (team.units?.[m.id] ? [{ m, u: team.units[m.id] }] : []))
+  if (rows.length === 0) return null
+  const last = file.units_basis === 'last_season'
+  return (
+    <Section
+      title="Units"
+      lede={last ? 'Last season, until this season has three games.' : `Ranks among ${rows[0].u.of} teams going into Week ${file.week}.`}
+      help="One rank per unit, the same on every page: expected points per play (half), success rate and explosive plays (a quarter each), garbage time left out. Not adjusted for opponents; the figure against average opponents is shown beside it."
+    >
+      <ul aria-label="Unit ranks" className="m-0 grid list-none gap-x-6 p-0 md:grid-cols-2">
+        {rows.map(({ m, u }) => {
+          const sched = scheduleText(u, m.faced)
+          const adj = adjustedText(u)
+          const pos = `${Math.min(100, Math.max(0, 100 * (u.of > 1 ? 1 - (u.rank - 1) / (u.of - 1) : 1)))}%`
+          return (
+            <li key={m.id} className="min-w-0 py-1.5" data-testid={`unit-${m.id}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="min-w-0 text-ink">{m.label}</span>
+                <strong className="tabular font-medium text-ink">{ordinal(u.rank)} of {u.of}</strong>
+              </div>
+              <div aria-hidden className="relative mt-1 h-1.5 rounded-full bg-[var(--band)]">
+                <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: pos, background: 'var(--team-home)' }} />
+              </div>
+              <p className="m-0 mt-1 text-[12px] text-ink-2">{partsText(u, m.def)}</p>
+              {(adj || sched) && <p className="m-0 text-[12px] text-ink-3">{[adj, sched].filter(Boolean).join(' · ')}</p>}
+            </li>
+          )
+        })}
+      </ul>
+    </Section>
+  )
+}
+
 /** M18.3. `league` and `similar` are undefined when those files are missing: their sections drop. */
 export function Overview({ code, teams, league, similar, form }: { code: string; teams?: TeamsFile; league?: LeagueFile; similar?: SimilarFile; form?: TeamForm | null }) {
   const stand = league ? standing(league, code) : null
@@ -128,6 +164,7 @@ export function Overview({ code, teams, league, similar, form }: { code: string;
         </Section>
       )}
       <TeamLately form={form} />
+      {team && teams && <Units team={team} file={teams} />}
       {team && ex && (ex.best.length > 0 || ex.worst.length > 0) && (
         <Section
           title="Best and worst"

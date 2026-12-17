@@ -205,6 +205,11 @@ export function MatchupsSection({ g, meta }: { g: Game; meta: Meta }) {
               <>
                 <h4 className="mb-1 mt-4 text-[12px] font-semibold text-ink-2">Who's stronger where</h4>
                 <FaceOff rows={side.face_off} offense={side.offense} defense={side.defense} colorOf={colorOf} />
+                {side.schedule.length > 0 && (
+                  <ul className="m-0 mt-2 list-none p-0 text-[12.5px] text-ink-2" data-testid="schedule-notes">
+                    {side.schedule.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                )}
               </>
             )}
             <h4 className="mb-1 mt-4 text-[12px] font-semibold text-ink-2">
