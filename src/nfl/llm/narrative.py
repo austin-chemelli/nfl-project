@@ -127,12 +127,13 @@ NewKind = Literal[
 
 
 class NewItem(BaseModel):
-    """One thing new this week (v4): what changed and why it matters against this opponent."""
+    """One thing new this week (v4): what changed, and why it matters against this opponent when
+    that isn't obvious from the text."""
 
     team: str | None = None  # abbreviation, or None for the game
     kind: NewKind
     text: str = Field(min_length=10, max_length=240)
-    why: str = Field(min_length=10, max_length=240)  # why it matters for this game
+    why: str | None = Field(default=None, min_length=10, max_length=160)  # only when not obvious
     impact: int = Field(ge=-2, le=2)  # for `team`: −2 hurts a lot … +2 helps a lot; 0 for the game
     source_url: HttpUrl
 
@@ -431,7 +432,7 @@ def example() -> dict:
                 "team": "BAL",
                 "kind": "lineup",
                 "text": "Example: the starting left tackle moves to right tackle; a rookie starts on the left.",
-                "why": "Example: Buffalo's best pass rusher lines up over the left tackle.",
+                "why": "Example: Buffalo's pass rush is among the best.",
                 "impact": -1,
                 "source_url": "https://www.example.com/article",
             },

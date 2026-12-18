@@ -331,7 +331,10 @@ def apply(rec: dict, ctx: Context) -> tuple[dict, Counter, list]:
             or _text_issue(
                 n["text"], team, ctx, strict=n["kind"] in STRICT, line_ok=False, urls=[url]
             )
-            or _text_issue(n["why"], team, ctx, strict=False, line_ok=False, urls=[url])
+            or (
+                n.get("why")
+                and _text_issue(n["why"], team, ctx, strict=False, line_ok=False, urls=[url])
+            )
         )
         if not (why and gone("new", team, why, n["text"])):
             new.append(n)

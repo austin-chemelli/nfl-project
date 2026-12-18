@@ -410,3 +410,24 @@ def test_the_brief_reads_only_earlier_weeks(tmp_path):
     assert set(b["BUF"]["units"]) <= set(brief.UNITS)  # BUF itself has no plays: no standings
     u = brief.unit_standing(plays, 8, "CLE31")
     assert u == {"pass offense": "among the best"}  # week 3's EPA, not week 8's −100
+
+
+def test_the_brief_lists_regular_starters_from_earlier_weeks_only():
+    from nfl.llm import brief
+
+    rows = []
+    for week in (1, 2, 3, 4, 5):
+        rows += [  # the starter plays every game; the part-timer once at 70%+; week 5 is this week
+            {"week": week, "team": "BUF", "player": "Starter", "position": "T",
+             "offense_pct": 1.0, "offense_snaps": 60.0, "defense_pct": 0.0, "defense_snaps": 0.0},
+            {"week": week, "team": "BUF", "player": "Part Timer", "position": "WR",
+             "offense_pct": 0.9 if week == 4 else 0.3, "offense_snaps": 20.0,
+             "defense_pct": 0.0, "defense_snaps": 0.0},
+            {"week": week, "team": "BUF", "player": "Future", "position": "CB",
+             "offense_pct": 0.0, "offense_snaps": 0.0,
+             "defense_pct": 1.0 if week == 5 else 0.0, "defense_snaps": 60.0},
+        ]  # fmt: skip
+    snaps = pl.DataFrame(rows * 2)  # duplicated snapshots count once
+    s = brief.starters(snaps, 5, "BUF")
+    assert s == {"offense": ["Starter (T)"], "defense": []}
+    assert brief.starters(snaps, 5, "BAL") == {}

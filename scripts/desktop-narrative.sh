@@ -129,8 +129,8 @@ wk=$(printf '%02d' "$week")
 if [ "$dry" = 0 ]; then  # the projected QB in the research input is the depth chart's QB1
   gcloud storage rsync -r "$BUCKET/curated/depth_charts/season=$season" "data/curated/depth_charts/season=$season" -q ||
     log WARNING "could not download curated/depth_charts: the research gets the schedule's QB names"
-  # the brief (nfl.llm.brief, M38): this week's injury report and the season's plays
-  for t in injuries plays; do
+  # the brief (nfl.llm.brief, M38): this week's injury report, the season's plays and snap counts
+  for t in injuries plays snap_counts; do
     gcloud storage rsync -r "$BUCKET/curated/$t/season=$season" "data/curated/$t/season=$season" -q ||
       log WARNING "could not download curated/$t: the research brief leaves it out"
   done

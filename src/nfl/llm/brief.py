@@ -7,6 +7,8 @@ what is *different this week* and why it matters against this opponent:
 
 - the record, the last three results and who started at quarterback in the last game;
 - the official injury report as code last read it, and the reserve lists (IR, PUP, ...);
+- each team's regular starters (70%+ of snaps in at least half of its last four games), so the
+  session can tell a starter's absence from a reserve's;
 - where each unit stands this season, as words ("among the best", "among the worst"), from opponent-unadjusted EPA
   per play on the plays before this week: a pointer for where to look, never a number to quote.
 
@@ -123,15 +125,37 @@ def reserve_list(ros: pl.DataFrame, week: int, team: str) -> list[str]:
     return [f"{n} ({p})" for n, p in r.sort("position", "full_name").select("full_name", "position").iter_rows()]  # fmt: skip
 
 
+def starters(snaps: pl.DataFrame, week: int, team: str, games: int = 4, share: float = 0.7) -> dict[str, list[str]]:  # fmt: skip
+    """{'offense': ['Name (POS)', ...], 'defense': [...]}: players at `share`+ of the unit's snaps in
+    at least half of the team's last `games` games before `week`, most snaps first."""
+    s = snaps.filter((pl.col("week") < week) & (pl.col("team") == team))
+    if s.is_empty():
+        return {}
+    weeks = sorted(s["week"].unique().to_list())[-games:]
+    s = s.filter(pl.col("week").is_in(weeks)).unique(["week", "player", "position"])
+    out = {}
+    for unit in ("offense", "defense"):
+        k = (
+            s.filter(pl.col(f"{unit}_pct") >= share)
+            .group_by("player", "position")
+            .agg(pl.len().alias("n"), pl.col(f"{unit}_snaps").sum().alias("snaps"))
+            .filter(pl.col("n") * 2 >= len(weeks))
+            .sort("snaps", "player", descending=[True, False])
+        )
+        out[unit] = [f"{p} ({pos})" for p, pos in k.select("player", "position").iter_rows()]
+    return out
+
+
 def build(paths: Paths, season: int, week: int, home: str, away: str) -> dict:
     """The brief for one game: {team: {record, last_results, injury_report, reserve_list,
-    last_game_qb, units}}."""
+    last_game_qb, starters, units}}."""
     from nfl.features.store import games_frame
 
     games = games_frame(paths)
     plays = _read(paths.curated / "plays" / f"season={season}")
     inj = _read(paths.curated / "injuries" / f"season={season}")
     ros = _read(paths.curated / "rosters_weekly" / f"season={season}")
+    snaps = _read(paths.curated / "snap_counts" / f"season={season}")
     out = {}
     for team in (away, home):
         rec, last = results(games, season, week, team)
@@ -141,6 +165,7 @@ def build(paths: Paths, season: int, week: int, home: str, away: str) -> dict:
             "injury_report": injury_report(inj, week, team) if inj is not None else None,
             "reserve_list": reserve_list(ros, week, team) if ros is not None else None,
             "last_game_qb": last_starter(plays, week, team) if plays is not None else None,
+            "starters": starters(snaps, week, team) if snaps is not None else {},
             "units": unit_standing(plays, week, team) if plays is not None else {},
         }
     return out
