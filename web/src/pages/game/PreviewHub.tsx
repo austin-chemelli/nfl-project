@@ -12,6 +12,8 @@ import { AttackColumn } from '../../components/HowTheyAttack'
 import { BackupRow, ClaimCard } from '../../components/PlayerAnalysis'
 import { sortBackups } from '../../lib/playerAnalysis'
 import { Section } from '../../components/ui'
+import { SplitNotes } from '../../components/SplitNotes'
+import { gameSplits, notesFor } from '../../lib/statSplits'
 import type { Game, HealthStarter, Meta, Narrative } from '../../data/contract'
 import { fmtUnit, spreadLabel } from '../../lib/format'
 import { MatchupBand } from '../../charts/MatchupBand'
@@ -163,7 +165,10 @@ export function KeyAbsences({ g }: { g: Game }) {
       .filter((x): x is { s: HealthStarter; words: string } => x.words != null)
       .sort((a, b) => a.s.p_play - b.s.p_play)
     const notes = rows.map(({ s }) => ({ s, note: doubtNote(t, s) })).filter((x): x is { s: HealthStarter; note: string } => x.note != null)
-    return { team, rows, notes, known: h != null }
+    // M37: who got the ball when a key receiver or back listed here sat before
+    const ids = new Set(rows.map(({ s }) => s.gsis_id))
+    const usage = gameSplits(g).filter(({ s }) => s.kind === 'usage' && s.team === team && s.player_id != null && ids.has(s.player_id))
+    return { team, rows, notes, usage, known: h != null }
   })
   if (!sides.some((x) => x.known)) return null
   return (
@@ -173,7 +178,7 @@ export function KeyAbsences({ g }: { g: Game }) {
       aside={<More tab="health">Health</More>}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="key-absences">
-        {sides.map(({ team, rows, notes, known }) => (
+        {sides.map(({ team, rows, notes, usage, known }) => (
           <div key={team} className="min-w-0" data-testid={`absences-${team}`}>
             <h4 className="m-0 mb-1.5 flex items-center gap-2 text-[14px] font-semibold">
               <span className="inline-block h-3 w-3 rounded-sm" style={{ background: colorFor(g)(team) }} />
@@ -198,6 +203,7 @@ export function KeyAbsences({ g }: { g: Game }) {
                 ))}
               </ul>
             )}
+            <SplitNotes notes={usage} testid={`absence-usage-${team}`} />
           </div>
         ))}
       </div>
@@ -391,6 +397,7 @@ export function TapeTeaser({ g, meta }: { g: Game; meta: Meta }) {
           lo: r.band!.lo, q1: r.band!.q1, med: r.band!.med, q3: r.band!.q3, hi: r.band!.hi, stands: r.band!.stands, flip: r.band!.flip,
         }))}
       />
+      <SplitNotes notes={notesFor(g, rows.map((r) => r.feature))} testid="teaser-splits" />
     </Card>
   )
 }

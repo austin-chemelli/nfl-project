@@ -51,6 +51,28 @@ shows that line with "Watch for Lamar Jackson's return (on injured reserve)" and
 The Rams (2-4, then 5-1 since Week 7, deserved margin +3 to +11 a game) get the record line; a team
 whose recent games look like its season, like Green Bay, shows nothing.
 
+## Splits next to the numbers
+
+Since 2026-12-17 a few numbers on the game page carry a second line when a smaller, targeted sample
+says something different. Only three kinds, because history says the rest is noise:
+
+| Split | Where | Shown when | What history says |
+|---|---|---|---|
+| This game's quarterback | under Pass offense (or Offense) in the tale of the tape | the season number sits far from this starter's level | 60-73% of such gaps carried |
+| Last four games | under the matching tape row | the gap is 2.5 times the league's usual spread (6-10 teams a week) | they carried nothing beyond the season number (1,158 cases) |
+| Who got the ball when he sat | Key absences, and the team's Players tab | a key receiver, tight end or back is out or in doubt, and a teammate's targets (touches, for a back) moved by 3+ a game over 2+ games he missed | 63% of the shift showed again the next time he sat, 82% the same way (374 cases) |
+
+A team's numbers "without" a key lineman, pass rusher or cornerback are never shown: across
+2016-2025 the gap lasted just as much in later games he played as in games he missed, so it was
+timing, not the player.
+
+**An example (going into Week 15, 2026).** BAL @ PIT: under Pass offense, "PIT without Aaron Rodgers
+(3 games since Week 12): +0.11 EPA a dropback; −0.03 in his 10", and under Rush offense "PIT last 4
+games: −0.25 EPA a rush; −0.02 for the season", labeled that gaps like it didn't last. DET @ MIN:
+under Key absences, T.J. Hockenson (did not practice), "When T.J. Hockenson sat (2 games): Gavin
+Bartholomew 5.0 targets a game, 1.8 in the 4 games they played together". CHI @ BUF shows none.
+The splits come from `src/nfl/stat_splits.py`; labels from `marts/derived/stat_splits_history.json`.
+
 **Where it lives.** `src/nfl/trends.py` and the SQL model `team_phase_week`; `nfl site` writes
 `site/trends.json` and a `form` block on each team file and upcoming game file. The history labels
 are measured once into `marts/derived/trends_history.json`.

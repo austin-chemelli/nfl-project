@@ -10,6 +10,7 @@ import { KIND_LABEL, formValue, lately, sortBackups } from '../../lib/playerAnal
 import type { PlayerForm, TeamFile } from '../../data/contract'
 import { LEADER_CATEGORIES } from '../../lib/players'
 import { Block } from './Block'
+import { SplitNotes } from '../../components/SplitNotes'
 import { Health } from './Health'
 import { Leaders } from './Leaders'
 
@@ -59,6 +60,7 @@ function FormTable({ form }: { form: PlayerForm[] }) {
 
 export function Players({ file }: { file: TeamFile }) {
   const a = file.analysis
+  const usage = (file.splits ?? []).filter((s) => s.kind === 'usage') // M37
   const leaders = file.leaders && LEADER_CATEGORIES.some((c) => file.leaders?.[c.id]?.length) ? file.leaders : null
   return (
     <div className="flex flex-col gap-8">
@@ -91,6 +93,11 @@ export function Players({ file }: { file: TeamFile }) {
               <BackupRow key={b.slot} b={b} />
             ))}
           </ul>
+        </Block>
+      )}
+      {usage.length > 0 && (
+        <Block title="Who got the ball when he sat" line="For a key receiver, tight end or back out or in doubt this week: the teammates whose targets (touches, for a back) moved by 3 or more a game in the games he missed.">
+          <SplitNotes notes={usage.map((s) => ({ s, color: 'var(--accent)' }))} testid="team-usage" />
         </Block>
       )}
       {file.health && <Health file={file} />}

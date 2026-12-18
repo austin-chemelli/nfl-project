@@ -718,3 +718,13 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 - **M35.3 Names.** "The model" everywhere in the web; the site's display name "NFL Forecasts" (title, og tags, nav, page titles); new recap sentences say "The model gave…".
 - **M35.4 Record.** The tracker and the README scorecard (`nfl readme`) list the model, the market, Elo and home 57%, with one line saying the personas still lock and grade, linking to Build.
 - **M35.5 Docs.** ADR 0039 (amends 0004 and 0018), CLAUDE.md's "What this is", Method page, README prose, `docs/site.md`, Guide pages `how-a-prediction-is-made.md` and `keeping-score.md`.
+
+## M37: Stat splits (Austin, 2026-12-17; track `stat-splits`)
+
+Plan and history: `.notes/hub/plans/stat-splits.md`. Beside a team's season number, the same number over a targeted smaller sample, only where it clearly differs and history backs reading it ("i dont want this to be everywhere", 2026-12-10). Context only: nothing reaches a feature, a line or the lock. One PR on `main`.
+
+- **M37.1 Study.** *Done 2026-12-17.* Last 4 games vs season (team phases), team play with/without a key non-QB player, teammates' usage with/without a key WR/TE/RB; only the quarterback and usage splits carry. Austin's decisions: quarterback, usage and large last-4 gaps (labeled as not lasting); game page and team Players tab; usage at 3+ a game over 2+ games without.
+- **M37.2 `src/nfl/stat_splits.py`.** Quarterback lines from Recent form's story (shown when the season number sits half the league's spread from this game's starter's level), last-4 lines at 2.5 times the league's spread (two a team at most), usage lines for key WR/TE/RB out or in doubt; history labels in `marts/derived/stat_splits_history.json` (built on first use). Point-in-time test.
+- **M37.3 Site data.** Game `splits` (upcoming games of the coming week), team file `splits`. Additive.
+- **M37.4 Pages.** Notes under the tale of the tape's rows (the Preview teaser and the full tab), who got the ball under Key absences, "Who got the ball when he sat" on the team Players tab.
+- **M37.5 Close.** Guide (`docs/guide/recent-form.md`), journal, state.
