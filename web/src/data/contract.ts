@@ -131,6 +131,8 @@ export const Meta = z.looseObject({
   // the situation registry (ADR 0028): labels and one-sentence definitions; older files lack it
   split_defs: z.record(z.string(), z.looseObject({ label: z.string(), definition: z.string(), chooser: z.enum(['offense', 'defense', 'neither']), no_edge: z.string().default('') })).default({}),
   custom: CustomMeta.nullable().default(null),
+  // M38: the news adjustment's live record, for the game's news line; older files lack it
+  news_record: z.looseObject({ games: num, moved: num, better: num.optional(), worse: num.optional() }).nullable().default(null),
 })
 
 // --------------------------------------------------------------------------------------- slate
@@ -377,12 +379,16 @@ export const GameRow = z.looseObject({
   composites: Composites.nullable().default(null),
 })
 
+// This Week's "What changed this week" (M38): the week's biggest research items across games
+export const LeagueNew = z.looseObject({ game_id: z.string(), team: z.string(), kind: z.string(), text: z.string(), impact: num, source_url: z.string() })
+export type LeagueNew = z.infer<typeof LeagueNew>
 export const Slate = z.looseObject({
   schema_version: z.string(),
   season: num,
   week: num,
   generated_at: z.string(),
   games: z.array(GameRow),
+  whats_new: z.array(LeagueNew).default([]),
 })
 
 // ---------------------------------------------------------------------------------------- game
@@ -427,6 +433,7 @@ export const SchemeTrend = z.looseObject({
 export const TeamNarrative = z.looseObject({
   team: z.string(),
   qb_status: num,
+  qb_unconfirmed: z.boolean().optional(), // v4: the research couldn't confirm the starter; counted as 0
   qb_name: nstr,
   injury_impact: num,
   key_absences: z.array(z.string()),
@@ -440,6 +447,16 @@ export const TeamNarrative = z.looseObject({
   notes: z.array(Note).default([]),
   scheme_trends: z.array(SchemeTrend).default([]),
 })
+// v4 (M38): the few things new this week, most important first; `why` only when not obvious
+export const NewItem = z.looseObject({
+  team: nstr,
+  kind: z.string(),
+  text: z.string(),
+  why: nstr.optional(),
+  impact: num,
+  source_url: Url,
+})
+export type NewItem = z.infer<typeof NewItem>
 export const Narrative = z.looseObject({
   schema_version: z.string(),
   game_id: z.string(),
@@ -453,6 +470,7 @@ export const Narrative = z.looseObject({
   upset_buzz: num,
   weather_concern: num,
   consensus_narrative: z.string(),
+  whats_new: z.array(NewItem).optional(), // absent before schema v4: the page falls back to notes
   matchup_notes: z.array(z.looseObject({ text: z.string(), support: num, sources: z.array(Url) })).default([]),
   claims: z.array(
     z.looseObject({
@@ -1147,6 +1165,8 @@ export const NewsEffect = z.looseObject({
   moved: num,
   mean_abs_pts: nnum,
   delta_log_loss: nnum, // negative = the news helped
+  better: num.optional(), // M38: moved games the news scored better / worse on
+  worse: num.optional(),
   lo: nnum,
   hi: nnum,
 })

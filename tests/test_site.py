@@ -694,7 +694,32 @@ def test_news_effect_compares_live_student_rows_with_the_twin():
     ]
     e = site.news_effect(pl.DataFrame(rows))
     assert (e["games"], e["moved"], e["mean_abs_pts"]) == (10, 4, 1.0)
+    assert (e["better"], e["worse"]) == (4, 0)  # M38: the news line's record
     assert e["delta_log_loss"] == pytest.approx(-0.02)  # 4 games better by 0.05 over 10
     assert e["lo"] <= e["delta_log_loss"] <= e["hi"]
     assert site.news_effect(pl.DataFrame()) is None
     assert site.news_effect(pl.DataFrame([r for r in rows if r["model_id"] == "student"])) is None
+
+
+def test_league_news_keeps_the_weeks_biggest_items_one_per_team():
+    from types import SimpleNamespace as NS
+
+    def it(team, kind, impact, text):
+        return NS(team=team, kind=kind, impact=impact, text=text, source_url="https://e.com/a")
+
+    narr = {
+        "g1": NS(whats_new=[it("JAX", "qb", -2, "Lawrence out; Ewers starts."),
+                            it("JAX", "injury", -2, "Second JAX item: one per team."),
+                            it(None, "stakes", 0, "A win clinches the division."),
+                            it("HOU", "injury", -1, "A role player is out.")]),
+        "g2": NS(whats_new=[it("DET", "lineup", -2, "Both tackles out."),
+                            it("MIN", "coaching", 0, "New play-caller.")]),
+        "g3": NS(),  # an older record: no whats_new
+    }  # fmt: skip
+    wk = pl.DataFrame({"game_id": ["g2", "g1", "g3"], "kickoff_utc": [2, 1, 3]})
+    out = site.league_news(wk, narr)
+    assert [(x["game_id"], x["team"]) for x in out] == [("g1", "JAX"), ("g2", "DET"), ("g2", "MIN")]
+    assert (
+        out[0]["text"] == "Lawrence out; Ewers starts."
+        and out[0]["source_url"] == "https://e.com/a"
+    )

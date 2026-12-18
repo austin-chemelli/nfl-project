@@ -14,7 +14,7 @@ import { sortBackups } from '../../lib/playerAnalysis'
 import { Section } from '../../components/ui'
 import { SplitNotes } from '../../components/SplitNotes'
 import { gameSplits, notesFor } from '../../lib/statSplits'
-import type { Game, HealthStarter, Meta, Narrative } from '../../data/contract'
+import type { Game, HealthStarter, Meta, Narrative, NewItem } from '../../data/contract'
 import { fmtUnit, spreadLabel } from '../../lib/format'
 import { MatchupBand } from '../../charts/MatchupBand'
 import { dayOf, doubtNote, outsideModel, type LiveBar, firstSentences, impactMarker, QB_STATUS, sortMatchupNotes, sortNotes, tape } from './helpers'
@@ -231,9 +231,7 @@ const NOTES_PER_TEAM = 3
  * form, scheme, coaching and the rest. The QB flag stays only when Key absences doesn't list him. */
 function TeamNews({ g, team, t }: { g: Game; team: string; t: Narrative['home'] | null }) {
   const notes = t ? sortNotes(t.notes).filter((n) => n.impact !== 0 && n.kind !== 'injury').slice(0, NOTES_PER_TEAM) : []
-  const h = team === g.home ? g.health?.home : g.health?.away
-  const qbListed = (h?.starters ?? []).some((s) => s.key && s.slot.startsWith('QB') && absenceWords(s, g.week) != null)
-  const qbFlag = t && t.qb_status > 0 && !qbListed ? `${t.qb_name ?? 'QB'}: ${QB_STATUS[t.qb_status] ?? t.qb_status}` : null
+  const qbFlag = t && t.qb_status > 0 && !qbListed(g, team) ? `${t.qb_name ?? 'QB'}: ${QB_STATUS[t.qb_status] ?? t.qb_status}` : null
   return (
     <div data-testid={`news-${team}`} className="min-w-0">
       <h4 className="m-0 mb-1.5 flex items-center gap-2 text-[14px] font-semibold">
@@ -261,6 +259,58 @@ function TeamNews({ g, team, t }: { g: Game; team: string; t: Narrative['home'] 
   )
 }
 
+const NEW_ITEMS = 4
+
+/** A starter at quarterback Key absences already lists (so the news needn't flag him again). */
+function qbListed(g: Game, team: string): boolean {
+  const h = team === g.home ? g.health?.home : g.health?.away
+  return (h?.starters ?? []).some((s) => s.key && s.slot.startsWith('QB') && absenceWords(s, g.week) != null)
+}
+
+/** A v4 record's headline (M38): the few things new this week across both teams, most important
+ * first, each one line, with why it matters only when that isn't obvious. The amber flag is kept for
+ * a backup quarterback the list and Key absences don't already name. */
+function WhatsNew({ g, items }: { g: Game; items: NewItem[] }) {
+  const n = g.narrative
+  const color = colorFor(g)
+  const flags = n
+    ? [n.away, n.home].filter((t) => t.qb_status >= 2 && !t.qb_unconfirmed && !qbListed(g, t.team) && !items.some((i) => i.kind === 'qb' && i.team === t.team))
+    : []
+  return (
+    <div data-testid="whats-new" className="flex flex-col gap-2">
+      {flags.map((t) => (
+        <p key={t.team} className="m-0 text-[13px] font-medium text-[var(--warning)]">
+          {t.team} {t.qb_name ?? 'QB'}: backup expected to start
+        </p>
+      ))}
+      {items.length === 0 ? (
+        <p className="m-0 text-[13px] text-ink-3">Nothing new beyond the injury report this week.</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {items.slice(0, NEW_ITEMS).map((i) => {
+            const m = impactMarker(i.impact)
+            return (
+              <li key={i.text} className="grid grid-cols-[1.5rem_3rem_minmax(0,1fr)] items-baseline gap-x-1 text-[13.5px] leading-snug">
+                <span aria-label={m.words} className="whitespace-nowrap font-medium" style={{ color: i.impact > 0 ? 'var(--good)' : i.impact < 0 ? 'var(--critical)' : 'var(--text-muted)' }}>
+                  {i.impact === 0 ? '•' : m.arrows}
+                </span>
+                <span className="flex items-center gap-1.5 text-[12.5px] font-semibold">
+                  {i.team && <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: color(i.team) }} />}
+                  {i.team ?? 'Game'}
+                </span>
+                <span>
+                  {i.text}
+                  {i.why && <span className="mt-0.5 block text-[12.5px] text-ink-3">{i.why}</span>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** "51% of bets on GB", "media warmer on GB", "more hype around CAR": a reading the model doesn't weigh, in a few words. */
 const outsideWords = (b: LiveBar): string => {
   if (b.feature === 'narrative.public_bet_pct_home') return `${b.text?.replace(/^(\d+%) on/, '$1 of bets on')}`
@@ -278,15 +328,19 @@ export function NewsSection({ g, meta }: { g: Game; meta: Meta }) {
   return (
     <Section
       title="Key news"
-      help="The notes from this week's research that matter most for each team (▲ helps, ▼ hurts), injuries aside: those are under Key absences, and the full report is on the Health tab. The week's research, with every source, is on the News tab."
+      help="What is new this week for either team, most important first (▲ helps, ▼ hurts the team named): a change at quarterback, a starter out or back, a coaching change, what is at stake. The injury report itself is under Key absences and on the Health tab; the week's research, with every source, is on the News tab."
       aside={<span className="flex gap-3"><More tab="health">Health</More><More tab="news">News and sources</More></span>}
     >
       <div data-testid="teaser-news" className="flex flex-col gap-3">
         {n?.consensus_narrative && <p className="m-0 max-w-3xl text-[14px]">{firstSentences(n.consensus_narrative, 2)}</p>}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TeamNews g={g} team={g.away} t={n?.away ?? null} />
-          <TeamNews g={g} team={g.home} t={n?.home ?? null} />
-        </div>
+        {n?.whats_new ? (
+          <WhatsNew g={g} items={n.whats_new} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TeamNews g={g} team={g.away} t={n?.away ?? null} />
+            <TeamNews g={g} team={g.home} t={n?.home ?? null} />
+          </div>
+        )}
         {top && (
           <p className="m-0 max-w-3xl border-l-[3px] border-line pl-3 text-[13px] text-ink-2">
             <span className="font-medium text-ink">The most-cited matchup:</span> {top.text}
