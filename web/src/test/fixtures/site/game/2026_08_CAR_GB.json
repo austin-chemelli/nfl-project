@@ -3132,7 +3132,8 @@
       "n_teams": 32,
       "edge": "offense"
      }
-    ]
+    ],
+    "schedule": []
    },
    {
     "offense": "CAR",
@@ -3381,6 +3382,10 @@
       "n_teams": 32,
       "edge": "defense"
      }
+    ],
+    "schedule": [
+     "CAR's passing offense (12th) has faced the 2nd-toughest pass defenses so far; against average opponents it ranks 5th.",
+     "GB's run defense (17th) has faced the 3rd-toughest run games so far; against average opponents it ranks 13th."
     ]
    }
   ],

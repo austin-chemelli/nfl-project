@@ -719,6 +719,30 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 - **M35.4 Record.** The tracker and the README scorecard (`nfl readme`) list the model, the market, Elo and home 57%, with one line saying the personas still lock and grade, linking to Build.
 - **M35.5 Docs.** ADR 0039 (amends 0004 and 0018), CLAUDE.md's "What this is", Method page, README prose, `docs/site.md`, Guide pages `how-a-prediction-is-made.md` and `keeping-score.md`.
 
+## M36: Unit rankings (Austin, 2026-12-17; track `unit-rankings`)
+
+*Done 2026-12-17 (#90).*
+
+Plan: `.notes/hub/plans/unit-rankings.md` (accepted 2026-12-17). Austin: are the "x/32" unit ranks pure yardage or volume? Audit found none use yardage, but the game page's face-off and the League/team pages ranked the same unit two different ways (SEA pass defense 14th vs 2nd; NYG run defense 4th vs 28th), and the face-off's measure was thin (plays at 20-80% win probability, each game weighted equally, the run game on success rate alone; explosives, sacks and turnovers per game). Display only: no model, feature, registry or lock change. One PR on `main`.
+
+- **M36.1 SQL model `unit_game`.** One row per game and team: the offense's sums (EPA, success, explosive plays; all, pass, run, early downs) at win probability 10-90%, and sacks, dropbacks, giveaways, third downs, red-zone trips and special-teams EPA over every play. Leakage test.
+- **M36.2 `src/nfl/units.py`.** The unit rank: EPA per play 50%, success rate 25%, explosive-play rate 25%, each on the league's spread, pooled over the season's plays before the game; `score` 50 + 10 z; from Week 4 (before that, last season). Beside it, not in it (Austin's decisions 1 and 2): EPA per play against average opponents with its rank, and the schedule's toughness rank. Decision check: first half against second half, 2016-2025, the blend is best or tied on all four pass/run units.
+- **M36.3 Every rank from it.** `paths.team_ranks` (the game's "Who's stronger where", the Preview's edge cards and levers, the matchup lede) reads `unit_game`: Passing and Running are the unit ranks, the other rows per play (explosives per play, sacks per dropback, giveaways per play, pooled third-down and red-zone rates). Game `matchups.sides[].schedule`: a sentence when a unit's schedule is among the five toughest or easiest. `teams.json`: six `unit.*` measures (group "Unit ranks") with each team's `units` (parts, ranks, adjusted, schedule) and `units_basis`; the model's whole-unit inputs (`strength.epa_*`, `success_*`) keep their values but lose their rank (decision 3).
+- **M36.4 Pages.** League presets (offense vs defense, pass vs run on both sides) and the rank table use the unit measures (hover for the parts); the team Overview gets a Units section; the game's fine print says how the ranks are worked out.
+- **M36.5 Close.** Guide page `docs/guide/unit-ranks.md`, journal, state.
+
+## M37: Stat splits (Austin, 2026-12-17; track `stat-splits`)
+
+*Done 2026-12-17 (#89).*
+
+Plan and history: `.notes/hub/plans/stat-splits.md`. Beside a team's season number, the same number over a targeted smaller sample, only where it clearly differs and history backs reading it ("i dont want this to be everywhere", 2026-12-10). Context only: nothing reaches a feature, a line or the lock. One PR on `main`.
+
+- **M37.1 Study.** *Done 2026-12-17.* Last 4 games vs season (team phases), team play with/without a key non-QB player, teammates' usage with/without a key WR/TE/RB; only the quarterback and usage splits carry. Austin's decisions: quarterback, usage and large last-4 gaps (labeled as not lasting); game page and team Players tab; usage at 3+ a game over 2+ games without.
+- **M37.2 `src/nfl/stat_splits.py`.** Quarterback lines from Recent form's story (shown when the season number sits half the league's spread from this game's starter's level), last-4 lines at 2.5 times the league's spread (two a team at most), usage lines for key WR/TE/RB out or in doubt; history labels in `marts/derived/stat_splits_history.json` (built on first use). Point-in-time test.
+- **M37.3 Site data.** Game `splits` (upcoming games of the coming week), team file `splits`. Additive.
+- **M37.4 Pages.** Notes under the tale of the tape's rows (the Preview teaser and the full tab), who got the ball under Key absences, "Who got the ball when he sat" on the team Players tab.
+- **M37.5 Close.** Guide (`docs/guide/recent-form.md`), journal, state.
+
 ## M38: Key news (Austin, 2026-12-17; track `key-news`)
 
 Plan and findings: `.notes/hub/plans/key-news.md`. Austin: the Key news section and the narrative job "doesnt seem super impactful"; research first, then build what he picks. Hard limits: research only as headless Claude Code on the Max login (ADR 0030); any change to how news reaches the forecast is a model change (Austin's yes, a note to the master); code decides what is stored.

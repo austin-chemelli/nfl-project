@@ -4,6 +4,7 @@ import type { TeamFeature, TeamsFile } from '../../data/contract'
 import { teamInfo } from '../../lib/teams'
 import { firstSort, rankColumns, shadeFor, sortTeams, type RankSort } from './context'
 import { fmtValue } from './helpers'
+import { unitTitle } from '../../lib/units'
 
 /** Shade with a theme token at an opacity: the accent where a measure has a good direction, the neutral band where it has none. Never a team's brand color. */
 const shadeClass = (f: TeamFeature) =>
@@ -43,7 +44,7 @@ export function Ranks({ file }: { file: TeamsFile }) {
   const codes = sortTeams(file, sort)
   return (
     <DataTable summary="Show the ranks">
-      <p className="mb-2 text-ink-3">Click a heading to sort. Each cell is the value and its league rank. Where a measure has a good direction, 1 is the best and darker shading is a better rank; where it has none (such as Luck or Schedule strength), 1 is the highest and darker shading is higher.</p>
+      <p className="mb-2 text-ink-3">Click a heading to sort. Each cell is the value and its league rank. The unit ranks (Offense, Pass defense …) score 50 for the league's middle team; hover one for its parts. Where a measure has a good direction, 1 is the best and darker shading is a better rank; where it has none (such as Luck or Schedule strength), 1 is the highest and darker shading is higher.</p>
       <table className="w-full border-collapse text-[13px]">
         <caption className="sr-only">Every team on the starting-view measures</caption>
         <thead>
@@ -69,6 +70,7 @@ export function Ranks({ file }: { file: TeamsFile }) {
                     <td
                       key={f.id}
                       data-shade={shade ?? undefined}
+                      title={unitTitle(t, f.id)}
                       style={shade == null ? undefined : ({ '--shade': `${shade}%` } as CSSProperties)}
                       className={`${td} tabular whitespace-nowrap text-right ${shade == null ? '' : shadeClass(f)}`}
                     >

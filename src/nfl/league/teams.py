@@ -16,6 +16,7 @@ from datetime import datetime
 import numpy as np
 import polars as pl
 
+from nfl import units as U
 from nfl.features import store
 from nfl.features.groups import GROUPS
 from nfl.league.divisions import conference_of, division_of
@@ -30,6 +31,20 @@ EXCLUDE_PREFIXES = ("availability.", "narrative.")
 # Their sign is a forecasting prior, not a judgment of good or bad.
 NEUTRAL = {"strength.luck", "strength.sos"}
 VALUE_DECIMALS = 4
+# The model's inputs that measure a whole unit (M36): shown as values ("what the model reads"), never
+# ranked, so a unit has one rank on the site, its `unit.*` measure from nfl.units.
+UNRANKED = {
+    "strength.epa_off", "strength.epa_def", "strength.success_off", "strength.success_def",
+    "strength.epa_pass_off", "strength.epa_pass_def", "strength.epa_rush_off", "strength.epa_rush_def",
+    "strength.epa_early_off", "strength.epa_nongarbage_off", "strength.epa_off_adj",
+    "strength.epa_def_adj", "strength.epa_off_noto", "strength.epa_def_noto",
+}  # fmt: skip
+UNIT_GROUP, UNIT_GROUP_NAME = "units", "Unit ranks"
+UNIT_DESCRIPTION = (
+    "{label}: a blend of expected points per play (half), success rate and explosive-play rate (a "
+    "quarter each), this season's plays at win probability 10-90%. 50 is the league's middle team, "
+    "every 10 points one spread of teams; higher is better."
+)
 
 LATEST_SCHEMA = ["feature", "team", "value", "game_id", "kickoff_utc", "known_as_of"]
 
@@ -162,8 +177,15 @@ def _team_games(games: pl.DataFrame, cut: datetime, now: datetime) -> dict[str, 
     return out
 
 
-def teams_file(feats: pl.DataFrame, games: pl.DataFrame, now: datetime, week: int) -> dict | None:
-    """The teams.json object, or None when there are no team-level feature rows yet."""
+def teams_file(
+    feats: pl.DataFrame,
+    games: pl.DataFrame,
+    now: datetime,
+    week: int,
+    units: pl.DataFrame | None = None,
+) -> dict | None:
+    """The teams.json object, or None when there are no team-level feature rows yet. `units` is the
+    `unit_game` model: the unit ranks (M36) join as `unit.*` measures and each team's `units`."""
     latest = team_latest(feats, games, now)
     if latest.is_empty():
         return None
@@ -171,26 +193,55 @@ def teams_file(feats: pl.DataFrame, games: pl.DataFrame, now: datetime, week: in
     for feature, team, value in latest.select("feature", "team", "value").iter_rows():
         if conference_of(team):
             by_feature.setdefault(feature, {})[team] = round(float(value), VALUE_DECIMALS)
+    season = (
+        int(games["season"].max()) if "season" in games.columns and not games.is_empty() else None
+    )
+    utable, basis = unit_ranks(units, season, week)
 
     features, pct, rank = [], {}, {}
+    for u in U.UNITS:
+        fid = f"unit.{u.id}"
+        vals = {t: r[u.id].score for t, r in utable.items() if u.id in r and conference_of(t)}
+        if len(vals) < MIN_TEAMS:
+            continue
+        by_feature[fid] = vals
+        pct[fid], _ = _ranks(vals, "higher")
+        rank[fid] = {t: utable[t][u.id].rank for t in vals}
+        features.append(
+            _feature_row(
+                fid,
+                u.label,
+                u.label,
+                UNIT_DESCRIPTION.format(label=u.label),
+                "rating",
+                UNIT_GROUP,
+                UNIT_GROUP_NAME,
+                "higher",
+                vals,
+            )
+        )
     for group in GROUPS.values():
         for m in group.members:
             vals = by_feature.get(m.feature)
             if not vals or len(vals) < MIN_TEAMS or not _included(m.feature, group.id, m.unit):
                 continue
             better = _better(m.feature, m.sign, group.context_only)
-            pct[m.feature], rank[m.feature] = _ranks(vals, better)
-            arr = list(vals.values())
-            lo, q1, med, q3, hi = np.percentile(arr, (10, 25, 50, 75, 90))  # as `feature_bands`
+            pct[m.feature], r = _ranks(vals, better)
+            if m.feature not in UNRANKED or not utable:
+                rank[m.feature] = r
             features.append(
-                {"id": m.feature, "label": m.label, "short": m.short or m.label,
-                 "description": m.description, "unit": m.unit, "group": group.id,
-                 "group_name": group.name, "better": better, "n": len(vals),
-                 "mean": round(float(np.mean(arr)), VALUE_DECIMALS),
-                 "lo": round(float(lo), VALUE_DECIMALS), "q1": round(float(q1), VALUE_DECIMALS),
-                 "med": round(float(med), VALUE_DECIMALS), "q3": round(float(q3), VALUE_DECIMALS),
-                 "hi": round(float(hi), VALUE_DECIMALS)}
-            )  # fmt: skip
+                _feature_row(
+                    m.feature,
+                    m.label,
+                    m.short or m.label,
+                    m.description,
+                    m.unit,
+                    group.id,
+                    group.name,
+                    better,
+                    vals,
+                )
+            )
 
     if not features:
         return None
@@ -212,6 +263,7 @@ def teams_file(feats: pl.DataFrame, games: pl.DataFrame, now: datetime, week: in
             "values": {f["id"]: by_feature[f["id"]][code] for f in features if code in by_feature[f["id"]]},
             "pct": {f: p[code] for f, p in pct.items() if code in p},
             "rank": {f: r[code] for f, r in rank.items() if code in r},
+            **({"units": {u: _unit_dict(r) for u, r in utable[code].items()}} if code in utable else {}),
         }  # fmt: skip
     return {
         "schema_version": SCHEMA_VERSION,
@@ -221,4 +273,29 @@ def teams_file(feats: pl.DataFrame, games: pl.DataFrame, now: datetime, week: in
         "as_of": _ts(as_of),
         "features": features,
         "teams": teams,
+        "units_basis": basis if utable else None,
     }  # fmt: skip
+
+
+def unit_ranks(units: pl.DataFrame | None, season: int | None, week: int):
+    """(table, basis) for the page going into `week` (nfl.units.latest); ({}, None) without data."""
+    if units is None or units.is_empty() or season is None:
+        return {}, None
+    return U.latest(units, season, week)
+
+
+def _unit_dict(r: U.UnitRow) -> dict:
+    d = r.to_dict()
+    del d["team"], d["unit"]
+    return d
+
+
+def _feature_row(fid, label, short, description, unit, group, group_name, better, vals) -> dict:
+    arr = list(vals.values())
+    lo, q1, med, q3, hi = np.percentile(arr, (10, 25, 50, 75, 90))  # as `feature_bands`
+    return {"id": fid, "label": label, "short": short, "description": description, "unit": unit,
+            "group": group, "group_name": group_name, "better": better, "n": len(vals),
+            "mean": round(float(np.mean(arr)), VALUE_DECIMALS),
+            "lo": round(float(lo), VALUE_DECIMALS), "q1": round(float(q1), VALUE_DECIMALS),
+            "med": round(float(med), VALUE_DECIMALS), "q3": round(float(q3), VALUE_DECIMALS),
+            "hi": round(float(hi), VALUE_DECIMALS)}  # fmt: skip

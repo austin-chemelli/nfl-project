@@ -83,6 +83,7 @@ TABLES: tuple[Table, ...] = (
     Table("team_week", "derived", "SQL model: plays aggregated per season, week, game, team and side (off/def)"),
     Table("team_split_week", "derived", "SQL model: team_week split by situation (blitz, box, play action, down, field zone, opponent tier ...), with and without, per unit"),
     Table("team_phase_week", "derived", "SQL model: one row per team-game by phase (scrimmage, passing, rushing, sacks, turnovers, special teams, the starting QB), both sides; recent form (M34)"),
+    Table("unit_game", "derived", "SQL model: per game and team, the offense's sums the unit ranks pool (EPA, success, explosive plays by phase at win probability 10-90%; sacks, giveaways, third downs, red zone, special teams); M36"),
     Table("upset_conditions", "derived", "SQL model: per game and team, the role (dog/fav), size bucket and the five upset conditions met"),
 )  # fmt: skip
 

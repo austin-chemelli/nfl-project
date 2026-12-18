@@ -7,6 +7,8 @@ import { outLine } from '../../lib/health'
 import { HealthBoardView } from './HealthBoard'
 import { InjuryReport } from './InjuryReport'
 import { Help } from '../../components/Help'
+import { SplitNotes } from '../../components/SplitNotes'
+import { notesFor } from '../../lib/statSplits'
 import { Card, DataTable, Section, Segmented, TableScroll, td, th } from '../../components/ui'
 import type { Game, KeyPlayer, Meta } from '../../data/contract'
 import { fmtUnit, pct } from '../../lib/format'
@@ -103,6 +105,7 @@ export function TaleOfTheTape({ g, meta }: { g: Game; meta: Meta }) {
                   </table>
                 </TableScroll>
               )}
+              <SplitNotes notes={notesFor(g, grp.rows.map((r) => r.feature))} testid={`split-notes-${grp.id}`} />
             </div>
           )
         })}
@@ -205,6 +208,11 @@ export function MatchupsSection({ g, meta }: { g: Game; meta: Meta }) {
               <>
                 <h4 className="mb-1 mt-4 text-[12px] font-semibold text-ink-2">Who's stronger where</h4>
                 <FaceOff rows={side.face_off} offense={side.offense} defense={side.defense} colorOf={colorOf} />
+                {side.schedule.length > 0 && (
+                  <ul className="m-0 mt-2 list-none p-0 text-[12.5px] text-ink-2" data-testid="schedule-notes">
+                    {side.schedule.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                )}
               </>
             )}
             <h4 className="mb-1 mt-4 text-[12px] font-semibold text-ink-2">

@@ -21,6 +21,8 @@ export function extremes(file: TeamsFile, code: string): Extremes {
     if (feature.better == null) continue
     // a play-caller's history (`scheme.*_prior`) describes his past units, not this team's season
     if (feature.id.startsWith('scheme.')) continue
+    // the unit ranks have their own section on the tab (M36)
+    if (feature.group === 'units') continue
     const rank = row.rank[feature.id]
     if (rank == null || !Number.isFinite(rank) || rank < 1) continue
     const of = Math.max(feature.n, rank, 1)

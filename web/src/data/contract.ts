@@ -515,6 +515,8 @@ export const Matchups = z.looseObject({
       defense: z.string(),
       rows: z.array(MatchupRow),
       face_off: z.array(FaceOffRow).default([]),
+      // M36: template sentences when a unit's schedule was among the five toughest or easiest
+      schedule: z.array(z.string()).default([]),
     }),
   ),
   lede: nstr,
@@ -791,6 +793,26 @@ export const TrendsFile = z.looseObject({
 })
 export type TrendsFile = z.infer<typeof TrendsFile>
 
+// ------------------------------------------------------------------------------ stat splits (M37)
+// Mirrors src/nfl/stat_splits.py: a season number beside the same number over a smaller sample, only
+// where they clearly differ. qb and last4 sit under a tale-of-the-tape feature; usage under a player.
+export const StatSplit = z.looseObject({
+  kind: z.string(), // qb | last4 | usage
+  team: z.string(),
+  feature: z.string().optional(), // qb, last4: the tape feature it sits under
+  phase: z.string().optional(),
+  player: nstr.optional(), player_id: nstr.optional(), // qb: the usual starter; usage: who sits
+  mate: z.string().optional(), mate_id: z.string().optional(), unit: z.string().optional(), // usage
+  value: nnum, other: nnum, games: num, games_other: num,
+  direction: z.string().optional(),
+  sentence: z.string(),
+  sub: nstr.default(null),
+  label_text: nstr.default(null), // what history says about splits like this one
+})
+export type StatSplit = z.infer<typeof StatSplit>
+export const GameSplits = z.looseObject({ as_of_week: num, home: z.array(StatSplit), away: z.array(StatSplit) })
+export type GameSplits = z.infer<typeof GameSplits>
+
 export const Game = GameRow.extend({
   contributions: z.record(z.string(), Contribution),
   edges: z.record(z.string(), z.looseObject({ favors: nstr, strength_pct: nnum })),
@@ -816,6 +838,7 @@ export const Game = GameRow.extend({
   edge_cards: z.array(EdgeSide).nullable().default(null), // both teams' levers; null without a line
   lean: Lean.nullable().default(null), // the ledger's use candidates against the market (M25.6)
   form: GameForm.nullable().default(null).catch(null), // recent form, upcoming games only (M34): context
+  splits: GameSplits.nullable().default(null).catch(null), // stat splits, upcoming games only (M37): context
 })
 
 // --------------------------------------------------------------------------- retrospective
@@ -1392,6 +1415,24 @@ export const TeamGame = z.looseObject({
   pa: nnum,
 })
 
+/** A unit's rank (M36, nfl.units): one per unit, the same on every page. Shares are 0-1. */
+export const UnitRank = z.looseObject({
+  rank: num,
+  of: num,
+  score: num, // 50 = league middle, 10 = one spread of teams, higher is better
+  plays: num,
+  epa_pp: num, // a defense: allowed
+  success: num,
+  explosive: num,
+  epa_rank: num,
+  success_rank: num,
+  explosive_rank: num,
+  adj_epa_pp: nnum, // against average opponents, a separate figure (not in the rank)
+  adj_rank: nnum,
+  sched_rank: nnum, // 1 = the toughest opponents faced
+})
+export type UnitRank = z.infer<typeof UnitRank>
+
 export const TeamRow = z.looseObject({
   conference: z.string(),
   division: z.string(),
@@ -1408,6 +1449,7 @@ export const TeamRow = z.looseObject({
   values: z.record(z.string(), num), // a missing value is an absent key
   pct: z.record(z.string(), num).optional(), // 0-100 by raw value, 100 = highest value
   rank: z.record(z.string(), num).optional(), // 1 = best by `better`; 1 = highest when better is null
+  units: z.record(z.string(), UnitRank).optional(), // off, def, pass_off, pass_def, run_off, run_def
 })
 
 export const TeamsFile = z.looseObject({
@@ -1418,6 +1460,7 @@ export const TeamsFile = z.looseObject({
   as_of: z.string(),
   features: z.array(TeamFeature),
   teams: z.record(z.string(), TeamRow),
+  units_basis: z.enum(['season', 'last_season']).nullable().optional(), // where the unit ranks come from
 })
 
 export type Efficiency = z.infer<typeof Efficiency>
@@ -1637,6 +1680,7 @@ export const TeamFile = z.looseObject({
   leaders: TeamLeaders.nullable().default(null), // M31.7, ADR 0036: season leaders over games played
   analysis: TeamAnalysis.nullable().default(null), // M32: lately, this week's claims, who steps in
   form: TeamForm.nullable().default(null).catch(null), // M34: recent form going into the coming week
+  splits: z.array(StatSplit).default([]).catch([]), // M37: stat splits going into the coming week
 })
 export type TeamFile = z.infer<typeof TeamFile>
 export type TeamUnit = z.infer<typeof TeamUnit>
