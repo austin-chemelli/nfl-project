@@ -1,4 +1,4 @@
-import type { Game } from '../../data/contract'
+import type { Game, Meta } from '../../data/contract'
 import { HEADLINE, SHORT } from '../../lib/models'
 import { spreadLabel } from '../../lib/format'
 
@@ -22,3 +22,10 @@ export function newsLine(g: Game): { football: string; news: string; why: string
 }
 
 export const NEWS_NAME = SHORT[HEADLINE]
+
+/** "News has moved 30 games this season: better in 21, worse in 9" (M38): moved games the news
+ * scored better or worse on than the football-only twin. Null before the first moved game. */
+export function newsRecord(r: Meta['news_record']): string | null {
+  if (!r || !r.moved || r.better == null || r.worse == null) return null
+  return `news has moved ${r.moved} game${r.moved === 1 ? '' : 's'} this season: better in ${r.better}, worse in ${r.worse}`
+}

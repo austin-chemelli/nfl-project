@@ -7,7 +7,7 @@ export function newsEffectText(e: NewsEffect): { lede: string; verdict: string }
   const lede =
     e.moved === 0
       ? `In ${g(e.games)} so far, the news hasn't moved the model's line.`
-      : `The news moved the model's line in ${e.moved} of ${g(e.games)}, by ${e.mean_abs_pts?.toFixed(1) ?? '–'} points on average.`
+      : `The news moved the model's line in ${e.moved} of ${g(e.games)}, by ${e.mean_abs_pts?.toFixed(1) ?? '–'} points on average${e.better != null && e.worse != null ? `; it scored better in ${e.better} of those and worse in ${e.worse}` : ''}.`
   if (e.moved === 0 || e.delta_log_loss == null) return { lede, verdict: 'Nothing to judge yet.' }
   const d = e.delta_log_loss
   const side = d < 0 ? 'better' : 'worse'

@@ -1017,7 +1017,8 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
         _write(
             site / f"slate_{season}_{int(week):02d}.json",
             {"schema_version": SCHEMA_VERSION, "season": season, "week": int(week),
-             "generated_at": _ts(now), "games": slate_games},
+             "generated_at": _ts(now), "games": slate_games,
+             "whats_new": _safe(league_news, [], wk, narr)},
         )  # fmt: skip
         n_weeks += 1
 
@@ -1042,6 +1043,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
             "feature_bands": feature_bands(feats, games, now),
             "last_lock": _last_lock(paths),
             "custom": _safe(custom_meta, None, paths),
+            "news_record": _safe(news_effect, None, _read(paths, "graded")),  # M38, the news line
         },
     )
     doc = _safe(custom_season, None, paths, games, season)
@@ -2295,6 +2297,8 @@ def news_effect(graded: pl.DataFrame, seed: int = 0) -> dict | None:
     return {
         "games": len(d),
         "moved": int(moved.sum()),
+        "better": int((moved & (d < 0)).sum()),  # M38: moved games the news scored better on
+        "worse": int((moved & (d > 0)).sum()),
         "mean_abs_pts": _r(float(pts[moved].mean()), 2) if moved.any() else None,
         "delta_log_loss": _r(float(d.mean()), 4),
         "lo": _r(float(np.quantile(boot, 0.05)), 4) if moved.any() else None,
@@ -2391,6 +2395,30 @@ def audit(paths: Paths) -> dict:
             for r in a.iter_rows(named=True)
         ]
     return out
+
+
+LEAGUE_NEWS_KINDS = {"qb", "coaching", "suspension", "return", "injury", "lineup"}
+LEAGUE_NEWS_MAX = 8
+
+
+def league_news(wk: pl.DataFrame, narr: dict) -> list[dict]:
+    """This Week's "What changed this week" (M38): the week's biggest `whats_new` items across games,
+    from the same records (v4). Who plays and who leads: quarterback, coaching and suspension items
+    always, other player items only at impact ±2; the game's top item per team at most, the most
+    impactful first, then by kickoff."""
+    out = []
+    for g in wk.sort("kickoff_utc", "game_id").iter_rows(named=True):
+        r = narr.get(g["game_id"])
+        seen = set()
+        for i, n in enumerate(getattr(r, "whats_new", None) or []):
+            big = n.kind in {"qb", "coaching", "suspension"} or abs(n.impact) >= 2
+            if n.team is None or n.team in seen or n.kind not in LEAGUE_NEWS_KINDS or not big:
+                continue
+            seen.add(n.team)
+            out.append({"game_id": g["game_id"], "team": n.team, "kind": n.kind, "text": n.text,
+                        "impact": n.impact, "source_url": str(n.source_url)})  # fmt: skip
+    out.sort(key=lambda x: -abs(x["impact"]))  # stable: kickoff order within a level
+    return out[:LEAGUE_NEWS_MAX]
 
 
 def _narrative_json(r) -> dict:

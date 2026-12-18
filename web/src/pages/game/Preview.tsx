@@ -36,7 +36,7 @@ function pickSentence(g: Game): string | null {
 export function Preview({ g, meta }: { g: Game; meta: Meta }) {
   const setTab = useSetTab() // before the early return: hooks keep their order
   const savedName = useSaved()?.name ?? 'You'
-  if (!g.contributions.global || !g.contributions[HEADLINE]) return (<><NewsLine g={g} /><Edges g={g} meta={meta} /></>)
+  if (!g.contributions.global || !g.contributions[HEADLINE]) return (<><NewsLine g={g} meta={meta} /><Edges g={g} meta={meta} /></>)
   // every part the model weighs, with the features inside it; the edge labels come from the matchup
   const edges = new Map(previewRows(g, meta, HEADLINE).map((r) => [r.id, r.edge]))
   const news = newsLine(g)
@@ -58,7 +58,7 @@ export function Preview({ g, meta }: { g: Game; meta: Meta }) {
         )
       }
     >
-      <NewsLine g={g} />
+      <NewsLine g={g} meta={meta} />
       {pick && (
         <p className="mb-1 mt-0 max-w-3xl text-[14px] text-ink" data-testid="model-pick">
           {pick}
