@@ -721,6 +721,8 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 
 ## M37: Stat splits (Austin, 2026-12-17; track `stat-splits`)
 
+*Done 2026-12-17 (#89).*
+
 Plan and history: `.notes/hub/plans/stat-splits.md`. Beside a team's season number, the same number over a targeted smaller sample, only where it clearly differs and history backs reading it ("i dont want this to be everywhere", 2026-12-10). Context only: nothing reaches a feature, a line or the lock. One PR on `main`.
 
 - **M37.1 Study.** *Done 2026-12-17.* Last 4 games vs season (team phases), team play with/without a key non-QB player, teammates' usage with/without a key WR/TE/RB; only the quarterback and usage splits carry. Austin's decisions: quarterback, usage and large last-4 gaps (labeled as not lasting); game page and team Players tab; usage at 3+ a game over 2+ games without.
