@@ -721,6 +721,8 @@ Plan: `.notes/hub/plans/three-lines.md`. The site shows three predictions wherev
 
 ## M36: Unit rankings (Austin, 2026-12-17; track `unit-rankings`)
 
+*Done 2026-12-17 (#90).*
+
 Plan: `.notes/hub/plans/unit-rankings.md` (accepted 2026-12-17). Austin: are the "x/32" unit ranks pure yardage or volume? Audit found none use yardage, but the game page's face-off and the League/team pages ranked the same unit two different ways (SEA pass defense 14th vs 2nd; NYG run defense 4th vs 28th), and the face-off's measure was thin (plays at 20-80% win probability, each game weighted equally, the run game on success rate alone; explosives, sacks and turnovers per game). Display only: no model, feature, registry or lock change. One PR on `main`.
 
 - **M36.1 SQL model `unit_game`.** One row per game and team: the offense's sums (EPA, success, explosive plays; all, pass, run, early downs) at win probability 10-90%, and sacks, dropbacks, giveaways, third downs, red-zone trips and special-teams EPA over every play. Leakage test.
