@@ -40,6 +40,8 @@ def rows_from_records(records: list[GameNarrative], games: pl.DataFrame) -> pl.D
         for side in (r.home, r.away):
             for f in TEAM_FIELDS:
                 v = getattr(side, f)
+                if v is None:  # v4: a QB not confirmed but not reported hurt counts as healthy
+                    v = 0
                 team_rows.append(
                     (
                         r.game_id,

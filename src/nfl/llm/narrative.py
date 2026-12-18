@@ -29,6 +29,13 @@ v3 (2026-11-20, ADR 0032): per team three countable, cited facts the news adjust
 defaulted, so v1 and v2 records still load. `pass_kind` says whether a record is a full research
 pass or the late-status pass (`claude_research.run_status`), which copies a full record and
 re-researches only the status fields.
+
+v4 (2026-12-17, M38, plan `key-news`): per game `whats_new`, the few items that are new this week
+(a starter change, a return, a suspension, a play-caller change, stakes, weather), each with `why`
+it matters for this opponent, a source and an impact, ranked by the producer; the page's Key news
+and the league's weekly note read it. `qb_status` may be null: the starter is not confirmed but
+nothing says he is hurt (until v3 that was 2, "backup or unknown", which cost healthy starters a
+point in the news adjustment); null counts as 0. v3 and older records still load.
 """
 
 from __future__ import annotations
@@ -44,7 +51,7 @@ from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
 
 from nfl.config import Paths
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 PROMPT_VERSION = "narrative_v4"
 MAX_SOURCE_AGE_DAYS = 10
 
@@ -92,9 +99,9 @@ class MatchupNote(BaseModel):
 
 class TeamNarrative(BaseModel):
     team: str
-    qb_status: int = Field(
-        ge=0, le=2
-    )  # 0 healthy starter, 1 questionable/limited/new, 2 backup or unknown
+    # 0 healthy starter, 1 questionable/limited/new, 2 a backup starts (until v3: or unknown);
+    # None (v4) = not confirmed and nothing says he is hurt; counts as 0
+    qb_status: int | None = Field(ge=0, le=2)
     qb_name: str | None = None
     injury_impact: int = Field(ge=0, le=3)
     key_absences: list[str] = []
@@ -113,8 +120,26 @@ class TeamNarrative(BaseModel):
     scheme_trends: list[SchemeTrend] = []
 
 
+NewKind = Literal[
+    "qb", "injury", "return", "lineup", "suspension", "coaching", "scheme", "stakes", "weather",
+    "other",
+]  # fmt: skip
+
+
+class NewItem(BaseModel):
+    """One thing new this week (v4): what changed, and why it matters against this opponent when
+    that isn't obvious from the text."""
+
+    team: str | None = None  # abbreviation, or None for the game
+    kind: NewKind
+    text: str = Field(min_length=10, max_length=240)
+    why: str | None = Field(default=None, min_length=10, max_length=160)  # only when not obvious
+    impact: int = Field(ge=-2, le=2)  # for `team`: −2 hurts a lot … +2 helps a lot; 0 for the game
+    source_url: HttpUrl
+
+
 class GameNarrative(BaseModel):
-    schema_version: Literal["1", "2", "3"] = SCHEMA_VERSION
+    schema_version: Literal["1", "2", "3", "4"] = SCHEMA_VERSION
     game_id: str
     season: int
     week: int
@@ -136,6 +161,7 @@ class GameNarrative(BaseModel):
     weather_concern: float = Field(ge=0, le=1)
     consensus_narrative: str = Field(min_length=20, max_length=900)
     matchup_notes: list[MatchupNote] = []
+    whats_new: list[NewItem] = Field(default=[], max_length=6)  # v4, most important first
     claims: list[Claim] = Field(min_length=1)
     searches: list[str] = Field(min_length=1)
 
@@ -160,6 +186,9 @@ class GameNarrative(BaseModel):
                 raise ValueError(f"claim older than {MAX_SOURCE_AGE_DAYS} days: {c.claim[:60]!r}")
             if c.team and c.team not in (self.home_team, self.away_team):
                 raise ValueError(f"claim team {c.team!r} not in game")
+        for n in self.whats_new:
+            if n.team and n.team not in (self.home_team, self.away_team):
+                raise ValueError(f"whats_new team {n.team!r} not in game")
         return self
 
 
@@ -398,6 +427,16 @@ def example() -> dict:
         "upset_buzz": 0.2,
         "weather_concern": 0.3,
         "consensus_narrative": "Example of the week's story in two or three neutral sentences.",
+        "whats_new": [
+            {
+                "team": "BAL",
+                "kind": "lineup",
+                "text": "Example: the starting left tackle moves to right tackle; a rookie starts on the left.",
+                "why": "Example: Buffalo's pass rush is among the best.",
+                "impact": -1,
+                "source_url": "https://www.example.com/article",
+            },
+        ],
         "matchup_notes": [
             {
                 "text": "Example: analysts expect the home pass rush to overwhelm a reshuffled line.",

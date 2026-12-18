@@ -1626,7 +1626,7 @@ def _game_detail(g, allrows, feats, tend, injuries, narr, now, edges=None) -> di
             for i in injuries
             if i["week"] == g["week"] and i["team"] in (g["home_team"], g["away_team"])
         ],
-        "narrative": json.loads(narr[gid].model_dump_json()) if gid in narr else None,
+        "narrative": _narrative_json(narr[gid]) if gid in narr else None,
     }
 
 
@@ -2391,3 +2391,14 @@ def audit(paths: Paths) -> dict:
             for r in a.iter_rows(named=True)
         ]
     return out
+
+
+def _narrative_json(r) -> dict:
+    """A narrative record for the site. A v4 record's unconfirmed QB (`qb_status` null) is shown as
+    0, which is what the news adjustment counts, with `qb_unconfirmed` so a page can say so; the
+    contract's `qb_status` stays a number for pages already open."""
+    d = json.loads(r.model_dump_json())
+    for side in ("home", "away"):
+        if d[side].get("qb_status") is None:
+            d[side]["qb_status"], d[side]["qb_unconfirmed"] = 0, True
+    return d

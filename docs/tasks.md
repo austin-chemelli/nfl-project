@@ -742,3 +742,14 @@ Plan and history: `.notes/hub/plans/stat-splits.md`. Beside a team's season numb
 - **M37.3 Site data.** Game `splits` (upcoming games of the coming week), team file `splits`. Additive.
 - **M37.4 Pages.** Notes under the tale of the tape's rows (the Preview teaser and the full tab), who got the ball under Key absences, "Who got the ball when he sat" on the team Players tab.
 - **M37.5 Close.** Guide (`docs/guide/recent-form.md`), journal, state.
+
+## M38: Key news (Austin, 2026-12-17; track `key-news`)
+
+Plan and findings: `.notes/hub/plans/key-news.md`. Austin: the Key news section and the narrative job "doesnt seem super impactful"; research first, then build what he picks. Hard limits: research only as headless Claude Code on the Max login (ADR 0030); any change to how news reaches the forecast is a model change (Austin's yes, a note to the master); code decides what is stored.
+
+- **M38.1 Measure today's job.** *Done 2026-12-17.* Weeks 9-15 (199 records): a recap of last week more than news (29% of claims about the last game; 271 of 272 key absences already on the official report or a reserve list); the capped adjustment helped on 56 finished games (−0.0079 log loss [−0.0139, −0.0018]; 21 better, 9 worse); "backup or unknown" at quarterback flags healthy starters (7 of 20 at the locks); records a median 30 h before kickoff; the late-status pass never ran. Scripts in `.notes/key-news/`.
+- **M38.2 Plan.** *Decided 2026-12-17 (Austin): the five recommendations, and the league-wide note too.* Five decisions: what the research asks (a "what's different this week" brief, prompt `claude_v3`), the unknown-QB fix, timing (the late-status timer), the page ("What's new", ranked, with why it matters), the cap left alone with the news record shown.
+- **M38.3 Research (PR 1).** Prompt `claude_v3` and schema v4: `nfl.llm.brief` (what the site already shows), `whats_new` with `why`, checked; `qb_status` null for an unconfirmed starter, read as 0; `claude_status_v2`; the pass downloads injuries and plays. Compared with `claude_v2` on DEN @ LV, DET @ MIN, JAX @ HOU (plan `key-news`).
+- **M38.4 Page (PR 2).** The Preview's Key news becomes a ranked "What's new" (at most four items, each with why it matters; no box-score lines; the amber QB flag only for a backup); a league-wide "What changed this week" note on This Week from the same records; the news record next to the news line ("better in 21, worse in 9"). Additive contract fields.
+- **M38.5 Late-status timer.** Austin enables it on the VM (`desktop-setup.sh --enable-status`).
+- **M38.6 Close.** Guide page `the-weeks-news.md`, state, journal.

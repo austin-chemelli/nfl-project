@@ -101,7 +101,9 @@ def test_a_traded_player_never_stays_on_his_old_team(tmp_path):
     assert out["away"]["key_absences"] == []
     # the opponent's QB may be named in a summary; a third team's player may not
     assert out["away"]["summary"] == "Baltimore faces Josh Allen this week."
-    assert out["away"]["qb_name"] is None and out["away"]["qb_status"] == 2
+    assert (
+        out["away"]["qb_name"] is None and out["away"]["qb_status"] is None
+    )  # unknown, not backup (v4)
     assert drops["absence: team"] == 2 and drops["sentence: team"] == 1 and drops["qb: team"] == 1
 
 
@@ -244,7 +246,7 @@ def test_one_game_end_to_end_with_a_repair_turn(tmp_path, monkeypatch):
     stored = load_records(paths)
     assert [r.producer for r in stored] == ["claude_max"] and stored[
         0
-    ].prompt_version == "claude_v2"
+    ].prompt_version == "claude_v3"
     assert stored[0].searches == ["Ravens QB week 8"]
     kept = list(cr.runs_dir(paths, 2026, 8).glob("2026_08_BAL_BUF_*"))
     assert kept and (kept[0] / "record.checked.json").exists() and not (kept[0] / "settings.json").exists()  # fmt: skip
@@ -337,3 +339,95 @@ def test_games_at_once_is_a_host_setting():
     assert cr.games_at_once({}) == 3
     assert cr.games_at_once({"NARRATIVE_PARALLEL": "1"}) == 1
     assert cr.games_at_once({"NARRATIVE_PARALLEL": "0"}) == 1
+
+
+# ------------------------------------------------------------------------- v4 (M38, key news)
+
+
+def test_whats_new_items_are_held_to_the_note_rules(tmp_path):
+    ctx = _ctx(_games(tmp_path))
+    r = _record()
+    item = {"team": "BAL", "kind": "qb", "impact": -1, "source_url": URL_A,
+            "text": "Jacoby Brissett starts at quarterback for Baltimore this week.",
+            "why": "Buffalo's pass rush meets a quarterback new to the offense."}  # fmt: skip
+    r["whats_new"] = [
+        item,
+        item | {"text": "Josh Allen starts for Baltimore this week."},  # wrong team, strict kind
+        item | {"source_url": "https://www.example.com/never-opened"},  # not opened
+        item | {"why": "Baltimore are 7-point underdogs on the road."},  # the line, in the why
+    ]
+    out, drops, _ = checks.apply(r, ctx)
+    assert [n["text"] for n in out["whats_new"]] == [item["text"]]
+    assert drops["new: team"] == 1 and drops["new: not opened"] == 1 and drops["new: line"] == 1
+
+
+def test_an_unconfirmed_qb_is_null_and_counts_zero():
+    from nfl.features.narrative import rows_from_records
+    from nfl.llm.narrative import GameNarrative
+
+    d = example()
+    d["home"]["qb_status"] = None
+    rec = GameNarrative.model_validate(d)
+    assert rec.schema_version == "4" and rec.home.qb_status is None
+    games = pl.DataFrame({"game_id": [d["game_id"]], "season": [2026], "week": [8],
+                          "home_team": ["BUF"], "away_team": ["BAL"], "kickoff_utc": [KICK]})  # fmt: skip
+    rows = rows_from_records([rec], games)
+    qb = rows.filter(pl.col("feature") == "narrative.qb_status").sort("side")
+    assert dict(zip(qb["side"], qb["value"], strict=True)) == {"away": 1.0, "home": 0.0}
+    from nfl.site import _narrative_json
+
+    site = _narrative_json(rec)
+    assert site["home"]["qb_status"] == 0 and site["home"]["qb_unconfirmed"] is True
+    assert "qb_unconfirmed" not in site["away"]
+
+
+def test_the_brief_reads_only_earlier_weeks(tmp_path):
+    from nfl.llm import brief
+
+    paths = _games(tmp_path)
+    teams = ["BUF", "BAL", "MIA", "NYJ", "NE", "CIN", "PIT", "CLE"] * 4  # 32 offenses, 32 defenses
+    plays = pl.DataFrame({
+        "game_id": ["g"] * 64, "week": [3] * 32 + [8] * 32, "season_type": ["REG"] * 64,
+        "posteam": [f"{t}{i}" for i, t in enumerate(teams)] * 2,
+        "defteam": [f"{t}{i}" for i, t in enumerate(reversed(teams))] * 2,
+        "pass": [1] * 64, "rush": [0] * 64, "play_id": list(range(64)),
+        "epa": [float(i) for i in range(32)] + [-100.0] * 32,  # week 8 plays must not count
+        "passer_player_name": ["A.Old"] * 32 + ["Z.Future"] * 32,
+    })  # fmt: skip
+    p = tmp_path / "curated" / "plays" / "season=2026"
+    p.mkdir(parents=True)
+    plays.write_parquet(p / "p.parquet")
+    inj = tmp_path / "curated" / "injuries" / "season=2026"
+    inj.mkdir(parents=True)
+    pl.DataFrame({"team": ["BUF", "BUF"], "week": [8, 7], "full_name": ["Example Receiver", "Gone Guy"],
+                  "position": ["WR", "WR"], "report_status": ["Out", "Out"],
+                  "practice_status": ["Did Not Participate In Practice", None]}).write_parquet(inj / "i.parquet")  # fmt: skip
+    b = brief.build(paths, 2026, 8, "BUF", "BAL")
+    assert b["BUF"]["record"] == "2-1" and b["BAL"]["record"] == "2-1"
+    assert b["BUF"]["last_results"][-1] == "L at NE (week 3)"  # no scores in this fixture
+    assert b["BUF"]["injury_report"] == ["Example Receiver (WR): Out; practice: Did Not Participate In Practice"]  # fmt: skip
+    assert b["BUF"]["last_game_qb"] is None  # plays name teams BUF0.. here, so no BUF passer
+    assert set(b["BUF"]["units"]) <= set(brief.UNITS)  # BUF itself has no plays: no standings
+    u = brief.unit_standing(plays, 8, "CLE31")
+    assert u == {"pass offense": "among the best"}  # week 3's EPA, not week 8's −100
+
+
+def test_the_brief_lists_regular_starters_from_earlier_weeks_only():
+    from nfl.llm import brief
+
+    rows = []
+    for week in (1, 2, 3, 4, 5):
+        rows += [  # the starter plays every game; the part-timer once at 70%+; week 5 is this week
+            {"week": week, "team": "BUF", "player": "Starter", "position": "T",
+             "offense_pct": 1.0, "offense_snaps": 60.0, "defense_pct": 0.0, "defense_snaps": 0.0},
+            {"week": week, "team": "BUF", "player": "Part Timer", "position": "WR",
+             "offense_pct": 0.9 if week == 4 else 0.3, "offense_snaps": 20.0,
+             "defense_pct": 0.0, "defense_snaps": 0.0},
+            {"week": week, "team": "BUF", "player": "Future", "position": "CB",
+             "offense_pct": 0.0, "offense_snaps": 0.0,
+             "defense_pct": 1.0 if week == 5 else 0.0, "defense_snaps": 60.0},
+        ]  # fmt: skip
+    snaps = pl.DataFrame(rows * 2)  # duplicated snapshots count once
+    s = brief.starters(snaps, 5, "BUF")
+    assert s == {"offense": ["Starter (T)"], "defense": []}
+    assert brief.starters(snaps, 5, "BAL") == {}

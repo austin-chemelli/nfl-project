@@ -15,6 +15,8 @@ validates fails the game.
 - `sources`: every cited URL must be a page the model opened in this run (`opened`); the page date
   is code's when code could read one (`pages`), and items citing a page outside the window drop.
 - `line`: no betting line in text (`research.LINE`); `public` claims may state one.
+- `whats_new` (v4): each item like a note: its page opened and in the window, no line, players on
+  the right team (strictly for the kinds about who plays), and its `why` under the same rules.
 - `on_page`: every number, two-word name and injury word in a note, trend, matchup note or claim
   should appear in the text of a page it cites (`research._unsupported`). A flag, not a drop
   (`Context.on_page_drops`): on the first Claude records most misses were the check's own (outlet
@@ -305,7 +307,7 @@ def apply(rec: dict, ctx: Context) -> tuple[dict, Counter, list]:
         t["starters_ruled_out"] = out
         if t.get("qb_name") and (why := wrong_team(t["qb_name"], team, ctx, strict=True)):
             gone("qb", team, f"team: {why}", t["qb_name"])
-            t["qb_name"], t["qb_status"] = None, 2
+            t["qb_name"], t["qb_status"] = None, None  # unknown, not a backup (v4; was 2)
 
     matchups = []
     for m in rec.get("matchup_notes", []):
@@ -317,6 +319,27 @@ def apply(rec: dict, ctx: Context) -> tuple[dict, Counter, list]:
             matchups.append(m)
             cited |= set(m["sources"])
     rec["matchup_notes"] = matchups
+
+    # v4 what's new: a cited, opened, dated page; a player named under a team must be on it for the
+    # kinds about who plays; `why` is held to the same text rules (no line, no wrong team or record)
+    STRICT = {"qb", "injury", "return", "lineup", "suspension"}
+    new = []
+    for n in rec.get("whats_new", []):
+        url, team = str(n["source_url"]), n.get("team")
+        why = (
+            _url_ok(url, ctx)
+            or _text_issue(
+                n["text"], team, ctx, strict=n["kind"] in STRICT, line_ok=False, urls=[url]
+            )
+            or (
+                n.get("why")
+                and _text_issue(n["why"], team, ctx, strict=False, line_ok=False, urls=[url])
+            )
+        )
+        if not (why and gone("new", team, why, n["text"])):
+            new.append(n)
+            cited.add(url)
+    rec["whats_new"] = new
 
     # summaries and the consensus cite nothing per sentence: check them against every kept page
     every = sorted(cited)

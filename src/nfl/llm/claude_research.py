@@ -14,8 +14,11 @@ The model searches, follows leads and writes `record.json`; then code decides wh
 The app never touches a credential: `claude` is an external program on its own login, every
 API-key variable is removed from its environment, and `require_subscription_login` refuses to run
 unless `claude auth status` reports a claude.ai login (no API key, no paid API, ADR 0030).
-Records are `producer: claude_max`, `prompt_version: claude_v2` (schema v3, ADR 0032: the starting
-QB reporting names, starters ruled out and a fired coach, each cited and roster-checked). One row per game session goes to
+Records are `producer: claude_max`, `prompt_version: claude_v3` (schema v4, M38: the question is
+what is different this week; the folder also holds `brief.json`, what the site already shows
+(`nfl.llm.brief`), so the session looks past it; `whats_new` items with why each matters; an
+unconfirmed QB is null, not "backup"). Schema v3 (ADR 0032) added the starting QB reporting
+names, starters ruled out and a fired coach, each cited and roster-checked. One row per game session goes to
 `marts/llm_calls.parquet` (job `research_claude`); the folder (prompt, transcript, raw and checked
 record, drops) is kept under raw/narrative_claude/.
 """
@@ -45,6 +48,7 @@ from nfl.llm.client import append_call
 from nfl.llm.fetch import Fetcher
 from nfl.llm.narrative import (
     MAX_SOURCE_AGE_DAYS,
+    SCHEMA_VERSION,
     STATUS_PASSES,
     GameNarrative,
     _check_against_schedule,
@@ -53,10 +57,10 @@ from nfl.llm.narrative import (
 )
 from nfl.llm.research import Game, full_names
 
-PROMPT = Path(__file__).parent / "prompts" / "claude_research_v2.md"
-PROMPT_VERSION = "claude_v2"
-STATUS_PROMPT = Path(__file__).parent / "prompts" / "claude_status_v1.md"
-STATUS_VERSION = "claude_status_v1"
+PROMPT = Path(__file__).parent / "prompts" / "claude_research_v3.md"
+PROMPT_VERSION = "claude_v3"
+STATUS_PROMPT = Path(__file__).parent / "prompts" / "claude_status_v2.md"
+STATUS_VERSION = "claude_status_v2"
 STATUS_FIELDS = ("qb_status", "qb_named_starter", "injury_impact", "starters_ruled_out", "key_absences")  # fmt: skip
 PRODUCER = "claude_max"
 JOB = "research_claude"
@@ -148,7 +152,14 @@ def prepare(paths: Paths, row: dict, folder: Path, model: str, now: datetime, *,
            "stadium": g.stadium, "roof": g.roof, "home": home, "away": away}  # fmt: skip
     (folder / "context.json").write_text(json.dumps(ctx, indent=1))
     if base is None:
+        from nfl.llm import brief
+
         (folder / "example.json").write_text(json.dumps(example(), indent=1))
+        try:  # a missing table leaves its part out; nothing here may fail the game
+            b = brief.build(paths, g.season, g.week, g.home, g.away)
+        except Exception as e:  # noqa: BLE001
+            b = {"note": f"no brief this time ({type(e).__name__}); research as usual"}
+        (folder / "brief.json").write_text(json.dumps(b, indent=1))
     else:
         prev = {side: {"team": getattr(base, side).team, **{f: getattr(getattr(base, side), f) for f in STATUS_FIELDS}} for side in ("home", "away")}  # fmt: skip
         (folder / "previous.json").write_text(json.dumps(prev, indent=1))
@@ -262,7 +273,8 @@ def check_record(paths: Paths, raw: dict, folder: Path, fetcher: Fetcher, now: d
     urls = sorted({str(c["source_url"]) for c in raw.get("claims", [])}
                   | {str(n["source_url"]) for s in ("home", "away") for n in raw[s].get("notes", []) if n.get("source_url")}
                   | {str(u) for s in ("home", "away") for x in raw[s].get("scheme_trends", []) for u in x["sources"]}
-                  | {str(u) for m in raw.get("matchup_notes", []) for u in m["sources"]})  # fmt: skip
+                  | {str(u) for m in raw.get("matchup_notes", []) for u in m["sources"]}
+                  | {str(n["source_url"]) for n in raw.get("whats_new", [])})  # fmt: skip
     pages = {u: fetcher.get(u) for u in urls if checks.norm_url(u) in opened}
     games = games_frame(paths)
     kick = datetime.fromisoformat(raw["kickoff_utc"])
@@ -305,7 +317,7 @@ def check_status(paths: Paths, status: dict, base: GameNarrative, folder: Path, 
     cutoff = datetime.fromisoformat(checked["known_as_of"]).date()
     kept = [c for c in keep["claims"] if c["category"] not in ("injury", "qb")
             and (not c.get("published_at") or (cutoff - date.fromisoformat(c["published_at"][:10])).days <= MAX_SOURCE_AGE_DAYS)]  # fmt: skip
-    out = {**keep, "schema_version": "3", "producer": PRODUCER, "prompt_version": STATUS_VERSION,
+    out = {**keep, "schema_version": SCHEMA_VERSION, "producer": PRODUCER, "prompt_version": STATUS_VERSION,
            "pass_kind": "status", "model": checked["model"], "known_as_of": checked["known_as_of"],
            "reported_finished_at": checked.get("reported_finished_at"),
            "claims": [*kept, *checked["claims"]], "searches": [*keep["searches"], *checked["searches"]]}  # fmt: skip
