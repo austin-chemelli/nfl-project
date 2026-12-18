@@ -303,9 +303,13 @@ class RankRow:
     label: str
     off_noun: str
     def_noun: str
-    off_value: float | None  # per game: the offense's value (or the net, for special teams)
+    off_value: (
+        float | None
+    )  # the offense's per-play rate, unit score (pass, run) or net per game (ST)
     off_rank: int | None
-    def_value: float | None  # per game: what the defense allowed (the net again for special teams)
+    def_value: (
+        float | None
+    )  # what the defense allowed, the same way (the net again for special teams)
     def_rank: int | None
     n_teams: int
     games: int
@@ -490,7 +494,9 @@ def _gv0(game: Any, key: str, default=None):
         return default
 
 
-def upset_paths(game: Any, as_of_week: int, con_or_df) -> UpsetPaths | None:
+def upset_paths(
+    game: Any, as_of_week: int, con_or_df, units: pl.DataFrame | None = None
+) -> UpsetPaths | None:
     """How the underdog can win `game`, as conditions with history. `game` has season, week, home_team,
     away_team and spread_line (> 0 means home favored); game_id optional. None for a pick'em or a
     missing line. Never a probability."""
@@ -521,7 +527,8 @@ def upset_paths(game: Any, as_of_week: int, con_or_df) -> UpsetPaths | None:
         _gv0(game, "game_id"), season, week, int(as_of_week), dog, fav, abs(float(spread)), bucket,
         base, _pct(base), conds,
     )  # fmt: skip
-    out.levers, out.chips = levers_and_chips(out, team_ranks(df, season, int(as_of_week)))
+    ranks = team_ranks(_load_units(con_or_df, units), season, int(as_of_week))
+    out.levers, out.chips = levers_and_chips(out, ranks)
     out.top = [lv.id for lv in out.levers]
     out.sentence = _paths_sentence(out)
     return out
@@ -530,7 +537,9 @@ def upset_paths(game: Any, as_of_week: int, con_or_df) -> UpsetPaths | None:
 ROLE_OF = {"dog": "underdog", "fav": "favorite", "pick": "pick"}
 
 
-def edge_sides(game: Any, as_of_week: int, con_or_df) -> list[EdgeSide] | None:
+def edge_sides(
+    game: Any, as_of_week: int, con_or_df, units: pl.DataFrame | None = None
+) -> list[EdgeSide] | None:
     """Both teams' edge cards, the underdog first (away first in a pick'em). None without a line.
     Ranks read this season's weeks before `as_of_week`; the history reads seasons before this one;
     `met` reads the game's own row, which exists only once it has been played."""
@@ -541,7 +550,7 @@ def edge_sides(game: Any, as_of_week: int, con_or_df) -> list[EdgeSide] | None:
     home, away = _gv(game, "home_team"), _gv(game, "away_team")
     df = _frame(con_or_df)
     bucket = bucket_of(spread)
-    ranks = team_ranks(df, season, int(as_of_week))
+    ranks = team_ranks(_load_units(con_or_df, units), season, int(as_of_week))
     if spread == 0:
         teams = [(away, home, "pick"), (home, away, "pick")]
     else:
@@ -620,36 +629,80 @@ def _rank(values: dict[str, float], best_high: bool) -> dict[str, int]:
     return {t: order.index(v) + 1 for t, v in values.items()}
 
 
-def team_ranks(con_or_df, season: int, as_of_week: int) -> dict[str, dict[str, RankRow]]:
+# Each condition's face-off stat (M36, nfl.units): one per-play rate pooled over the season's plays
+# before the game, the offense's value and the defense's allowed. (numerator, denominator) columns of
+# the `unit_game` model; `None` for the two that are unit ranks (pass, run) and special teams (net
+# EPA per game). Higher is better for the offense unless the condition says otherwise.
+RANK_STATS: dict[str, tuple[str, str] | None] = {
+    "turnovers": ("giveaways", "scrim"),  # giveaways per scrimmage play; a defense: takeaways
+    "early_down": ("epa_early", "n_early"),
+    "explosives": ("expl_all", "n_all"),
+    "sacks": ("sacks", "dropbacks"),  # sacks taken per dropback; a defense: sacks made
+    "special_teams": None,
+    "pass_game": None,  # the pass unit rank (nfl.units)
+    "big_runs": ("expl_run", "n_run"),
+    "third_down": ("third_conv", "third_att"),
+    "run_game": None,  # the run unit rank
+    "deep_passes": ("expl_pass", "n_pass"),
+    "red_zone": ("rz_tds", "rz_trips"),
+}
+UNIT_OF = {"pass_game": ("pass_off", "pass_def"), "run_game": ("run_off", "run_def")}
+
+
+def _load_units(con_or_df, units: pl.DataFrame | None) -> pl.DataFrame | None:
+    if units is not None or isinstance(con_or_df, pl.DataFrame):
+        return units
+    from nfl import units as U
+
+    return U.load(con_or_df)
+
+
+def team_ranks(
+    units: pl.DataFrame | None, season: int, as_of_week: int
+) -> dict[str, dict[str, RankRow]]:
     """Every team's rank on every condition's stat, this season, games with week < as_of_week (point
-    in time). Empty before MIN_RANK_WEEK. Teams are play codes (LA, LAC, LV)."""
-    if as_of_week < MIN_RANK_WEEK:
+    in time), from the `unit_game` model (M36: per play, pooled; passing and running are the unit
+    ranks of nfl.units). Empty before MIN_RANK_WEEK. Teams are play codes (LA, LAC, LV)."""
+    from nfl import units as U
+
+    if units is None or as_of_week < MIN_RANK_WEEK:
         return {}
-    df = _frame(con_or_df).filter((pl.col("season") == season) & (pl.col("week") < as_of_week))
-    if df.is_empty():
+    rows = U.season_rows(units, season, as_of_week)
+    if rows.is_empty():
         return {}
+    games = {t: g for t, g in rows.group_by("team").agg(pl.col("game_id").n_unique()).iter_rows()}
+    tbl = U.table(units, season, as_of_week)
     out: dict[str, dict[str, RankRow]] = {}
-    games = dict(df.group_by("team").len().iter_rows())
     for c in CONDITIONS:
-        if not c.stat or c.stat not in df.columns:
+        if c.id not in RANK_STATS:
             continue
-        if c.net:
-            agg = df.group_by("team").agg((pl.col(c.stat) - pl.col(c.stat_opp)).mean().alias("o"))
-            agg = agg.with_columns(pl.col("o").alias("d"))
+        if c.id in UNIT_OF:
+            uo, ud = UNIT_OF[c.id]
+            off = {t: r[uo].score for t, r in tbl.items() if uo in r}
+            dfn = {t: r[ud].score for t, r in tbl.items() if ud in r}
+            ro = {t: r[uo].rank for t, r in tbl.items() if uo in r}
+            rd = {t: r[ud].rank for t, r in tbl.items() if ud in r}
+        elif c.net:
+            o = rows.group_by("team").agg(pl.col("st_epa").sum(), pl.col("game_id").n_unique())
+            d = rows.group_by("opp").agg(pl.col("st_epa").sum().alias("st_opp"))
+            j = o.join(d, left_on="team", right_on="opp", how="inner")
+            off = {t: (a - b) / g for t, a, g, b in j.iter_rows()}
+            dfn = off
+            ro = rd = _rank(off, True)
         else:
-            agg = df.group_by("team").agg(
-                pl.col(c.stat).mean().alias("o"), pl.col(c.stat_opp).mean().alias("d")
-            )
-        agg = agg.drop_nulls(["o", "d"])
-        off = dict(zip(agg["team"], agg["o"], strict=True))
-        dfn = dict(zip(agg["team"], agg["d"], strict=True))
-        ro = _rank(off, c.higher_better)
-        # a defense is best when the offenses it faced did worst
-        rd = ro if c.net else _rank(dfn, not c.higher_better)
+            num, den = RANK_STATS[c.id]
+            off = {t: v for t, (v, _) in U.pooled(rows, num, den, "team").items()}
+            dfn = {t: v for t, (v, _) in U.pooled(rows, num, den, "opp").items()}
+            ro = _rank(off, c.higher_better)
+            rd = _rank(
+                dfn, not c.higher_better
+            )  # a defense is best when the offenses it faced did worst
         for t, v in off.items():
+            if t not in dfn:
+                continue
             out.setdefault(t, {})[c.id] = RankRow(
                 c.id, c.label, c.off_noun, c.def_noun, round(v, 3), ro[t], round(dfn[t], 3),
-                rd[t], len(off), games[t],
+                rd[t], len(off), games.get(t, 0),
             )  # fmt: skip
     return out
 

@@ -2660,7 +2660,8 @@
       "n_teams": 32,
       "edge": "offense"
      }
-    ]
+    ],
+    "schedule": []
    },
    {
     "offense": "ARI",
@@ -2909,6 +2910,10 @@
       "n_teams": 32,
       "edge": "offense"
      }
+    ],
+    "schedule": [
+     "ARI's passing offense (28th) has faced the toughest pass defenses so far; against average opponents it ranks 19th.",
+     "DAL's run defense (29th) has faced the 3rd-easiest run games so far; against average opponents it ranks 31st."
     ]
    }
   ],

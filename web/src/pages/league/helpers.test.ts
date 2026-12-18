@@ -9,9 +9,9 @@ const f = (id: string) => featureById(file, id)!
 describe('resolveAxes', () => {
   it('falls back to preset 1 for an unknown or missing id', () => {
     const d = resolveAxes(file, null, null)!
-    expect([d.x.id, d.y.id]).toEqual(['strength.epa_off', 'strength.epa_def'])
+    expect([d.x.id, d.y.id]).toEqual(['unit.off', 'unit.def'])
     const u = resolveAxes(file, 'nope.nothing', 'strength.luck')!
-    expect([u.x.id, u.y.id]).toEqual(['strength.epa_off', 'strength.epa_def'])
+    expect([u.x.id, u.y.id]).toEqual(['unit.off', 'unit.def'])
   })
   it('keeps a valid pair', () => {
     const r = resolveAxes(file, 'strength.luck', 'strength.sos')!
@@ -20,13 +20,13 @@ describe('resolveAxes', () => {
   it('falls back when a selected axis has no data in the file', () => {
     const bare = structuredClone(file)
     for (const t of Object.values(bare.teams)) delete t.values['strength.luck']
-    expect(resolveAxes(bare, 'strength.luck', 'strength.sos')!.x.id).toBe('strength.epa_off')
+    expect(resolveAxes(bare, 'strength.luck', 'strength.sos')!.x.id).toBe('unit.off')
   })
 })
 
 describe('captions', () => {
   it('uses the preset captions for a preset pair', () => {
-    expect(quadrantsFor(f('strength.epa_off'), f('strength.epa_def'))[1]).toBe('Good on both sides')
+    expect(quadrantsFor(f('unit.off'), f('unit.def'))[1]).toBe('Good on both sides')
   })
   it('templates a directional pair: better to the right and up', () => {
     const q = templateQuadrants(f('strength.elo_pre'), f('strength.epa_def'))
@@ -93,7 +93,9 @@ describe('text', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 32].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '32nd'])
   })
   it('writes a rank against the field size', () => {
-    expect(rankText(file.teams.KC, f('strength.epa_off'))).toBe('5th of 32')
+    expect(rankText(file.teams.KC, f('unit.off'))).toBe('6th of 32')
+    // the model's own unit inputs are values only (M36): one rank per unit
+    expect(rankText(file.teams.KC, f('strength.epa_off'))).toBeNull()
   })
 })
 
@@ -114,8 +116,8 @@ describe('fmtValue', () => {
 
 describe('resolveAxes', () => {
   it('refuses the same measure on both axes', () => {
-    const a = resolveAxes(file, 'strength.epa_off', 'strength.epa_off')
-    expect([a?.x.id, a?.y.id]).toEqual(['strength.epa_off', 'strength.epa_def'])
+    const a = resolveAxes(file, 'unit.off', 'unit.off')
+    expect([a?.x.id, a?.y.id]).toEqual(['unit.off', 'unit.def'])
   })
 })
 

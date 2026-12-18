@@ -137,7 +137,7 @@ function GameBody({ g, meta }: { g: Game; meta: Meta }) {
         <TabBody>
           {g.matchups ? <MatchupsSection g={g} meta={meta} /> : <Tendencies g={g} meta={meta} />}
           <FinePrint>
-            {g.matchups && <p>Ranks are this season's games before this one, 1st best of 32; a unit "has the edge" when it ranks at least eight places better than the one it meets. Habits (how often) repeat week to week; how a team did in a situation barely does, so the edges are words with an evidence label, not a forecast. Coverage (man or zone) arrives with the season's participation file after the season.</p>}
+            {g.matchups && <p>Ranks are this season's games before this one, 1st best of 32, every play counted once and garbage time (win probability under 10% or over 90%) left out. Passing and running are the unit ranks used across the site: expected points per play (half), success rate and explosive plays (a quarter each), not adjusted for opponents (a line says when a schedule was among the five toughest or easiest). The other rows are rates per play: explosive plays per play, sacks per dropback, turnovers per play, third downs converted, touchdowns per red-zone trip. A unit "has the edge" when it ranks at least eight places better than the one it meets. Habits (how often) repeat week to week; how a team did in a situation barely does, so the edges are words with an evidence label, not a forecast. Coverage (man or zone) arrives with the season's participation file after the season.</p>}
             <p>Tendencies are season-to-date rates, shrunk toward the league average when plays are few.</p>
           </FinePrint>
         </TabBody>

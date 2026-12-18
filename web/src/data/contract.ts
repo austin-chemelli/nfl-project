@@ -515,6 +515,8 @@ export const Matchups = z.looseObject({
       defense: z.string(),
       rows: z.array(MatchupRow),
       face_off: z.array(FaceOffRow).default([]),
+      // M36: template sentences when a unit's schedule was among the five toughest or easiest
+      schedule: z.array(z.string()).default([]),
     }),
   ),
   lede: nstr,
@@ -1413,6 +1415,24 @@ export const TeamGame = z.looseObject({
   pa: nnum,
 })
 
+/** A unit's rank (M36, nfl.units): one per unit, the same on every page. Shares are 0-1. */
+export const UnitRank = z.looseObject({
+  rank: num,
+  of: num,
+  score: num, // 50 = league middle, 10 = one spread of teams, higher is better
+  plays: num,
+  epa_pp: num, // a defense: allowed
+  success: num,
+  explosive: num,
+  epa_rank: num,
+  success_rank: num,
+  explosive_rank: num,
+  adj_epa_pp: nnum, // against average opponents, a separate figure (not in the rank)
+  adj_rank: nnum,
+  sched_rank: nnum, // 1 = the toughest opponents faced
+})
+export type UnitRank = z.infer<typeof UnitRank>
+
 export const TeamRow = z.looseObject({
   conference: z.string(),
   division: z.string(),
@@ -1429,6 +1449,7 @@ export const TeamRow = z.looseObject({
   values: z.record(z.string(), num), // a missing value is an absent key
   pct: z.record(z.string(), num).optional(), // 0-100 by raw value, 100 = highest value
   rank: z.record(z.string(), num).optional(), // 1 = best by `better`; 1 = highest when better is null
+  units: z.record(z.string(), UnitRank).optional(), // off, def, pass_off, pass_def, run_off, run_def
 })
 
 export const TeamsFile = z.looseObject({
@@ -1439,6 +1460,7 @@ export const TeamsFile = z.looseObject({
   as_of: z.string(),
   features: z.array(TeamFeature),
   teams: z.record(z.string(), TeamRow),
+  units_basis: z.enum(['season', 'last_season']).nullable().optional(), // where the unit ranks come from
 })
 
 export type Efficiency = z.infer<typeof Efficiency>

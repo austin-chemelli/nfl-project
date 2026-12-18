@@ -32,8 +32,8 @@ describe('compare', () => {
 
   it('groups every published measure in registry order, counting the edges', () => {
     const groups = compareGroups(teams, 'KC', 'BUF')
-    expect(groups.map((g) => g.name)).toEqual(['Quality', 'Offense', 'Defense', 'Form', 'Coaching', 'Defensive scheme'])
-    expect(groups.flatMap((g) => g.rows)).toHaveLength(17)
+    expect(groups.map((g) => g.name)).toEqual(['Unit ranks', 'Quality', 'Offense', 'Defense', 'Form', 'Coaching', 'Defensive scheme'])
+    expect(groups.flatMap((g) => g.rows)).toHaveLength(17 + 6)
     for (const g of groups) {
       expect(g.aAhead + g.bAhead).toBeLessThanOrEqual(g.rows.length)
       for (const r of g.rows) {
@@ -86,7 +86,7 @@ describe('rank table', () => {
   it('uses each preset measure once, only those with data', () => {
     const ids = rankColumns(teams).map((f) => f.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids[0]).toBe('strength.epa_off')
+    expect(ids[0]).toBe('unit.off')
     expect(ids).toContain('form.epa_trend')
   })
 

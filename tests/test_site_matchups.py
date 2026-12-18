@@ -106,7 +106,7 @@ def test_face_off_lede_without_a_mismatch():
     assert site.matchups_lede(sides) == "No unit here ranks far above the one it meets."
 
 
-def test_face_off_rows_from_the_conditions_model():
+def test_face_off_rows_from_the_unit_model():
     from nfl import paths as P
 
     rng = np.random.default_rng(5)
@@ -126,7 +126,9 @@ def test_face_off_rows_from_the_conditions_model():
                 for c in P.CONDITIONS:
                     r[c.stat], r[c.stat_opp] = rng.normal(), rng.normal()
                 rows.append(r)
-    cond = pl.DataFrame(rows)
+    from .test_units import units_for
+
+    cond = units_for(pl.DataFrame(rows))
     site._RANKS_CACHE.clear()
     fo = site.face_off(cond, 2026, 5, "T01", "T02")
     assert [r["id"] for r in fo] == [cid for cid, _ in site.FACE_OFF]
