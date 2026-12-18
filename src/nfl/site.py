@@ -786,6 +786,7 @@ def write_team_files(
     health: dict | None = None,
     analysis: dict | None = None,
     form: dict | None = None,
+    splits: dict | None = None,
 ) -> None:
     """ADR 0021: staff and tendency files for the team pages, one per team, for the current season
     only. Like the league's, a failure here never stops a site build; the last files stay.
@@ -815,6 +816,7 @@ def write_team_files(
             body["leaders"] = lead.get(_canon_code(team))  # M31.7, ADR 0036: games played
             body["analysis"] = (analysis or {}).get(team)  # M32: lately, who steps in
             body["form"] = (form or {}).get(_canon_code(team))  # M34: recent form, None = quiet
+            body["splits"] = (splits or {}).get(_canon_code(team), [])  # M37: [] = nothing differs
             _write(paths.site / "team" / f"{team}.json", body, compact=True)
     except (Exception, pl.exceptions.PanicException) as e:  # noqa: BLE001
         print(f"site: team files failed, continuing: {e!r}")
@@ -848,6 +850,28 @@ def _game_form(form: dict | None, teams: dict, g: dict, now: datetime) -> dict |
         "home": side(g["home_team"]),
         "away": side(g["away_team"]),
     }
+
+
+def _splits(
+    paths: Paths, season: int, week: int, form_teams: dict, health: dict, injuries: list[dict]
+) -> dict:
+    from nfl import stat_splits
+
+    try:  # a polars panic is a BaseException, which _safe doesn't catch
+        return stat_splits.site_file(paths, season, week, form_teams, health, injuries)
+    except pl.exceptions.PanicException as e:
+        print(f"site: stat splits failed, continuing: {e!r}")
+        return {}
+
+
+def _game_splits(splits: dict, week: int, g: dict, now: datetime) -> dict | None:
+    """Both teams' stat splits on a game not yet kicked off in the coming week (M37)."""
+    if g["week"] != week or g["kickoff_utc"] is None:
+        return None
+    if g["kickoff_utc"] <= now:
+        return None
+    side = lambda t: splits.get(_canon_code(t), [])
+    return {"as_of_week": week, "home": side(g["home_team"]), "away": side(g["away_team"])}
 
 
 def _season_leaders(paths: Paths, season: int, games: pl.DataFrame) -> dict:
@@ -937,6 +961,10 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
     # recent form (M34): context only, computed once as of the coming week; a failure costs it alone
     form = _safe(_form, None, paths, season, _coming_week(games, now), now, games)
     form_teams = (form or {}).get("teams", {})
+    # stat splits (M37): context only, the same week; a failure costs the splits alone
+    splits = _safe(
+        _splits, {}, paths, season, _coming_week(games, now), form_teams, health, injuries
+    )
 
     n_weeks = 0
     for (week,), wk in games.group_by(["week"], maintain_order=True):
@@ -964,6 +992,9 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
                 print(f"site: {g['game_id']}: lineup disagrees with the injury report: {c}")
             detail["today"] = today.get(g["game_id"])
             detail["form"] = _game_form(form, form_teams, g, now)  # M34: upcoming games only
+            detail["splits"] = _game_splits(
+                splits, _coming_week(games, now), g, now
+            )  # M37: upcoming games only
             detail["matchups"] = _safe(game_matchups, None, matchup_ctx, g, unit_rows)
             detail["paths"] = _safe(game_paths, None, conditions, g, unit_rows)
             detail["paths_outcome"] = _safe(game_paths_outcome, None, conditions, g)
@@ -1044,7 +1075,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
         print(f"site: teams.json failed, continuing: {e!r}")
     write_team_files(
         paths, season, current_week, games, claims, injuries, health,
-        analysis=pa_teams, form=form_teams,
+        analysis=pa_teams, form=form_teams, splits=splits,
     )  # fmt: skip
     try:
         write_retro(paths, season)

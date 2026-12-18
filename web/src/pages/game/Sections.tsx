@@ -7,6 +7,8 @@ import { outLine } from '../../lib/health'
 import { HealthBoardView } from './HealthBoard'
 import { InjuryReport } from './InjuryReport'
 import { Help } from '../../components/Help'
+import { SplitNotes } from '../../components/SplitNotes'
+import { notesFor } from '../../lib/statSplits'
 import { Card, DataTable, Section, Segmented, TableScroll, td, th } from '../../components/ui'
 import type { Game, KeyPlayer, Meta } from '../../data/contract'
 import { fmtUnit, pct } from '../../lib/format'
@@ -103,6 +105,7 @@ export function TaleOfTheTape({ g, meta }: { g: Game; meta: Meta }) {
                   </table>
                 </TableScroll>
               )}
+              <SplitNotes notes={notesFor(g, grp.rows.map((r) => r.feature))} testid={`split-notes-${grp.id}`} />
             </div>
           )
         })}
