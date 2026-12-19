@@ -1245,3 +1245,4 @@ Austin's look at the Preview after #86. The "This week only" bars sat apart from
 
 **Verified.** `nfl site` on a scratch data root (the shared `data/` untouched) with the three Week 15 test records added: JAX's Lawrence and DET's two tackles make This Week's note; DEN @ LV shows its one item. Two local-data tests fail on the shared data and not on this change (`test_matchups` GB @ NE rank, `test_player_value` one-season build); CI runs without local data.
 
+**Closed 2026-12-18.** #91 merged; the Guide's "How the week's news is gathered" now describes the brief, what's new and where it shows. Open: the late-status timer on the VM (M38.5, Austin). Watch Saturday 2026-12-19's 07:00 pass, the first on `claude_v3`: how many items per game, and whether This Week's note fills.
