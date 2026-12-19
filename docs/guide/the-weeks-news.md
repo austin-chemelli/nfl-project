@@ -23,7 +23,7 @@ flowchart LR
   K -->|"passes"| S["Stored, stamped with<br/>the time it was known"]
   K -->|"fails"| X["Claim dropped"]
   S --> N["News adjustment<br/>at most 1.5 points"]
-  S --> G["Preview: What's new<br/>This Week: What changed"]
+  S --> G["Preview: What's new"]
 ```
 
 - **When.** Wednesday 18:00 Eastern for every game of the week, and Saturday 07:00 for the Sunday
@@ -44,9 +44,8 @@ flowchart LR
 - **What code checks.** That every cited page was actually opened and is dated before the record;
   that each player named is on that team's roster; that any win-loss record matches the standings;
   and that no betting line was copied in. Anything that fails is dropped.
-- **Where it shows.** The Preview's Key news lists the game's what's-new items; This Week's
-  "What changed this week" gathers the week's biggest across the league (quarterback changes,
-  coaching, suspensions, key starters), each linked to its game and source.
+- **Where it shows.** The Preview's Key news lists the game's what's-new items, each linked to
+  its source.
 - **Before each lock**, a cloud check (Thursday 08:30, Saturday 11:30) emails if any game has no
   fresh record. The lock itself never waits for one.
 
