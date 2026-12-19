@@ -1246,3 +1246,10 @@ Austin's look at the Preview after #86. The "This week only" bars sat apart from
 **Verified.** `nfl site` on a scratch data root (the shared `data/` untouched) with the three Week 15 test records added: JAX's Lawrence and DET's two tackles make This Week's note; DEN @ LV shows its one item. Two local-data tests fail on the shared data and not on this change (`test_matchups` GB @ NE rank, `test_player_value` one-season build); CI runs without local data.
 
 **Closed 2026-12-18.** #91 merged; the Guide's "How the week's news is gathered" now describes the brief, what's new and where it shows. Open: the late-status timer on the VM (M38.5, Austin). Watch Saturday 2026-12-19's 07:00 pass, the first on `claude_v3`: how many items per game, and whether This Week's note fills.
+
+## 2026-12-18: Last four games at the top of the Preview (M39)
+
+**Why.** Austin: "for each team the results of their last 4 games ... towards the top of the preview."
+**What changed.** `nfl.last_games`: from the curated games table, each team's finished games this season that kicked off before the game's own kickoff, most recent first, at most four (byes skipped, postseason counted, Week 1 empty). Game files gain `last_games` (additive). The Preview's first section, "Last four games", above Who has the edge: each team's record over the four, then one row per game (a W/L/T letter, filled in the team's color for a win, so color still means the team; week or round; vs/@ opponent; the score), each row opening that game's page. Nothing reads it but the page.
+**Findings.** Week 15 locally: all 32 teams have four; 12 had a bye inside the window (DAL's list runs Weeks 13, 12, 11, 10). No site file already carried a team's results per game, so this needed one small field rather than a web-only change.
+**Lesson.** Two data-dependent guards (`test_matchups.py::test_gb_at_ne_2026_week_9_reproduces_the_brief`, `test_player_value.py::test_a_one_season_build_equals_the_full_build`) fail on the shared local data on clean `main` too; CI skips them without data. Worth a look by whoever owns those areas next.

@@ -811,6 +811,27 @@ export const TrendsFile = z.looseObject({
 })
 export type TrendsFile = z.infer<typeof TrendsFile>
 
+// ------------------------------------------------------------------------- last four games (M39)
+// Mirrors src/nfl/last_games.py: each team's finished games this season that kicked off before this
+// one, most recent first, at most four. Plain scores; display only.
+
+export const PastResult = z.looseObject({
+  game_id: z.string(),
+  week: z.number(),
+  game_type: z.string().default('REG'),
+  opp: z.string(),
+  site: z.enum(['home', 'away', 'neutral']),
+  pts: z.number(),
+  opp_pts: z.number(),
+  result: z.enum(['W', 'L', 'T']),
+})
+export type PastResult = z.infer<typeof PastResult>
+
+export const LastGames = z.looseObject({
+  home: z.array(PastResult).default([]),
+  away: z.array(PastResult).default([]),
+})
+
 // ------------------------------------------------------------------------------ stat splits (M37)
 // Mirrors src/nfl/stat_splits.py: a season number beside the same number over a smaller sample, only
 // where they clearly differ. qb and last4 sit under a tale-of-the-tape feature; usage under a player.
@@ -857,6 +878,7 @@ export const Game = GameRow.extend({
   lean: Lean.nullable().default(null), // the ledger's use candidates against the market (M25.6)
   form: GameForm.nullable().default(null).catch(null), // recent form, upcoming games only (M34): context
   splits: GameSplits.nullable().default(null).catch(null), // stat splits, upcoming games only (M37): context
+  last_games: LastGames.nullable().default(null).catch(null), // each team's last four results before kickoff (M39)
 })
 
 // --------------------------------------------------------------------------- retrospective
