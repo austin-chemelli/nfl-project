@@ -23,6 +23,7 @@ import { disagrees } from './books'
 import { Preview } from './Preview'
 import { HEADLINE } from '../../lib/models'
 import { Lately } from './Lately'
+import { LastFour } from './LastFour'
 
 function More({ tab, children }: { tab: string; children: ReactNode }) {
   const setTab = useSetTab()
@@ -460,6 +461,7 @@ export function PreviewHub({ g, meta }: { g: Game; meta: Meta }) {
   const line = hasLine(g)
   return (
     <div className="flex flex-col gap-10" data-testid="preview-hub">
+      <LastFour g={g} />
       <Preview g={g} meta={meta} />
       <Lately g={g} />
       <EdgeCardsSection g={g} />

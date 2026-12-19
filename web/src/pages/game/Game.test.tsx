@@ -78,7 +78,7 @@ describe('Game page', () => {
     expect(await screen.findByText(/Not locked: no lock was recorded/)).toBeInTheDocument()
   })
 
-  it('the Preview stands on its own: the edge bars, both edge cards, key news, the line and the tape, each linking to its tab', async () => {
+  it('the Preview stands on its own: the last four games, the edge bars, both edge cards, key news, the line and the tape, each linking to its tab', async () => {
     const { container } = renderRoute('/game/2026_08_CAR_GB')
     await screen.findByRole('heading', { name: /^Who has the edge/ })
     expect(screen.queryByRole('radiogroup', { name: 'Overlay an approach' })).toBeNull()
@@ -89,6 +89,7 @@ describe('Game page', () => {
     const hub = screen.getByTestId('preview-hub')
     const order = [...hub.querySelectorAll('h2, section[data-testid^="teaser-"] h3')].map((h) => h.textContent)
     expect(order).toEqual([
+      expect.stringMatching(/^Last four games/), // M39: at the top (Austin, 2026-12-18)
       expect.stringMatching(/^Who has the edge/),
       expect.stringMatching(/^Where each team has the edge/),
       expect.stringMatching(/^Key news/),

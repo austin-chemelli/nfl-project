@@ -2782,7 +2782,7 @@
    "kind": "game",
    "team": "CAR",
    "source_url": null,
-   "text": "Result: CAR lost to TB 13\u201343 (vs TB)",
+   "text": "Result: CAR lost to TB 13–43 (vs TB)",
    "after": -1
   },
   {
@@ -2790,7 +2790,7 @@
    "kind": "game",
    "team": "GB",
    "source_url": null,
-   "text": "Result: GB lost to DET 17\u201320 (@ DET)",
+   "text": "Result: GB lost to DET 17–20 (@ DET)",
    "after": -1
   },
   {
@@ -4046,5 +4046,91 @@
    "market": 0.0,
    "buzz": -0.3182
   }
+ },
+ "last_games": {
+  "home": [
+   {
+    "game_id": "2026_07_GB_DET",
+    "week": 7,
+    "game_type": "REG",
+    "opp": "DET",
+    "site": "away",
+    "pts": 17,
+    "opp_pts": 20,
+    "result": "L"
+   },
+   {
+    "game_id": "2026_06_DAL_GB",
+    "week": 6,
+    "game_type": "REG",
+    "opp": "DAL",
+    "site": "home",
+    "pts": 23,
+    "opp_pts": 13,
+    "result": "W"
+   },
+   {
+    "game_id": "2026_05_CHI_GB",
+    "week": 5,
+    "game_type": "REG",
+    "opp": "CHI",
+    "site": "home",
+    "pts": 31,
+    "opp_pts": 7,
+    "result": "W"
+   },
+   {
+    "game_id": "2026_04_GB_TB",
+    "week": 4,
+    "game_type": "REG",
+    "opp": "TB",
+    "site": "away",
+    "pts": 17,
+    "opp_pts": 14,
+    "result": "W"
+   }
+  ],
+  "away": [
+   {
+    "game_id": "2026_07_TB_CAR",
+    "week": 7,
+    "game_type": "REG",
+    "opp": "TB",
+    "site": "home",
+    "pts": 13,
+    "opp_pts": 43,
+    "result": "L"
+   },
+   {
+    "game_id": "2026_06_CAR_PHI",
+    "week": 6,
+    "game_type": "REG",
+    "opp": "PHI",
+    "site": "away",
+    "pts": 25,
+    "opp_pts": 14,
+    "result": "W"
+   },
+   {
+    "game_id": "2026_04_DET_CAR",
+    "week": 4,
+    "game_type": "REG",
+    "opp": "DET",
+    "site": "home",
+    "pts": 32,
+    "opp_pts": 26,
+    "result": "W"
+   },
+   {
+    "game_id": "2026_03_CAR_CLE",
+    "week": 3,
+    "game_type": "REG",
+    "opp": "CLE",
+    "site": "away",
+    "pts": 18,
+    "opp_pts": 21,
+    "result": "L"
+   }
+  ]
  }
 }

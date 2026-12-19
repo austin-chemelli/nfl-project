@@ -753,3 +753,11 @@ Plan and findings: `.notes/hub/plans/key-news.md`. Austin: the Key news section 
 - **M38.4 Page (PR 2, #91, merged 2026-12-18).** The Preview's Key news becomes a ranked "What's new" (at most four items, why only where the research gave one; no box-score lines; the amber QB flag only for a backup); a league-wide "What changed this week" note on This Week from the same records; the news record next to the news line ("better in 21, worse in 9"). Additive contract fields.
 - **M38.5 Late-status timer.** Austin enables it on the VM (`desktop-setup.sh --enable-status`).
 - **M38.6 Close (done 2026-12-18).** Guide page `the-weeks-news.md`, state, journal.
+
+## M39: Last four games (Austin, 2026-12-18; track `last-four`)
+
+Austin: "for each team the results of their last 4 games ... towards the top of the preview." Plain results, display only: nothing here touches the model, the lock or the features. One PR.
+
+- **M39.1 Data.** `src/nfl/last_games.py`: each team's finished games of this season that kicked off before the game's kickoff, most recent first, at most four (byes skipped, postseason counted, Week 1 none); game files gain `last_games` `{home, away}` (additive; `PastResult` in `contract.ts`). Tests: `tests/test_last_games.py` (point in time, the cap, ties, byes, neutral sites, playoff rounds).
+- **M39.2 Page.** "Last four games" as the Preview's first section, above Who has the edge: per team its record over the four, then one row per game (W/L/T letter, filled in the team's color for a win; week or playoff round; vs/@ opponent; score), each row opening that game. Merge needs `nfl site` (CI reruns `nfl-site` with the new image).
+- **M39.3 Close.** Guide, state, journal after the merge.

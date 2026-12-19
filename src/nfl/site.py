@@ -966,6 +966,11 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
         _splits, {}, paths, season, _coming_week(games, now), form_teams, health, injuries
     )
 
+    # M39: each team's last four results before each game (plain scores, display only)
+    from nfl import last_games
+
+    recent = _safe(last_games.by_game, {}, games)
+
     n_weeks = 0
     for (week,), wk in games.group_by(["week"], maintain_order=True):
         wk = wk.sort("kickoff_utc", "game_id")
@@ -992,6 +997,7 @@ def build(paths: Paths, season: int | None = None, league_snapshot: str | None =
                 print(f"site: {g['game_id']}: lineup disagrees with the injury report: {c}")
             detail["today"] = today.get(g["game_id"])
             detail["form"] = _game_form(form, form_teams, g, now)  # M34: upcoming games only
+            detail["last_games"] = recent.get(g["game_id"])  # M39: before this kickoff
             detail["splits"] = _game_splits(
                 splits, _coming_week(games, now), g, now
             )  # M37: upcoming games only
