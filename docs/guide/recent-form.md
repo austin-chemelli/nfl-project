@@ -76,3 +76,14 @@ The splits come from `src/nfl/stat_splits.py`; labels from `marts/derived/stat_s
 **Where it lives.** `src/nfl/trends.py` and the SQL model `team_phase_week`; `nfl site` writes
 `site/trends.json` and a `form` block on each team file and upcoming game file. The history labels
 are measured once into `marts/derived/trends_history.json`.
+
+## Last four games
+
+Before any of that, the Preview opens with the plain results: each team's last four games this
+season that finished before kickoff, most recent first, with the record over them. Each row is a
+W, L or T letter (filled in the team's color for a win), the week or playoff round, the opponent
+(vs at home, @ away) and the score, and opens that game's page. A bye is skipped, playoff games
+count, Week 1 shows none. As of Week 15: DAL @ LA lists Dallas's Weeks 13, 12, 11 and 10 (a bye
+in Week 14); CHI @ BUF shows Chicago 4–0. Nothing in the model reads it.
+
+**Where it lives.** `src/nfl/last_games.py`; `nfl site` writes `last_games` on every game file.

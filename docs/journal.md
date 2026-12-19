@@ -1253,3 +1253,7 @@ Austin's look at the Preview after #86. The "This week only" bars sat apart from
 **What changed.** `nfl.last_games`: from the curated games table, each team's finished games this season that kicked off before the game's own kickoff, most recent first, at most four (byes skipped, postseason counted, Week 1 empty). Game files gain `last_games` (additive). The Preview's first section, "Last four games", above Who has the edge: each team's record over the four, then one row per game (a W/L/T letter, filled in the team's color for a win, so color still means the team; week or round; vs/@ opponent; the score), each row opening that game's page. Nothing reads it but the page.
 **Findings.** Week 15 locally: all 32 teams have four; 12 had a bye inside the window (DAL's list runs Weeks 13, 12, 11, 10). No site file already carried a team's results per game, so this needed one small field rather than a web-only change.
 **Lesson.** Two data-dependent guards (`test_matchups.py::test_gb_at_ne_2026_week_9_reproduces_the_brief`, `test_player_value.py::test_a_one_season_build_equals_the_full_build`) fail on the shared local data on clean `main` too; CI skips them without data. Worth a look by whoever owns those areas next.
+
+## 2026-12-19: Last four games merged (M39, #92)
+
+**What changed.** #92 merged; the merge's CI run rebuilt the site data with the new image, so every game file carries `last_games` and the Preview opens with "Last four games". Guide: a section in `recent-form.md`. Track closed.
