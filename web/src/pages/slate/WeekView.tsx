@@ -11,7 +11,6 @@ import { useHeadline, useLines } from '../../you/current'
 import { GameCard } from './GameCard'
 import { LastWeek } from './LastWeek'
 import { Recap } from './Recap'
-import { WhatChanged } from './WhatChanged'
 import { YourPicks } from './YourPicks'
 import { correct, divergenceText, DIVERGE, gameStatus, neighbours, parseSort, pickOf, scoreText, sortGames, sortsFor, weekHref, type SortKey } from './helpers'
 
@@ -37,7 +36,6 @@ export function WeekView({ meta, season, week }: { meta: Meta; season: number; w
           {(s) => (
             <>
               {season === meta.season && <YourPicks season={season} games={s.games} />}
-              <WhatChanged items={s.whats_new} games={s.games} />
               <Games meta={meta} games={s.games} week={week} league={league.data} />
             </>
           )}

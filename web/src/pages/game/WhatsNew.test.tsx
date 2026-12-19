@@ -2,10 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { screen, within } from '@testing-library/react'
 import { renderRoute } from '../../test/render'
-import { WhatChanged } from '../slate/WhatChanged'
 import { newsRecord } from './news'
 
 const FIX = path.resolve(import.meta.dirname, '../../test/fixtures')
@@ -74,23 +72,5 @@ describe("Key news, What's new (M38)", () => {
     expect(newsRecord({ games: 56, moved: 30, better: 21, worse: 9 })).toBe('news has moved 30 games this season: better in 21, worse in 9')
     expect(newsRecord({ games: 4, moved: 0, better: 0, worse: 0 })).toBeNull()
     expect(newsRecord(null)).toBeNull()
-  })
-
-  it("This Week's note links each item to its game and source", () => {
-    const games = [{ game_id: '2026_15_JAX_HOU', away: 'JAX', home: 'HOU' }] as Parameters<typeof WhatChanged>[0]['games']
-    render(
-      <MemoryRouter>
-        <WhatChanged games={games} items={[{ game_id: '2026_15_JAX_HOU', team: 'JAX', kind: 'qb', text: 'Lawrence is out; Ewers starts.', impact: -2, source_url: URL_ }]} />
-      </MemoryRouter>,
-    )
-    const li = within(screen.getByTestId('what-changed')).getByRole('listitem')
-    expect(li).toHaveTextContent(/▼▼JAXLawrence is out; Ewers starts\. JAX @ HOU · source/)
-    expect(within(li).getByRole('link', { name: 'JAX @ HOU' })).toHaveAttribute('href', '/game/2026_15_JAX_HOU')
-    expect(within(li).getByRole('link', { name: 'source' })).toHaveAttribute('href', URL_)
-  })
-
-  it('nothing on This Week when no record has items', () => {
-    const { container } = render(<MemoryRouter><WhatChanged games={[]} items={[]} /></MemoryRouter>)
-    expect(container).toBeEmptyDOMElement()
   })
 })

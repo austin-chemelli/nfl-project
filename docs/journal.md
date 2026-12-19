@@ -1257,3 +1257,8 @@ Austin's look at the Preview after #86. The "This week only" bars sat apart from
 ## 2026-12-19: Last four games merged (M39, #92)
 
 **What changed.** #92 merged; the merge's CI run rebuilt the site data with the new image, so every game file carries `last_games` and the Preview opens with "Last four games". Guide: a section in `recent-form.md`. Track closed.
+
+## 2026-12-19: "What changed this week" removed from This Week
+
+**Why.** Austin: "it just feels like too much clutter."
+**What changed.** This Week no longer renders the section (`WhatChanged.tsx` and its two tests deleted); the page goes from Your picks straight to the games. The data stays: `slate.whats_new` is still written by `site.league_news` and still in the contract (removing a field the live page reads breaks open tabs), so bringing it back is a page change only. The Preview's What's new and the news record are untouched. Guide: `the-weeks-news.md` no longer mentions it.

@@ -379,7 +379,7 @@ export const GameRow = z.looseObject({
   composites: Composites.nullable().default(null),
 })
 
-// This Week's "What changed this week" (M38): the week's biggest research items across games
+// The slate's whats_new (M38): the week's biggest research items across games; no longer shown (2026-12-19), kept for open tabs
 export const LeagueNew = z.looseObject({ game_id: z.string(), team: z.string(), kind: z.string(), text: z.string(), impact: num, source_url: z.string() })
 export type LeagueNew = z.infer<typeof LeagueNew>
 export const Slate = z.looseObject({
