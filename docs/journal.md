@@ -1262,3 +1262,5 @@ Austin's look at the Preview after #86. The "This week only" bars sat apart from
 
 **Why.** Austin: "it just feels like too much clutter."
 **What changed.** This Week no longer renders the section (`WhatChanged.tsx` and its two tests deleted); the page goes from Your picks straight to the games. The data stays: `slate.whats_new` is still written by `site.league_news` and still in the contract (removing a field the live page reads breaks open tabs), so bringing it back is a page change only. The Preview's What's new and the news record are untouched. Guide: `the-weeks-news.md` no longer mentions it.
+
+**Closed 2026-12-19.** #93 merged; the next deploy drops the section from the live This Week. No job rerun needed. Track closed.
